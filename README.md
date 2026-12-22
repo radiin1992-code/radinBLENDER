@@ -31,8 +31,8 @@ See [UPSTREAM.md](UPSTREAM.md) for the exact revision and license notes.
 
 ## Implemented prototype scope
 
-- `radinblender-core`: polygon mesh data, cube primitive, transform math, validated vertex editing, face extrusion, scene/object management, and versioned JSON project serialization with mesh, transform, object-ID, and ID-allocation validation on load.
-- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, editable local-space vertex coordinates, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures. The workspace exposes validated project JSON save/load methods; native file-picker/Android SAF UI is still pending.
+- `radinblender-core`: polygon mesh data, cube/plane/cylinder/UV-sphere primitives, transform math, validated vertex editing, face extrusion, scene/object management, and versioned JSON project serialization with mesh, transform, object-ID, and ID-allocation validation on load.
+- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, editable local-space vertex coordinates, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures. The workspace includes an editable Project JSON transfer panel for exporting the current scene and importing a pasted project after validation; native file-picker/Android SAF UI is still pending.
 - **Integration verification pending:** `tools/apply-rustudio-integration.py` registers the Blender workspace as a dock tab beside the Roblox viewport and changes the Android package identity to `com.radinblender.studio`. CI is compiling the patched upstream app shell. The preview uses egui painter geometry, not RUSTUDIO's wgpu scene renderer. Native file dialogs, Android APK packaging, and device testing remain pending.
 
 The Blender workspace is intended to become a real modeling workflow, not a decorative screen or a collection of non-functional buttons. Features will be marked complete only after implementation and tests.
