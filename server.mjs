@@ -11,7 +11,7 @@ import { z } from "zod/v4";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const httpServer = createServer(app);
-const wss = new WebSocketServer({ noServer: true });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 const sessions = new Map();
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL?.replace(/\/$/, "");
@@ -204,7 +204,7 @@ httpServer.on("upgrade", (req, socket, head) => {
         else pending.resolve(message.result ?? { ok: true });
       }
     });
-    ws.on("close", () => { if (session.socket === ws) session.socket = null; });
+    ws.on("close", () => {\n      if (session.socket === ws) session.socket = null;\n      for (const item of session.pending.values()) {\n        clearTimeout(item.timer);\n        item.reject(new Error("Editor disconnected before the command completed."));\n      }\n      session.pending.clear();\n    });\n    ws.on("error", error => console.error("Editor WebSocket error:", error.message));
     ws.send(JSON.stringify({ type: "connected", service: "radinBLENDER" }));
   });
 });
