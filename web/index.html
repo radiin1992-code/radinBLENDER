@@ -147,6 +147,12 @@ body:not(.entered) .app{display:none!important}
 .timeline-meter span{display:block;width:0;height:100%;background:#65b5ff;transition:width .1s}
 .preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
 .preset-grid button{font-size:11px;padding:9px 5px}
+
+/* Android WebView orientation and MCP diagnostics */
+.orientation-action{font-size:10px;padding:7px 9px;border-color:#5488bd;color:#b8d9ff}
+.mcp-diagnostic{font-size:11px;line-height:1.55;border:1px solid #48525d;background:#171c22;border-radius:8px;padding:9px;margin:9px 0;color:#c5d0da;white-space:pre-wrap;word-break:break-word}
+.rotate-tip{pointer-events:auto}
+.rotate-tip button{display:block;margin:8px auto 0;background:#347ed1;color:white;border:0;padding:7px 12px}
 </style></head>
 <body>
 <section id="launcher">
@@ -167,7 +173,7 @@ body:not(.entered) .app{display:none!important}
  <div class="rustudio-fallback">اگر ویرایشگر داخل برنامه بارگذاری نشد، از گزینهٔ «باز کردن جداگانه» استفاده کن. این محیط از نسخهٔ رسمی RuStudio بارگذاری می‌شود.</div>
 </section>
 <div class="app">
-<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← لابی</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
+<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← لابی</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button class="orientation-action" id="orientationBtn" title="Try landscape mode">↻ Landscape</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
 <div class="studio-ribbon" role="toolbar" aria-label="Modeling tools">
  <div class="ribbon-group"><span class="ribbon-caption">Select & transform</span><button class="ribbon-btn active" data-tool="select">↖ Select</button><button class="ribbon-btn" data-tool="move">✥ Move</button><button class="ribbon-btn" data-tool="rotate">⟳ Rotate</button><button class="ribbon-btn" data-tool="scale">⤢ Scale</button></div>
  <div class="ribbon-group"><span class="ribbon-caption">Insert</span><button class="ribbon-btn" data-add="cube">＋ Cube</button><button class="ribbon-btn" data-add="sphere">◉ Sphere</button><button class="ribbon-btn" data-add="cylinder">Cylinder</button><button class="ribbon-btn" data-add="cone">Cone</button><button class="ribbon-btn" data-add="torus">Torus</button></div>
@@ -178,7 +184,7 @@ body:not(.entered) .app{display:none!important}
 <button class="tool" title="Add cube" data-add="cube">▣</button><button class="tool" title="Add sphere" data-add="sphere">◉</button><button class="tool" title="Add cylinder" data-add="cylinder">⬭</button><button class="tool" title="Add cone" data-add="cone">△</button><button class="tool" title="Add torus" data-add="torus">◎</button><div class="tool-sep"></div>
 <button class="tool" title="Scene panel" id="panelToggle">☷</button><button class="tool" title="MCP connection" id="mcpTool">⌁</button>
 </nav>
-<section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="rotate-tip">برای فضای کاری بهتر، گوشی را افقی بچرخان<br>ابزارها و پنل‌ها خودکار مرتب می‌شوند</div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
+<section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="rotate-tip">برای فضای کاری بهتر، گوشی را افقی بچرخان<br>اگر برنامه قفل است، این دکمه را امتحان کن.<button id="rotateLandscapeBtn">رفتن به حالت افقی</button></div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
 <div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Universal MCP endpoint for compatible AI clients. Keep the studio open while an AI controls the live scene. The private URL is a secret credential; do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><div class="ai-help"><b>Universal AI connector</b><br><span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span><span class="ai-chip">Gemini</span><span class="ai-chip">MCP-compatible clients</span><br>Use the same private MCP URL in each client’s MCP / custom connector settings. Select Streamable HTTP when asked. Some clients require a desktop/CLI MCP host or an administrator to enable remote connectors; provider support varies. This link grants scene-editing access.</div><div class="config">Transport: MCP Streamable HTTP\nAuthentication: secret URL token\nTools: modeling · transforms · materials · animation · VFX · scene export\nClient: any app that supports remote MCP</div><div class="config" id="mcpConfig">Transport: Streamable HTTP
 Status: disabled</div></div><div class="modal-actions"><button class="ghost" id="mcpClose">Close</button></div></div></div>
 <div class="overlay" id="cloudOverlay"><div class="modal">
@@ -502,14 +508,54 @@ default:throw Error("Unknown editor action: "+action)
 }
 refresh();return result
 }
-function connectEditor(websocketUrl){if(ws)ws.close();ws=new WebSocket(websocketUrl);ws.onopen=()=>{$("engineStatus").textContent="● Editor linked";if(mcpToken)$("mcpState").textContent="Enabled · Editor connected";};ws.onclose=()=>{$("engineStatus").textContent="● Editor offline";if(mcpToken)$("mcpState").textContent="Enabled · Waiting for editor";};ws.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="connected")return;if(m.type==="command"){try{const result=await executeAction(m.action,m.args||{});ws.send(JSON.stringify({type:"result",id:m.id,result}))}catch(err){ws.send(JSON.stringify({type:"result",id:m.id,error:err.message}))}}}}
+
+async function requestLandscape(){
+ try{
+  if(document.fullscreenElement==null&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen().catch(()=>{});}
+  if(screen.orientation?.lock){await screen.orientation.lock("landscape");toast("Landscape mode requested");}
+  else toast("This APK does not expose orientation lock. Set Screen Orientation to Sensor / Full Sensor in the APK builder.");
+ }catch(error){
+  toast("Android blocked screen rotation. Set APK orientation to Sensor / Full Sensor.");
+  const diag=$("mcpDiagnostic");if(diag)diag.textContent="Orientation API: "+error.message+"\\nIf using HTML-to-APK Builder, change its Android Activity Screen Orientation to Sensor / Full Sensor. HTML alone cannot override a native portrait lock.";
+ }
+ setTimeout(()=>window.dispatchEvent(new Event("resize")),250);
+}
+$("orientationBtn").onclick=requestLandscape;
+$("rotateLandscapeBtn").onclick=requestLandscape;
+window.addEventListener("orientationchange",()=>setTimeout(()=>window.dispatchEvent(new Event("resize")),220));
+window.addEventListener("resize",()=>setTimeout(()=>{if(renderer&&viewport.clientWidth&&viewport.clientHeight)resize()},80));
+async function testMcpConnection(){
+ const diag=$("mcpDiagnostic");diag.textContent="Checking server health…";
+ try{
+  const health=await fetch(apiBase()+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+  if(!health.ok)throw Error("Health endpoint returned HTTP "+health.status);
+  const data=await health.json();
+  if(!data.ok)throw Error("Server health response is not OK");
+  if(!mcpToken){diag.textContent="Server: ONLINE ("+data.mcp+")\\nNo private MCP link yet. Press Enable MCP first.";return}
+  const sessionResponse=await fetch(apiBase()+"/api/session/"+encodeURIComponent(mcpToken),{cache:"no-store",signal:AbortSignal.timeout(12000)});
+  if(!sessionResponse.ok)throw Error("Private session returned HTTP "+sessionResponse.status);
+  const session=await sessionResponse.json();
+  if(ws&&ws.readyState===WebSocket.OPEN){
+   diag.textContent="Server: ONLINE ("+data.mcp+")\\nPrivate MCP URL: ACTIVE\\nEditor WebSocket: CONNECTED\\nReady for MCP client.";
+  }else{
+   diag.textContent="Server: ONLINE ("+data.mcp+")\\nPrivate MCP URL: ACTIVE\\nEditor WebSocket: "+(session.editorConnected?"CONNECTED":"CONNECTING / OFFLINE")+"\\nKeep this editor open. If it stays offline, check WebView network access.";
+  }
+  return data;
+ }catch(error){
+  diag.textContent="MCP connection failed: "+error.message+"\\nAPI: "+apiBase()+"\\nCheck internet access, Render service status and Android WebView network permission.";
+  throw error;
+ }
+}
+$("testMcp").onclick=()=>testMcpConnection().catch(e=>toast(e.message));
+
+function connectEditor(websocketUrl){if(ws)ws.close();ws=new WebSocket(websocketUrl);ws.onopen=()=>{$("engineStatus").textContent="● Editor linked";if(mcpToken)$("mcpState").textContent="Enabled · Editor connected";};ws.onclose=()=>{$("engineStatus").textContent="● Editor offline";if(mcpToken)$("mcpState").textContent="Enabled · Waiting for editor";};ws.onerror=()=>{if(mcpToken){$("mcpState").textContent="WebSocket connection error";const d=$("mcpDiagnostic");if(d)d.textContent="MCP API link exists, but editor WebSocket could not connect. Check network and WebView permissions.";}};ws.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="connected")return;if(m.type==="command"){try{const result=await executeAction(m.action,m.args||{});ws.send(JSON.stringify({type:"result",id:m.id,result}))}catch(err){ws.send(JSON.stringify({type:"result",id:m.id,error:err.message}))}}}}
 function showMcp(session){mcpToken=session.token;mcpUrl=session.mcpUrl;localStorage.setItem("radinblender.mcpToken",mcpToken);$("mcpDetails").hidden=false;$("mcpUrl").textContent=mcpUrl;$("mcpState").textContent="Enabled · "+(session.editorConnected?"Editor connected":"Waiting for editor");$("mcpToggle").textContent="Disable MCP";$("mcpConfig").textContent="Transport: Streamable HTTP\nEndpoint: "+mcpUrl+"\nAuthentication: private URL token";connectEditor(session.websocketUrl)}
 function hideMcp(){mcpToken=null;mcpUrl=null;localStorage.removeItem("radinblender.mcpToken");$("mcpDetails").hidden=true;$("mcpState").textContent="Currently disabled";$("mcpToggle").textContent="Enable MCP";if(ws){ws.close();ws=null}}
-$("mcpToggle").onclick=async()=>{try{if(mcpToken){await fetch(apiBase()+"/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP link revoked")}else{const r=await fetch(apiBase()+"/api/session",{method:"POST"});if(!r.ok)throw Error("Could not create MCP session");showMcp(await r.json());toast("MCP server enabled")}}catch(e){toast(e.message)}};
+$("mcpToggle").onclick=async()=>{try{if(mcpToken){await fetch(apiBase()+"/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP link revoked")}else{const health=await fetch(apiBase()+"/api/health",{cache:"no-store",signal:AbortSignal.timeout(12000)});if(!health.ok)throw Error("MCP server is unreachable (HTTP "+health.status+")");const r=await fetch(apiBase()+"/api/session",{method:"POST",signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("Could not create MCP session (HTTP "+r.status+")");showMcp(await r.json());toast("MCP server enabled");testMcpConnection().catch(()=>{})}}catch(e){toast(e.message)}};
 $("newMcp").onclick=async()=>{if(!mcpToken)return;try{const r=await fetch(apiBase()+"/api/session/"+mcpToken+"/rotate",{method:"POST"});if(!r.ok)throw Error("Could not rotate link");showMcp(await r.json());toast("Previous link revoked; new link created")}catch(e){toast(e.message)}};
 $("revokeMcp").onclick=async()=>{if(!mcpToken)return;await fetch(apiBase()+"/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP access revoked")};
 $("copyMcp").onclick=async()=>{try{await navigator.clipboard.writeText(mcpUrl);toast("MCP URL copied")}catch{toast("Copy is blocked by this browser")}};
-async function restoreMcp(){const token=localStorage.getItem("radinblender.mcpToken");if(!token)return;try{const r=await fetch(apiBase()+"/api/session/"+token);if(!r.ok)throw Error();showMcp(await r.json())}catch{localStorage.removeItem("radinblender.mcpToken")}}
+async function restoreMcp(){const token=localStorage.getItem("radinblender.mcpToken");if(!token)return;try{const r=await fetch(apiBase()+"/api/session/"+encodeURIComponent(token),{cache:"no-store",signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error("Saved MCP link expired");showMcp(await r.json());testMcpConnection().catch(()=>{})}catch(error){localStorage.removeItem("radinblender.mcpToken");$("mcpState").textContent="Saved MCP link expired — enable again";$("mcpDiagnostic").textContent=error.message}}
 const SUPABASE_URL="https://xlocmuihjrkwlyzflagh.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_8CrLMML94qizFaf-IVKBzw_s4kY2xEt";
 const CLOUD_FUNCTION_URL=SUPABASE_URL+"/functions/v1/radinblender-cloud";
