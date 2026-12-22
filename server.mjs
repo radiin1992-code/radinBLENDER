@@ -88,7 +88,7 @@ function registerTools(server, session) {
   }, () => run("get_scene"));
   server.registerTool("clear_scene", {
     description: "Remove all editable meshes from the current scene.",
-    inputSchema: z.object({})
+    inputSchema: {}
   }, () => run("clear_scene"));
 }
 
