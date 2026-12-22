@@ -113,10 +113,51 @@ footer{background:#202125;border-top:1px solid #414248;color:#b4b5bc;padding:0 1
 }
 @keyframes tipFade{0%,75%{opacity:1}100%{opacity:0}}
 
+
+/* Studio launcher + official RuStudio web workspace */
+body:not(.entered) .app{display:none!important}
+#launcher{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0%,#263b49 0%,#111820 48%,#0b0f14 100%);font-family:inherit}
+#launcher[hidden],#rustudioMode[hidden]{display:none!important}
+.launch-card{width:min(720px,100%);border:1px solid #354552;border-radius:22px;background:#151e27ee;padding:clamp(20px,5vw,38px);box-shadow:0 24px 80px #0009}
+.launch-brand{font-size:12px;letter-spacing:3px;color:#8da2b2;text-align:center}
+.launch-card h1{text-align:center;font-size:clamp(26px,5vw,42px);margin:12px 0 8px}
+.launch-sub{text-align:center;color:#9eafbc;margin:0 0 28px}
+.launch-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.launch-option{min-height:170px;text-align:left;padding:22px;border-radius:16px;background:linear-gradient(145deg,#202e39,#151d26);border:1px solid #3b4a57}
+.launch-option strong{display:block;font-size:20px;margin:12px 0 6px}
+.launch-option small{display:block;color:#a6b5c0;line-height:1.5}
+.launch-icon{font-size:30px;color:#4de0c1}
+.launch-option.ru .launch-icon{color:#69b9ff}
+.launch-note{text-align:center;color:#728492;font-size:11px;margin:20px 0 0}
+#rustudioMode{position:fixed;inset:0;z-index:9999;background:#10151b;display:flex;flex-direction:column}
+.rustudio-bar{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:5px 10px;background:#171e27;border-bottom:1px solid #34404b}
+.rustudio-bar strong{flex:1;font-size:13px}
+.rustudio-bar button{padding:7px 12px}
+#rustudioFrame{border:0;width:100%;height:calc(100% - 48px);background:#10151b;flex:1}
+.rustudio-fallback{padding:8px;text-align:center;color:#aab8c3;font-size:11px}
+.rustudio-fallback a{color:#73c7ff}
+@media(max-width:520px){.launch-options{grid-template-columns:1fr}.launch-option{min-height:130px}.launch-card{padding:20px}.rustudio-bar{height:44px}}
 </style></head>
 <body>
+<section id="launcher">
+ <div class="launch-card">
+  <div class="launch-brand">RADIN WORKSPACE</div>
+  <h1>کجا وارد می‌شی؟</h1>
+  <p class="launch-sub">محیط کاری موردنظرت رو انتخاب کن؛ هر وقت خواستی می‌تونی برگردی.</p>
+  <div class="launch-options">
+   <button class="launch-option" id="enterRadin"><span class="launch-icon">⬡</span><strong>radinBLENDER</strong><small>استودیوی سه‌بعدی، مدل‌سازی، خروجی و اتصال MCP به صحنه زنده.</small></button>
+   <button class="launch-option ru" id="enterRustudio"><span class="launch-icon">▦</span><strong>RuStudio</strong><small>محیط Roblox Studio با ابزارهای موبایل، Explorer، Properties و ویرایش لمسی.</small></button>
+  </div>
+  <p class="launch-note">می‌تونی از هر محیط با دکمهٔ «بازگشت به لابی» برگردی.</p>
+ </div>
+</section>
+<section id="rustudioMode" hidden>
+ <div class="rustudio-bar"><button id="backFromRustudio">← لابی</button><strong>RuStudio · Official Web Editor</strong><a href="https://web.rustudio.org/" target="_blank" rel="noopener" style="color:#7dcaff">باز کردن جداگانه ↗</a></div>
+ <iframe id="rustudioFrame" title="Official RuStudio Web Editor" src="about:blank" allow="fullscreen; clipboard-read; clipboard-write; gamepad; pointer-lock"></iframe>
+ <div class="rustudio-fallback">اگر ویرایشگر داخل برنامه بارگذاری نشد، از گزینهٔ «باز کردن جداگانه» استفاده کن. این محیط از نسخهٔ رسمی RuStudio بارگذاری می‌شود.</div>
+</section>
 <div class="app">
-<header><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
+<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← لابی</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
 <div class="studio-ribbon" role="toolbar" aria-label="Modeling tools">
  <div class="ribbon-group"><span class="ribbon-caption">Select & transform</span><button class="ribbon-btn active" data-tool="select">↖ Select</button><button class="ribbon-btn" data-tool="move">✥ Move</button><button class="ribbon-btn" data-tool="rotate">⟳ Rotate</button><button class="ribbon-btn" data-tool="scale">⤢ Scale</button></div>
  <div class="ribbon-group"><span class="ribbon-caption">Insert</span><button class="ribbon-btn" data-add="cube">＋ Cube</button><button class="ribbon-btn" data-add="sphere">◉ Sphere</button><button class="ribbon-btn" data-add="cylinder">Cylinder</button><button class="ribbon-btn" data-add="cone">Cone</button><button class="ribbon-btn" data-add="torus">Torus</button></div>
@@ -172,6 +213,8 @@ const fill=new THREE.DirectionalLight(0x55cbb4,1.1);fill.position.set(-6,3,-4);s
 const grid=new THREE.GridHelper(30,30,0x43535f,0x283641);grid.position.y=-.015;scene.add(grid);
 const world=new THREE.Group();world.name="Editable Scene";scene.add(world);
 let selected=null, tool="select", ws=null, mcpToken=null, mcpUrl=null;
+const MCP_SERVER_BASE="https://radinblender-web.onrender.com";
+const apiBase=()=>location.protocol==="file:"||!location.host||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?MCP_SERVER_BASE:location.origin;
 const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const materialDefaults={color:"#4de0c1",roughness:.55,metalness:.08};
 function toast(s){const el=$("toast");el.textContent=s;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200)}
@@ -361,14 +404,14 @@ default:throw Error("Unknown editor action: "+action)
 }
 refresh();return result
 }
-function connectEditor(token){if(ws)ws.close();const proto=location.protocol==="https:"?"wss":"ws";ws=new WebSocket(proto+"://"+location.host+"/ws/"+token);ws.onopen=()=>{$("engineStatus").textContent="● Editor linked";if(mcpToken)$("mcpState").textContent="Enabled · Editor connected";};ws.onclose=()=>{$("engineStatus").textContent="● Editor offline";if(mcpToken)$("mcpState").textContent="Enabled · Waiting for editor";};ws.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="connected")return;if(m.type==="command"){try{const result=await executeAction(m.action,m.args||{});ws.send(JSON.stringify({type:"result",id:m.id,result}))}catch(err){ws.send(JSON.stringify({type:"result",id:m.id,error:err.message}))}}}}
-function showMcp(session){mcpToken=session.token;mcpUrl=session.mcpUrl;localStorage.setItem("radinblender.mcpToken",mcpToken);$("mcpDetails").hidden=false;$("mcpUrl").textContent=mcpUrl;$("mcpState").textContent="Enabled · "+(session.editorConnected?"Editor connected":"Waiting for editor");$("mcpToggle").textContent="Disable MCP";$("mcpConfig").textContent="Transport: Streamable HTTP\nEndpoint: "+mcpUrl+"\nAuthentication: private URL token";connectEditor(mcpToken)}
+function connectEditor(websocketUrl){if(ws)ws.close();ws=new WebSocket(websocketUrl);ws.onopen=()=>{$("engineStatus").textContent="● Editor linked";if(mcpToken)$("mcpState").textContent="Enabled · Editor connected";};ws.onclose=()=>{$("engineStatus").textContent="● Editor offline";if(mcpToken)$("mcpState").textContent="Enabled · Waiting for editor";};ws.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="connected")return;if(m.type==="command"){try{const result=await executeAction(m.action,m.args||{});ws.send(JSON.stringify({type:"result",id:m.id,result}))}catch(err){ws.send(JSON.stringify({type:"result",id:m.id,error:err.message}))}}}}
+function showMcp(session){mcpToken=session.token;mcpUrl=session.mcpUrl;localStorage.setItem("radinblender.mcpToken",mcpToken);$("mcpDetails").hidden=false;$("mcpUrl").textContent=mcpUrl;$("mcpState").textContent="Enabled · "+(session.editorConnected?"Editor connected":"Waiting for editor");$("mcpToggle").textContent="Disable MCP";$("mcpConfig").textContent="Transport: Streamable HTTP\nEndpoint: "+mcpUrl+"\nAuthentication: private URL token";connectEditor(session.websocketUrl)}
 function hideMcp(){mcpToken=null;mcpUrl=null;localStorage.removeItem("radinblender.mcpToken");$("mcpDetails").hidden=true;$("mcpState").textContent="Currently disabled";$("mcpToggle").textContent="Enable MCP";if(ws){ws.close();ws=null}}
-$("mcpToggle").onclick=async()=>{try{if(mcpToken){await fetch("/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP link revoked")}else{const r=await fetch("/api/session",{method:"POST"});if(!r.ok)throw Error("Could not create MCP session");showMcp(await r.json());toast("MCP server enabled")}}catch(e){toast(e.message)}};
-$("newMcp").onclick=async()=>{if(!mcpToken)return;try{const r=await fetch("/api/session/"+mcpToken+"/rotate",{method:"POST"});if(!r.ok)throw Error("Could not rotate link");showMcp(await r.json());toast("Previous link revoked; new link created")}catch(e){toast(e.message)}};
-$("revokeMcp").onclick=async()=>{if(!mcpToken)return;await fetch("/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP access revoked")};
+$("mcpToggle").onclick=async()=>{try{if(mcpToken){await fetch(apiBase()+"/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP link revoked")}else{const r=await fetch(apiBase()+"/api/session",{method:"POST"});if(!r.ok)throw Error("Could not create MCP session");showMcp(await r.json());toast("MCP server enabled")}}catch(e){toast(e.message)}};
+$("newMcp").onclick=async()=>{if(!mcpToken)return;try{const r=await fetch(apiBase()+"/api/session/"+mcpToken+"/rotate",{method:"POST"});if(!r.ok)throw Error("Could not rotate link");showMcp(await r.json());toast("Previous link revoked; new link created")}catch(e){toast(e.message)}};
+$("revokeMcp").onclick=async()=>{if(!mcpToken)return;await fetch(apiBase()+"/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP access revoked")};
 $("copyMcp").onclick=async()=>{try{await navigator.clipboard.writeText(mcpUrl);toast("MCP URL copied")}catch{toast("Copy is blocked by this browser")}};
-async function restoreMcp(){const token=localStorage.getItem("radinblender.mcpToken");if(!token)return;try{const r=await fetch("/api/session/"+token);if(!r.ok)throw Error();showMcp(await r.json())}catch{localStorage.removeItem("radinblender.mcpToken")}}
+async function restoreMcp(){const token=localStorage.getItem("radinblender.mcpToken");if(!token)return;try{const r=await fetch(apiBase()+"/api/session/"+token);if(!r.ok)throw Error();showMcp(await r.json())}catch{localStorage.removeItem("radinblender.mcpToken")}}
 const SUPABASE_URL="https://xlocmuihjrkwlyzflagh.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_8CrLMML94qizFaf-IVKBzw_s4kY2xEt";
 const CLOUD_FUNCTION_URL=SUPABASE_URL+"/functions/v1/radinblender-cloud";
@@ -414,5 +457,11 @@ $("mcpRibbon").onclick=()=>$("mcpOpen").click();
 $("saveRibbon").onclick=()=>saveProject();
 $("exportRibbon").onclick=()=>$("exportBtn").click();
 document.querySelectorAll(".studio-ribbon [data-tool]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".studio-ribbon [data-tool]").forEach(x=>x.classList.toggle("active",x===b))}));
+
+$("enterRadin").onclick=()=>{document.body.classList.add("entered");$("launcher").hidden=true;$("rustudioMode").hidden=true;setTimeout(()=>window.dispatchEvent(new Event("resize")),80)};
+$("enterRustudio").onclick=()=>{document.body.classList.remove("entered");$("launcher").hidden=true;$("rustudioMode").hidden=false;const frame=$("rustudioFrame");if(frame.src==="about:blank")frame.src="https://web.rustudio.org/"};
+$("backFromRustudio").onclick=()=>{$("rustudioMode").hidden=true;$("launcher").hidden=false;};
+$("backToLobby").onclick=()=>{document.body.classList.remove("entered");$("launcher").hidden=false;};
+window.addEventListener("orientationchange",()=>setTimeout(()=>window.dispatchEvent(new Event("resize")),180));
 restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();
 </script></body></html>
