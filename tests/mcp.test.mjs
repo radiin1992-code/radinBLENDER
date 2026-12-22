@@ -139,7 +139,7 @@ test("2025 MCP clients remain compatible and rotated links are revoked", async t
 
 test("browser editor module has valid JavaScript syntax", async () => {
   const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+  const scripts = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 1, "expected one browser module script");
   const check = spawnSync(process.execPath, ["--check", "--input-type=module"], {
     input: scripts[0][1], encoding: "utf8"
