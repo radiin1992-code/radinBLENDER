@@ -14,12 +14,13 @@ main{min-height:0;display:grid;grid-template-columns:58px minmax(0,1fr) 270px}.t
 .side{background:var(--panel);border-left:1px solid var(--line);min-height:0;overflow:auto}.section{padding:14px;border-bottom:1px solid var(--line)}.section h3{margin:0 0 12px;font-size:11px;letter-spacing:1.3px;color:#a8b7c3;text-transform:uppercase}.tree-head{display:flex;justify-content:space-between;align-items:center}.tree{display:flex;flex-direction:column;gap:4px}.tree-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:7px;color:#cbd6df;cursor:pointer;font-size:12px}.tree-item.selected{background:#1d3736;color:var(--teal);outline:1px solid #315e58}.tree-icon{color:var(--amber);width:15px;text-align:center}.field{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;margin:8px 0;color:var(--muted);font-size:11px}.field input{width:100%;min-width:0;background:#10161d;border:1px solid var(--line);border-radius:6px;padding:7px;color:var(--text)}.xyz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.xyz input{min-width:0;width:100%;padding:7px 3px;text-align:center}.inspector-actions{display:flex;gap:6px;margin-top:12px}.inspector-actions button{flex:1;font-size:11px;padding:8px 5px}
 footer{display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-top:1px solid var(--line);background:#131920;color:var(--muted);font-size:10px}.status{display:flex;align-items:center;gap:12px}
 .overlay{display:none;position:absolute;inset:0;background:#080d12a8;z-index:5;align-items:center;justify-content:center;padding:14px}.overlay.show{display:flex}.modal{width:min(520px,100%);max-height:90%;overflow:auto;background:#18212a;border:1px solid #3a4b58;border-radius:16px;padding:18px;box-shadow:0 20px 70px #0009}.modal h2{margin:0 0 6px;font-size:18px}.modal p{color:var(--muted);font-size:12px;line-height:1.6}.switch-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.urlbox{word-break:break-all;background:#0d1319;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--teal);font-size:11px;margin:10px 0}.modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.modal-actions button{flex:1}.config{font:11px ui-monospace,monospace;color:#c3d1db;background:#10161d;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all}
+.cloud-project{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:8px;margin:5px 0;background:#111922}.cloud-project button:first-child{flex:1;text-align:left;background:transparent;border:0;padding:5px}.cloud-project small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.cloud-project .danger{padding:5px 7px;font-size:10px}.field input[type=email],.field input[type=password]{width:100%;min-width:0;background:#10161d;border:1px solid var(--line);border-radius:6px;padding:9px;color:var(--text)}
 .toast{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);background:#26343e;border:1px solid #465966;padding:9px 14px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:7}.toast.show{opacity:1}
 @media(max-width:760px){.app{grid-template-rows:52px 1fr 26px}header{padding:0 9px}.top-actions .pill{display:none}main{grid-template-columns:48px minmax(0,1fr)}.tools{padding:8px 3px}.tool{width:38px;height:38px}.side{position:absolute;z-index:4;right:0;top:52px;bottom:26px;width:min(270px,82vw);transform:translateX(100%);transition:transform .2s;box-shadow:-12px 0 35px #0006}.side.open{transform:translateX(0)}.quick-add{max-width:85%}.quick-add button{padding:6px 8px}.view-hint{font-size:10px;bottom:9px}.brand{font-size:13px}}
 </style></head>
 <body>
 <div class="app">
-<header><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
+<header><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
 <main><nav class="tools">
 <button class="tool active" title="Select" data-tool="select">↖</button><button class="tool" title="Move" data-tool="move">✥</button><button class="tool" title="Rotate" data-tool="rotate">⟳</button><button class="tool" title="Scale" data-tool="scale">⤢</button><div class="tool-sep"></div>
 <button class="tool" title="Add cube" data-add="cube">▣</button><button class="tool" title="Add sphere" data-add="sphere">◉</button><button class="tool" title="Add cylinder" data-add="cylinder">⬭</button><button class="tool" title="Add cone" data-add="cone">△</button><button class="tool" title="Add torus" data-add="torus">◎</button><div class="tool-sep"></div>
@@ -28,7 +29,25 @@ footer{display:flex;align-items:center;justify-content:space-between;padding:0 1
 <section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
 <div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Connect ChatGPT to this live editor. Keep this studio open while ChatGPT uses its tools. Your private link acts as the access key—do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><p>For a custom MCP connection, paste the URL above into your MCP connector. No API key or in-app ChatGPT login is required.</p><div class="config" id="mcpConfig">Transport: Streamable HTTP
 Status: disabled</div></div><div class="modal-actions"><button class="ghost" id="mcpClose">Close</button></div></div></div>
-<div class="toast" id="toast"></div></section>
+<div class="overlay" id="cloudOverlay"><div class="modal">
+<h2>☁ radinBLENDER Cloud</h2>
+<p>Sign in to save projects to your private Supabase workspace. Your projects are protected by account-level access rules.</p>
+<div id="cloudAuth">
+<div class="field"><label>Email</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<div class="field"><label>Password</label><input id="cloudPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div>
+<div class="modal-actions"><button class="primary" id="cloudSignIn">Sign in</button><button id="cloudSignUp">Create account</button></div>
+<p id="cloudAuthHint">Use your email and a password. If email confirmation is enabled, confirm the message before signing in.</p>
+</div>
+<div id="cloudWorkspace" hidden>
+<div class="switch-row"><div><b id="cloudUserLabel">Signed in</b><div style="font-size:11px;color:var(--muted)" id="cloudState">Cloud ready</div></div><button class="ghost" id="cloudSignOut">Sign out</button></div>
+<div class="field"><label>Project name</label><input id="cloudProjectName" maxlength="80" value="My radinBLENDER Project"></div>
+<div class="modal-actions"><button class="primary" id="cloudSave">Save to Cloud</button><button id="cloudRefresh">Refresh projects</button></div>
+<h3 style="margin:18px 0 8px;font-size:11px;letter-spacing:1px;color:#a8b7c3">YOUR CLOUD PROJECTS</h3>
+<div id="cloudProjects" class="tree"><span style="color:var(--muted);font-size:12px">No projects loaded.</span></div>
+<p id="cloudNotice">Each save creates a recoverable version. The latest 20 versions are kept per project.</p>
+</div>
+<div class="modal-actions"><button class="ghost" id="cloudClose">Close</button></div>
+</div></div><div class="toast" id="toast"></div></section>
 <aside class="side" id="sidePanel"><div class="section"><div class="tree-head"><h3>Scene hierarchy</h3><button class="ghost" id="addMenu" style="padding:5px 8px">＋</button></div><div class="tree" id="sceneTree"></div></div>
 <div class="section"><h3>Transform</h3><div id="noSelection" style="color:var(--muted);font-size:12px">Select an object to edit its transform.</div><div id="inspector" hidden><div class="field"><label>Name</label><input id="objName" maxlength="64"></div><div class="field"><label>Position</label><div class="xyz"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div></div><div class="field"><label>Rotation °</label><div class="xyz"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div></div><div class="field"><label>Scale</label><div class="xyz"><input id="sx" type="number" step=".1" min=".01"><input id="sy" type="number" step=".1" min=".01"><input id="sz" type="number" step=".1" min=".01"></div></div><div class="field"><label>Color</label><input id="objColor" type="color" value="#4de0c1"></div><div class="inspector-actions"><button id="duplicateBtn">Duplicate</button><button class="danger" id="deleteBtn">Delete</button></div></div></div>
 <div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div></aside></main>
@@ -39,6 +58,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const $=id=>document.getElementById(id), viewport=$("viewport");
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x111820);
@@ -133,8 +153,20 @@ if((now-cutsceneState.startedAt)/1000>=shots.reduce((n,s)=>n+s.duration,0))cutsc
 }
 function updateVfx(now){for(const o of world.children){for(const child of o.children){if(child.userData?.radinVfx)child.rotation.y=now*.0006}}}
 function animate(now=performance.now()){requestAnimationFrame(animate);applyAnimation(now);applyCutscene(now);updateVfx(now);controls.update();renderer.render(scene,camera)}animate();
-function serialize(){return {format:"radin3d",version:2,objects:world.children.map(o=>({name:o.name,kind:o.userData.kind||"cube",position:o.position.toArray(),rotation:o.rotation.toArray().slice(0,3),scale:o.scale.toArray(),color:"#"+o.material.color.getHexString(),roughness:o.material.roughness,metalness:o.material.metalness,customMesh:o.userData.customMesh||null})),animation:activeAnimation?{duration:activeAnimation.duration,loop:activeAnimation.loop,keyframes:activeAnimation.keyframes}:null,visualEffects:world.children.flatMap(o=>o.children.filter(c=>c.userData?.radinVfx).map(c=>({part:o.name,preset:c.userData.preset})))}}
-function loadProject(data){if(data.format!=="radin3d"||!Array.isArray(data.objects))throw new Error("Unsupported project file");world.clear();for(const item of data.objects){const o=item.customMesh?createCustomMesh({...item.customMesh,label:item.name}):addObject(item.kind,item.name);o.position.fromArray(item.position||[0,.7,0]);o.rotation.set(...(item.rotation||[0,0,0]));o.scale.fromArray(item.scale||[1,1,1]);o.material.color.set(item.color||materialDefaults.color);o.material.roughness=item.roughness??.55;o.material.metalness=item.metalness??.08}selected=world.children.at(-1)||null;refresh()}
+function serialize(){return {format:"radin3d",version:2,objects:world.children.map(o=>({name:o.name,kind:o.userData.kind||"cube",position:o.position.toArray(),rotation:o.rotation.toArray().slice(0,3),scale:o.scale.toArray(),color:"#"+o.material.color.getHexString(),roughness:o.material.roughness,metalness:o.material.metalness,customMesh:o.userData.customMesh||null})),animation:activeAnimation?{duration:activeAnimation.duration,loop:activeAnimation.loop,keyframes:activeAnimation.keyframes}:null,visualEffects:world.children.flatMap(o=>o.children.filter(c=>c.userData?.radinVfx).map(c=>({part:o.name,preset:c.userData.preset,color:"#"+c.material.color.getHexString(),offset:c.position.toArray()}))),cutscene:cutsceneState?{shots:cutsceneState.shots}:null,camera:{position:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov}}}
+function loadProject(data){
+if(data.format!=="radin3d"||!Array.isArray(data.objects))throw new Error("Unsupported project file");
+world.clear();selected=null;activeAnimation=null;cutsceneState=null;
+for(const item of data.objects){
+const o=item.customMesh?createCustomMesh({...item.customMesh,label:item.name}):addObject(item.kind,item.name);
+o.position.fromArray(item.position||[0,.7,0]);o.rotation.set(...(item.rotation||[0,0,0]));o.scale.fromArray(item.scale||[1,1,1]);o.material.color.set(item.color||materialDefaults.color);o.material.roughness=item.roughness??.55;o.material.metalness=item.metalness??.08;
+}
+for(const fx of (data.visualEffects||[])){const o=findObject(fx.part);if(!o)continue;const count=fx.preset==="explosion"?100:fx.preset==="fire"?60:36,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*.8;positions[i*3+1]=Math.random()*.9;positions[i*3+2]=(Math.random()-.5)*.8}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(positions,3));const points=new THREE.Points(g,new THREE.PointsMaterial({color:fx.color||"#ff7a24",size:fx.preset==="smoke"?.16:.11,transparent:true,opacity:.8,depthWrite:false}));points.position.fromArray(fx.offset||[0,0,0]);points.userData.radinVfx=true;points.userData.preset=fx.preset;o.add(points)}
+if(data.animation?.keyframes?.length){activeAnimation={duration:data.animation.duration,loop:data.animation.loop!==false,keyframes:data.animation.keyframes,startedAt:performance.now()};for(const o of world.children)o.userData.animBase={position:o.position.toArray(),rotation_deg:o.rotation.toArray().slice(0,3).map(THREE.MathUtils.radToDeg),scale:o.scale.toArray()}}
+if(data.cutscene?.shots?.length)cutsceneState={shots:data.cutscene.shots,startedAt:performance.now()};
+if(data.camera?.position)camera.position.fromArray(data.camera.position);if(data.camera?.target)controls.target.fromArray(data.camera.target);if(data.camera?.fov){camera.fov=data.camera.fov;camera.updateProjectionMatrix()}
+selected=world.children.at(-1)||null;refresh()
+}
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function saveProject(){download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),"radin-project.radin3d");toast("Project saved")}
 $("saveBtn").onclick=$("saveAsBtn").onclick=saveProject;
@@ -230,5 +262,42 @@ $("newMcp").onclick=async()=>{if(!mcpToken)return;try{const r=await fetch("/api/
 $("revokeMcp").onclick=async()=>{if(!mcpToken)return;await fetch("/api/session/"+mcpToken,{method:"DELETE"});hideMcp();toast("MCP access revoked")};
 $("copyMcp").onclick=async()=>{try{await navigator.clipboard.writeText(mcpUrl);toast("MCP URL copied")}catch{toast("Copy is blocked by this browser")}};
 async function restoreMcp(){const token=localStorage.getItem("radinblender.mcpToken");if(!token)return;try{const r=await fetch("/api/session/"+token);if(!r.ok)throw Error();showMcp(await r.json())}catch{localStorage.removeItem("radinblender.mcpToken")}}
+const SUPABASE_URL="https://xlocmuihjrkwlyzflagh.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_8CrLMML94qizFaf-IVKBzw_s4kY2xEt";
+const CLOUD_FUNCTION_URL=SUPABASE_URL+"/functions/v1/radinblender-cloud";
+const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let cloudSession=null,currentCloudProjectId=localStorage.getItem("radinblender.cloudProjectId")||null;
+function setCloudUi(session){
+cloudSession=session;
+$("cloudAuth").hidden=!!session;$("cloudWorkspace").hidden=!session;
+if(session){$("cloudUserLabel").textContent=session.user.email||"Signed in";$("cloudState").textContent="Secure cloud storage connected";refreshCloudProjects().catch(e=>toast(e.message))}
+}
+async function cloudCall(action,payload={}){
+if(!cloudSession)throw Error("Sign in to your cloud account first");
+const r=await fetch(CLOUD_FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+cloudSession.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
+const data=await r.json().catch(()=>({error:"Cloud service returned invalid data"}));
+if(!r.ok)throw Error(data.error||"Cloud request failed ("+r.status+")");
+return data
+}
+async function refreshCloudProjects(){
+if(!cloudSession)return;
+const data=await cloudCall("list");const box=$("cloudProjects");box.innerHTML="";
+if(!data.projects?.length){box.textContent="No cloud projects yet. Save this scene to create one.";return}
+for(const p of data.projects){
+const row=document.createElement("div");row.className="cloud-project";
+const open=document.createElement("button");open.innerHTML="<b></b><small></small>";open.querySelector("b").textContent=p.name;open.querySelector("small").textContent="Updated "+new Date(p.updated_at).toLocaleString();open.onclick=async()=>{try{const result=await cloudCall("load",{id:p.id});loadProject(result.project.scene);currentCloudProjectId=p.id;localStorage.setItem("radinblender.cloudProjectId",p.id);$("cloudProjectName").value=result.project.name;toast("Cloud project loaded")}catch(e){toast(e.message)}};
+const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(!confirm("Delete "+p.name+" and its version history?"))return;try{await cloudCall("delete",{id:p.id});if(currentCloudProjectId===p.id){currentCloudProjectId=null;localStorage.removeItem("radinblender.cloudProjectId")}await refreshCloudProjects();toast("Cloud project deleted")}catch(e){toast(e.message)}};
+row.append(open,del);box.appendChild(row)
+}
+}
+$("cloudOpen").onclick=()=>{$("cloudOverlay").classList.add("show");supabase.auth.getSession().then(({data})=>setCloudUi(data.session))};
+$("cloudClose").onclick=()=>$("cloudOverlay").classList.remove("show");
+$("cloudSignIn").onclick=async()=>{try{const {data,error}=await supabase.auth.signInWithPassword({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;setCloudUi(data.session);toast("Signed in to radinBLENDER Cloud")}catch(e){$("cloudAuthHint").textContent=e.message}};
+$("cloudSignUp").onclick=async()=>{try{const {data,error}=await supabase.auth.signUp({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;if(data.session){setCloudUi(data.session);toast("Cloud account created")}else{$("cloudAuthHint").textContent="Account created. Check your email to confirm, then sign in."}}catch(e){$("cloudAuthHint").textContent=e.message}};
+$("cloudSignOut").onclick=async()=>{await supabase.auth.signOut();setCloudUi(null);$("cloudProjects").innerHTML="";currentCloudProjectId=null;localStorage.removeItem("radinblender.cloudProjectId");toast("Signed out")};
+$("cloudRefresh").onclick=()=>refreshCloudProjects().catch(e=>toast(e.message));
+$("cloudSave").onclick=async()=>{try{$("cloudState").textContent="Saving project…";const result=await cloudCall("save",{id:currentCloudProjectId,name:$("cloudProjectName").value.trim()||"Untitled Project",scene:serialize()});currentCloudProjectId=result.project.id;localStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudProjectName").value=result.project.name;$("cloudState").textContent="Saved · "+new Date(result.project.updated_at).toLocaleTimeString();await refreshCloudProjects();toast("Project saved securely to Cloud")}catch(e){$("cloudState").textContent="Save failed";toast(e.message)}};
+supabase.auth.onAuthStateChange((_event,session)=>setCloudUi(session));
+supabase.auth.getSession().then(({data})=>setCloudUi(data.session));
 restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();
 </script></body></html>
