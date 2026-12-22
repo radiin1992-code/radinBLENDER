@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = ROOT / "upstream" / "rustudio"
 CARGO = UPSTREAM / "Cargo.toml"
 APP = UPSTREAM / "src" / "app.rs"
+MANIFEST = UPSTREAM / "tools" / "android" / "AndroidManifest.xml"
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -24,12 +25,13 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
 
 
 def main() -> int:
-    if not CARGO.is_file() or not APP.is_file():
+    if not CARGO.is_file() or not APP.is_file() or not MANIFEST.is_file():
         print("RUSTUDIO submodule is missing. Run: git submodule update --init --recursive", file=sys.stderr)
         return 2
 
     cargo = CARGO.read_text(encoding="utf-8")
     app = APP.read_text(encoding="utf-8")
+    manifest = MANIFEST.read_text(encoding="utf-8")
 
     cargo = replace_once(
         cargo,
@@ -78,9 +80,29 @@ def main() -> int:
         "Blender workspace tab renderer",
     )
 
+    manifest = replace_once(
+        manifest,
+        'package="io.github.rippelz.rustudio"',
+        'package="com.radinblender.studio"',
+        "Android application package id",
+    )
+    manifest = replace_once(
+        manifest,
+        'android:label="Rustudio"',
+        'android:label="radinBLENDER"',
+        "Android application label",
+    )
+    manifest = replace_once(
+        manifest,
+        'android:authorities="io.github.rippelz.rustudio.documents"',
+        'android:authorities="com.radinblender.studio.documents"',
+        "Android documents provider authority",
+    )
+
     CARGO.write_text(cargo, encoding="utf-8")
     APP.write_text(app, encoding="utf-8")
-    print("Applied radinBLENDER integration to the RUSTUDIO working tree.")
+    MANIFEST.write_text(manifest, encoding="utf-8")
+    print("Applied radinBLENDER integration and Android app identity to the RUSTUDIO working tree.")
     print("The Blender workspace is available as a dock tab beside the Roblox viewport.")
     return 0
 
