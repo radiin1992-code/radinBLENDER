@@ -286,8 +286,9 @@ if(!data.projects?.length){box.textContent="No cloud projects yet. Save this sce
 for(const p of data.projects){
 const row=document.createElement("div");row.className="cloud-project";
 const open=document.createElement("button");open.innerHTML="<b></b><small></small>";open.querySelector("b").textContent=p.name;open.querySelector("small").textContent="Updated "+new Date(p.updated_at).toLocaleString();open.onclick=async()=>{try{const result=await cloudCall("load",{id:p.id});loadProject(result.project.scene);currentCloudProjectId=p.id;localStorage.setItem("radinblender.cloudProjectId",p.id);$("cloudProjectName").value=result.project.name;toast("Cloud project loaded")}catch(e){toast(e.message)}};
+const history=document.createElement("button");history.textContent="Versions";history.onclick=async()=>{try{const result=await cloudCall("versions",{id:p.id});let choices=result.versions||[];if(!choices.length){toast("No saved versions yet");return}const choice=prompt("Choose version number to restore (newest first):\\n"+choices.map((v,i)=>(i+1)+". "+new Date(v.created_at).toLocaleString()).join("\\n"));if(choice===null)return;const index=Number(choice)-1;if(!Number.isInteger(index)||index<0||index>=choices.length)throw Error("Invalid version number");if(!confirm("Restore this version? Current scene will be replaced."))return;const restored=await cloudCall("restore",{project_id:p.id,version_id:choices[index].id});loadProject(restored.project.scene);currentCloudProjectId=p.id;localStorage.setItem("radinblender.cloudProjectId",p.id);$("cloudProjectName").value=restored.project.name;toast("Version restored")}catch(e){toast(e.message)}};
 const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(!confirm("Delete "+p.name+" and its version history?"))return;try{await cloudCall("delete",{id:p.id});if(currentCloudProjectId===p.id){currentCloudProjectId=null;localStorage.removeItem("radinblender.cloudProjectId")}await refreshCloudProjects();toast("Cloud project deleted")}catch(e){toast(e.message)}};
-row.append(open,del);box.appendChild(row)
+row.append(open,history,del);box.appendChild(row)
 }
 }
 $("cloudOpen").onclick=()=>{$("cloudOverlay").classList.add("show");supabase.auth.getSession().then(({data})=>setCloudUi(data.session))};
@@ -297,7 +298,7 @@ $("cloudSignUp").onclick=async()=>{try{const {data,error}=await supabase.auth.si
 $("cloudSignOut").onclick=async()=>{await supabase.auth.signOut();setCloudUi(null);$("cloudProjects").innerHTML="";currentCloudProjectId=null;localStorage.removeItem("radinblender.cloudProjectId");toast("Signed out")};
 $("cloudRefresh").onclick=()=>refreshCloudProjects().catch(e=>toast(e.message));
 $("cloudSave").onclick=async()=>{try{$("cloudState").textContent="Saving project…";const result=await cloudCall("save",{id:currentCloudProjectId,name:$("cloudProjectName").value.trim()||"Untitled Project",scene:serialize()});currentCloudProjectId=result.project.id;localStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudProjectName").value=result.project.name;$("cloudState").textContent="Saved · "+new Date(result.project.updated_at).toLocaleTimeString();await refreshCloudProjects();toast("Project saved securely to Cloud")}catch(e){$("cloudState").textContent="Save failed";toast(e.message)}};
-supabase.auth.onAuthStateChange((_event,session)=>setCloudUi(session));
+supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>setCloudUi(session),0)});
 supabase.auth.getSession().then(({data})=>setCloudUi(data.session));
 restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();
 </script></body></html>
