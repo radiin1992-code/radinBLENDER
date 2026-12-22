@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: radinblender-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-core:
     runs-on: ubuntu-latest
