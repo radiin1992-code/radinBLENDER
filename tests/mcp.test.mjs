@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { Client as LegacyClient } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport as LegacyTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Client as ModernClient, StreamableHTTPClientTransport as ModernTransport } from "@modelcontextprotocol/client";
@@ -38,9 +40,12 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   await client.connect(transport);
   const listed = await client.listTools();
   const names = listed.tools.map(tool => tool.name);
-  for (const name of ["create_object", "transform_object", "set_material", "delete_object", "get_scene", "clear_scene"]) {
-    assert.ok(names.includes(name), `missing MCP tool: ${name}`);
-  }
+  const requiredTools = [
+    "create_object","add_part","add_objects","update_part","transform_object","set_material",
+    "delete_part","delete_object","clear","clear_scene","set_scene","add_limb","mirror_parts",
+    "ring_array","set_animation","add_vfx","clear_vfx","set_cutscene","get_scene","check_model","get_export"
+  ];
+  for (const name of requiredTools) assert.ok(names.includes(name), `missing MCP tool: ${name}`);
   const commandSeen = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("No command reached the editor socket")), 5000);
     socket.on("message", raw => {
@@ -64,6 +69,29 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const toolResult = await call;
   assert.equal(toolResult.isError, undefined);
   assert.match(toolResult.content[0].text, new RegExp("MCP_Test_Cube_" + label));
+
+  const batchSeen = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Batch command did not reach editor")), 5000);
+    socket.on("message", raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== "command" || message.action !== "add_objects") return;
+      clearTimeout(timer);
+      assert.equal(message.args.objects.length, 2);
+      socket.send(JSON.stringify({ type: "result", id: message.id, result: { ok: true, created: 2 } }));
+      resolve();
+    });
+  });
+  const batchCall = client.callTool({
+    name: "add_objects",
+    arguments: { objects: [
+      { kind: "cube", label: "Batch_Body", position: [0, 1, 0] },
+      { kind: "sphere", label: "Batch_Head", position: [0, 2, 0] }
+    ] }
+  });
+  await batchSeen;
+  const batchResult = await batchCall;
+  assert.equal(batchResult.isError, undefined);
+  assert.match(batchResult.content[0].text, /created/);
 
   const disconnectCommand = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("No disconnect test command reached the editor")), 5000);
@@ -107,4 +135,14 @@ test("2025 MCP clients remain compatible and rotated links are revoked", async t
   });
   assert.equal(oldLink.status, 401);
   await fetch(base + "/api/session/" + rotated.token, { method: "DELETE" });
+});
+
+test("browser editor module has valid JavaScript syntax", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const scripts = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+  assert.equal(scripts.length, 1, "expected one browser module script");
+  const check = spawnSync(process.execPath, ["--check", "--input-type=module"], {
+    input: scripts[0][1], encoding: "utf8"
+  });
+  assert.equal(check.status, 0, check.stderr || "browser module syntax check failed");
 });
