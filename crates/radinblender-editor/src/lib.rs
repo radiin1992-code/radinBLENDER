@@ -546,9 +546,33 @@ impl BlenderWorkspace {
     pub fn show(&mut self, ui: &mut egui::Ui) {
         self.process_mcp_events();
         self.publish_mcp_scene_state();
+        {
+            let style = ui.style_mut();
+            style.visuals.panel_fill = Color32::from_rgb(13, 19, 32);
+            style.visuals.window_fill = Color32::from_rgb(17, 25, 41);
+            style.visuals.extreme_bg_color = Color32::from_rgb(8, 13, 23);
+            style.visuals.faint_bg_color = Color32::from_rgb(25, 35, 54);
+            style.visuals.widgets.noninteractive.bg_fill = Color32::from_rgb(17, 25, 41);
+            style.visuals.widgets.inactive.bg_fill = Color32::from_rgb(28, 40, 60);
+            style.visuals.widgets.hovered.bg_fill = Color32::from_rgb(39, 61, 82);
+            style.visuals.widgets.active.bg_fill = Color32::from_rgb(31, 91, 94);
+            style.visuals.selection.bg_fill = Color32::from_rgb(34, 111, 111);
+            style.spacing.item_spacing = Vec2::new(8.0, 7.0);
+        }
         ui.vertical(|ui| {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new("RB").size(21.0).strong().color(Color32::from_rgb(73, 220, 207)));
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new("radinBLENDER").size(18.0).strong().color(Color32::from_rgb(238, 244, 250)));
+                    ui.label(egui::RichText::new("3D CREATION WORKSPACE").size(9.0).strong().color(Color32::from_rgb(135, 157, 181)));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(egui::RichText::new("MODEL  ·  EDIT  ·  EXPORT").small().color(Color32::from_rgb(255, 174, 76)));
+                });
+            });
+            ui.separator();
             ui.horizontal_wrapped(|ui| {
-                ui.heading("BLENDER STUDIO");
+                ui.heading("radinBLENDER");
                 if ui.button("Undo").clicked() { self.undo(); }
                 if ui.button("Redo").clicked() { self.redo(); }
                 if ui.button("+ Cube").clicked() { self.add_cube(); }
@@ -602,7 +626,7 @@ impl BlenderWorkspace {
                         Vec2::new(left_width, area.y),
                         egui::Layout::top_down(egui::Align::Min),
                         |ui| {
-                            ui.heading("Scene");
+                            ui.heading(egui::RichText::new("OUTLINER").strong().color(Color32::from_rgb(73, 220, 207)));
                             ui.separator();
                             let objects: Vec<(u64, String)> = self.scene.objects()
                                 .iter()
@@ -623,7 +647,7 @@ impl BlenderWorkspace {
                     |ui| {
                         let (viewport, response) = ui.allocate_exact_size(ui.available_size(), Sense::drag());
                         let painter = ui.painter_at(viewport);
-                        painter.rect_filled(viewport, 0.0, Color32::from_rgb(28, 31, 39));
+                        painter.rect_filled(viewport, 0.0, Color32::from_rgb(9, 15, 27));
                         draw_grid(&painter, viewport);
                         self.draw_scene(&painter, viewport);
                         self.draw_vertex_handles(&painter, viewport);
@@ -749,7 +773,7 @@ impl BlenderWorkspace {
                         Vec2::new(right_width, area.y),
                         egui::Layout::top_down(egui::Align::Min),
                         |ui| {
-                            ui.heading("Properties");
+                            ui.heading(egui::RichText::new("INSPECTOR").strong().color(Color32::from_rgb(73, 220, 207)));
                             ui.separator();
                             if let Some(id) = self.selected_object {
                                 let mut face_count = 0;
@@ -839,7 +863,7 @@ impl BlenderWorkspace {
             }
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("radinBLENDER");
+                ui.label(egui::RichText::new("radinBLENDER").strong().color(Color32::from_rgb(73, 220, 207)));
                 ui.separator();
                 ui.label(&self.status);
             });
@@ -1139,7 +1163,7 @@ fn point_in_polygon(point: Pos2, polygon: &[Pos2]) -> bool {
 fn draw_grid(painter: &egui::Painter, rect: Rect) {
     let center = rect.center();
     let spacing = 32.0;
-    let stroke = Stroke::new(1.0, Color32::from_gray(43));
+    let stroke = Stroke::new(1.0, Color32::from_rgb(31, 43, 62));
     let mut x = center.x % spacing;
     while x < rect.right() {
         painter.line_segment([Pos2::new(x, rect.top()), Pos2::new(x, rect.bottom())], stroke);
@@ -1150,8 +1174,8 @@ fn draw_grid(painter: &egui::Painter, rect: Rect) {
         painter.line_segment([Pos2::new(rect.left(), y), Pos2::new(rect.right(), y)], stroke);
         y += spacing;
     }
-    painter.line_segment([Pos2::new(rect.left(), center.y), Pos2::new(rect.right(), center.y)], Stroke::new(1.2, Color32::from_rgb(95, 55, 55)));
-    painter.line_segment([Pos2::new(center.x, rect.top()), Pos2::new(center.x, rect.bottom())], Stroke::new(1.2, Color32::from_rgb(55, 90, 65)));
+    painter.line_segment([Pos2::new(rect.left(), center.y), Pos2::new(rect.right(), center.y)], Stroke::new(1.2, Color32::from_rgb(145, 83, 75)));
+    painter.line_segment([Pos2::new(center.x, rect.top()), Pos2::new(center.x, rect.bottom())], Stroke::new(1.2, Color32::from_rgb(55, 145, 130)));
 }
 
 fn transform_controls(ui: &mut egui::Ui, transform: &mut Transform) -> bool {

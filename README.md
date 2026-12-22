@@ -1,8 +1,15 @@
 # radinBLENDER
 
-**A mobile-first 3D creation studio built on the RUSTUDIO Rust application, with a dedicated Blender-style modeling workspace and a Roblox workflow.**
+**A mobile-first 3D creation studio with its own radinBLENDER identity, custom modeling workspace, and a separate Roblox editing workspace.**
 
 > **Current status:** source foundation and editor prototype. The official RUSTUDIO source is pinned as a Git submodule. The project-owned crates include an editable polygon-mesh scene model and an egui workspace prototype with a projected 3D preview, orbit/zoom controls, scene hierarchy, numeric transforms, face/edge/vertex editing, and undo/redo. The pinned RUSTUDIO app shell now compiles with the Blender Studio dock tab and native Android document-picker routing; both project-owned tests and integrated app-shell compile passed in CI. The Android APK workflow is prepared but has not yet been run, and no device installation test has been completed. The lightweight preview is still not the final wgpu renderer, and this is not yet a finished Android app or a Blender replacement.
+
+## Product identity and interface
+
+- Android display name and application ID: `radinBLENDER` / `com.radinblender.studio`.
+- The Blender workspace opens first and uses a project-owned dark graphite, teal, and amber interface with a custom geometric RB icon.
+- Roblox editing remains available as a separate workspace; upstream Java/JNI class names are retained internally where required for Android compatibility, not shown as the app name.
+- The current Android lifecycle/render host still comes from the pinned upstream RUSTUDIO codebase. This is a technical foundation, not a claim that the standalone shell has already been replaced. A fully independent application shell remains a separate milestone.
 
 ## Source foundation
 
