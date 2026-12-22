@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: radinblender-android-\${{ github.ref }}
+  group: radinblender-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,7 +35,7 @@ jobs:
 
       - name: Install Android SDK 35 and NDK 27
         run: |
-          SDK="\${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" \
             "platforms;android-35" \
