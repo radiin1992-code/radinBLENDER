@@ -216,6 +216,75 @@ body:not(.entered) .app{display:none!important}
  .rustudio-bar{height:auto;min-height:48px;flex-wrap:wrap}.rustudio-bar strong{font-size:10px}
  .rustudio-bar a{font-size:9px}
 }
+
+/* FINAL MOBILE LAYOUT FIX: keep every panel inside the changing Android viewport */
+html,body{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+body{overscroll-behavior:none}
+.app{width:100%;height:100vh;height:100dvh;min-width:0;min-height:0;overflow:hidden;grid-template-rows:50px 42px minmax(0,1fr) 24px}
+header{min-width:0;max-width:100%;height:50px;overflow:hidden;gap:8px;padding-inline:8px}
+.brand{min-width:0;white-space:nowrap}.brand small{font-size:8px}
+.top-actions{min-width:0;max-width:65%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+.top-actions::-webkit-scrollbar{display:none}
+.top-actions button{flex:none;padding:7px 8px;font-size:10px}
+.studio-ribbon{width:100%;max-width:100%;height:42px;min-width:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x}
+main{width:100%;max-width:100%;min-width:0;min-height:0;overflow:hidden;grid-template-columns:44px minmax(0,1fr)}
+.tools{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 3px;gap:5px}
+.tool{width:36px;height:36px;flex:none}
+.center{width:100%;min-width:0;min-height:0;overflow:hidden}
+#viewport{inset:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+#viewport canvas{max-width:100%;max-height:100%}
+.side{position:absolute;z-index:20;top:92px;bottom:24px;right:0;width:min(270px,84vw);max-width:100%;min-height:0;overflow:auto;transform:translateX(105%);visibility:hidden;transition:transform .18s ease,visibility .18s;box-shadow:-12px 0 35px #0008}
+.side.open{transform:translateX(0);visibility:visible}
+footer,.statusbar{min-width:0;max-width:100%;overflow:hidden}
+.quick-add{max-width:calc(100% - 18px);max-height:42%;overflow:auto}
+@media (orientation:landscape) and (max-height:600px){
+ .app{grid-template-rows:40px 36px minmax(0,1fr) 21px}
+ header{height:40px;padding-inline:7px;gap:6px}
+ .logo{width:25px;height:25px;flex:none}
+ .brand{font-size:12px}.brand small{display:none}
+ .top-actions{max-width:62%;gap:3px}
+ .top-actions button{padding:5px 7px;font-size:9px}
+ .studio-ribbon{height:36px;padding:3px 6px;gap:5px}
+ .ribbon-caption{display:none}
+ .ribbon-btn{height:28px;padding-inline:8px;font-size:10px}
+ main{grid-template-columns:40px minmax(0,1fr)}
+ .tools{padding:4px 2px;gap:3px}
+ .tool{width:33px;height:32px;font-size:14px}
+ .tool-sep{margin:2px 0}
+ .side{top:76px;bottom:21px;width:min(235px,42vw)}
+ .section{padding:9px}
+ .section h3{margin-bottom:7px}
+ .view-label{top:6px;left:8px;font-size:9px}
+ .view-hint{bottom:5px;padding:5px 9px;font-size:9px}
+ .quick-add{top:5px;right:6px;gap:4px}
+ .quick-add button{padding:5px 7px;font-size:9px}
+ .toast{bottom:26px}
+ .launch-card{padding:15px 20px;max-height:calc(100dvh - 20px);overflow:auto}
+ .launch-card h1{font-size:15px;margin:12px 0 6px}
+ .launch-sub{font-size:10px;margin-bottom:12px}
+ .launch-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .launch-option{min-height:125px;padding:12px}
+ .launch-option strong{font-size:10px;margin:8px 0 5px}
+ .launch-option small{font-size:10px}
+ .launch-icon{width:34px;height:34px;font-size:20px}
+ .launch-enter{font-size:8px;padding-top:8px}
+ .launch-note{margin-top:10px;font-size:8px}
+}
+@media (max-width:760px) and (orientation:portrait){
+ .app{grid-template-rows:48px 40px minmax(0,1fr) 22px}
+ header{height:48px}
+ .side{top:88px;bottom:22px}
+ .top-actions{max-width:58%}
+ .top-actions .pill{display:none}
+ .ribbon-caption{display:none}
+ .ribbon-btn{height:30px;padding-inline:8px;font-size:10px}
+}
+@media (max-width:390px){
+ .brand{font-size:11px}
+ .top-actions{max-width:54%}
+ .top-actions button{padding:6px;font-size:9px}
+ .launch-card h1{font-size:13px}
+}
 </style></head>
 <body>
 <section id="launcher" aria-label="Workspace selector">
