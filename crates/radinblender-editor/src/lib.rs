@@ -128,7 +128,6 @@ impl BlenderWorkspace {
                     }
                 }
                 let _ = ack.send(McpAck { command_ids, results });
-            }
         }
     }
 
