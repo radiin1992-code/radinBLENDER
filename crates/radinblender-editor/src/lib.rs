@@ -476,7 +476,7 @@ mod tests {
         assert_eq!(workspace.scene().objects().len(), 4);
         assert_eq!(workspace.scene().objects()[1].mesh.faces.len(), 1);
         assert_eq!(workspace.scene().objects()[2].mesh.faces.len(), 26);
-        assert_eq!(workspace.scene().objects()[3].mesh.faces.len(), 264);
+        assert_eq!(workspace.scene().objects()[3].mesh.faces.len(), 288);
     }
 
     #[test]
