@@ -919,6 +919,7 @@ impl BlenderWorkspace {
         let mut nearest: Option<(u64, f32)> = None;
 
         for object in self.scene.objects() {
+            if !self.object_visuals.get(&object.id).copied().unwrap_or_default().visible { continue; }
             let world = object.mesh.transformed_vertices(object.transform);
             let projected: Vec<Option<(Pos2, f32)>> = world.iter().map(|point| {
                 let relative = *point - camera_position;
@@ -1424,7 +1425,7 @@ mod tests {
     #[test]
     fn hidden_objects_are_not_pickable() {
         let mut workspace=BlenderWorkspace::default();
-        let id=workspace.selected_object().unwrap();
+        let id=workspace.scene.objects().first().unwrap().id;
         let rect=Rect::from_min_size(Pos2::ZERO,Vec2::new(500.0,500.0));
         let center=workspace.project_point(rect,Vec3::ZERO).unwrap().0;
         assert_eq!(workspace.pick_object(rect,center),Some(id));
