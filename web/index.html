@@ -130,8 +130,8 @@ if((now-cutsceneState.startedAt)/1000>=shots.reduce((n,s)=>n+s.duration,0))cutsc
 }
 function updateVfx(now){for(const o of world.children){for(const child of o.children){if(child.userData?.radinVfx)child.rotation.y=now*.0006}}}
 function animate(now=performance.now()){requestAnimationFrame(animate);applyAnimation(now);applyCutscene(now);updateVfx(now);controls.update();renderer.render(scene,camera)}animate();
-function serialize(){return {format:"radin3d",version:2,objects:world.children.map(o=>({name:o.name,kind:o.userData.kind||"cube",position:o.position.toArray(),rotation:o.rotation.toArray().slice(0,3),scale:o.scale.toArray(),color:"#"+o.material.color.getHexString(),roughness:o.material.roughness,metalness:o.material.metalness})),animation:activeAnimation?{duration:activeAnimation.duration,loop:activeAnimation.loop,keyframes:activeAnimation.keyframes}:null,visualEffects:world.children.flatMap(o=>o.children.filter(c=>c.userData?.radinVfx).map(c=>({part:o.name,preset:c.userData.preset})))}}
-function loadProject(data){if(data.format!=="radin3d"||!Array.isArray(data.objects))throw new Error("Unsupported project file");world.clear();for(const item of data.objects){const o=addObject(item.kind,item.name);o.position.fromArray(item.position||[0,.7,0]);o.rotation.set(...(item.rotation||[0,0,0]));o.scale.fromArray(item.scale||[1,1,1]);o.material.color.set(item.color||materialDefaults.color);o.material.roughness=item.roughness??.55;o.material.metalness=item.metalness??.08}selected=world.children.at(-1)||null;refresh()}
+function serialize(){return {format:"radin3d",version:2,objects:world.children.map(o=>({name:o.name,kind:o.userData.kind||"cube",position:o.position.toArray(),rotation:o.rotation.toArray().slice(0,3),scale:o.scale.toArray(),color:"#"+o.material.color.getHexString(),roughness:o.material.roughness,metalness:o.material.metalness,customMesh:o.userData.customMesh||null})),animation:activeAnimation?{duration:activeAnimation.duration,loop:activeAnimation.loop,keyframes:activeAnimation.keyframes}:null,visualEffects:world.children.flatMap(o=>o.children.filter(c=>c.userData?.radinVfx).map(c=>({part:o.name,preset:c.userData.preset})))}}
+function loadProject(data){if(data.format!=="radin3d"||!Array.isArray(data.objects))throw new Error("Unsupported project file");world.clear();for(const item of data.objects){const o=item.customMesh?createCustomMesh({...item.customMesh,label:item.name}):addObject(item.kind,item.name);o.position.fromArray(item.position||[0,.7,0]);o.rotation.set(...(item.rotation||[0,0,0]));o.scale.fromArray(item.scale||[1,1,1]);o.material.color.set(item.color||materialDefaults.color);o.material.roughness=item.roughness??.55;o.material.metalness=item.metalness??.08}selected=world.children.at(-1)||null;refresh()}
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function saveProject(){download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),"radin-project.radin3d");toast("Project saved")}
 $("saveBtn").onclick=$("saveAsBtn").onclick=saveProject;
@@ -139,7 +139,34 @@ $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
 $("exportBtn").onclick=()=>new GLTFExporter().parse(world,result=>{const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf+json"});download(blob,"radin-scene.glb");toast("GLB export ready")},err=>toast("Export failed: "+err.message),{binary:true});
 function findObject(name){return world.children.find(o=>o.name===name||o.userData.radinId===name)}
+function customGeometry(spec){
+if(spec.type==="lathe"){
+if(!Array.isArray(spec.profile)||spec.profile.length<2)throw Error("lathe requires at least two [radius,y] profile points");
+return new THREE.LatheGeometry(spec.profile.map(p=>new THREE.Vector2(p[0],p[1])),spec.sides||24)
+}
+if(spec.type==="extrude"){
+if(!Array.isArray(spec.outline)||spec.outline.length<3)throw Error("extrude requires a 2D outline");
+const shape=new THREE.Shape();shape.moveTo(spec.outline[0][0],spec.outline[0][1]);for(const p of spec.outline.slice(1))shape.lineTo(p[0],p[1]);shape.closePath();
+return new THREE.ExtrudeGeometry(shape,{depth:spec.depth||1,bevelEnabled:false,steps:1})
+}
+if(spec.type==="tube"){
+if(!Array.isArray(spec.path)||spec.path.length<2)throw Error("tube requires at least two 3D path points");
+const curve=new THREE.CatmullRomCurve3(spec.path.map(p=>new THREE.Vector3(...p)));
+return new THREE.TubeGeometry(curve,Math.max(12,spec.path.length*8),spec.radius||.1,spec.sides||8,false)
+}
+if(spec.type==="raw"){
+if(!Array.isArray(spec.vertices)||!Array.isArray(spec.faces))throw Error("raw mesh requires vertices and faces");
+const indices=spec.faces.flat();if(indices.some(i=>i<0||i>=spec.vertices.length))throw Error("raw mesh face index is outside the vertex list");
+const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(spec.vertices.flat(),3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();return g
+}
+throw Error("Unsupported custom mesh type")
+}
+function createCustomMesh(spec){
+const mesh=new THREE.Mesh(customGeometry(spec),new THREE.MeshStandardMaterial({color:spec.color||materialDefaults.color,roughness:.55,metalness:.08}));
+mesh.name=spec.label||"CustomMesh_"+(world.children.length+1);mesh.position.fromArray(spec.position||[0,.7,0]);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.kind="custom";mesh.userData.customMesh=JSON.parse(JSON.stringify(spec));mesh.userData.radinId=crypto.randomUUID();world.add(mesh);select(mesh);refresh();return mesh
+}
 function makePart(spec){
+if(spec.customMesh)return createCustomMesh({...spec.customMesh,label:spec.label||spec.name||spec.customMesh.label});
 const o=addObject(spec.kind||spec.type||"cube",spec.label||spec.name);
 if(spec.position)o.position.fromArray(spec.position);
 if(spec.rotation_deg)o.rotation.set(...spec.rotation_deg.map(v=>THREE.MathUtils.degToRad(v)));
@@ -177,6 +204,7 @@ case"update_part":case"transform_object":case"set_material":{const o=findObject(
 case"delete_part":case"delete_object":{const o=findObject(args.name);if(!o)throw Error("Part not found: "+args.name);world.remove(o);if(selected===o)selected=null;refresh();result={ok:true,deleted:args.name};break}
 case"clear":case"clear_scene":{world.clear();selected=null;activeAnimation=null;cutsceneState=null;refresh();result={ok:true,objects:0};break}
 case"set_scene":{if(!Array.isArray(args.objects)||args.objects.length>200)throw Error("set_scene accepts up to 200 parts");world.clear();selected=null;activeAnimation=null;for(const spec of args.objects)makePart(spec);selected=world.children.at(-1)||null;refresh();result={ok:true,created:world.children.length};break}
+case"make_mesh":{const o=createCustomMesh(args);result={ok:true,name:o.name,vertices:o.geometry.attributes.position.count,faces:o.geometry.index?o.geometry.index.count/3:null};break}
 case"add_limb":{const a=new THREE.Vector3(...args.from),b=new THREE.Vector3(...args.to),delta=b.clone().sub(a),length=delta.length();if(length<.001)throw Error("Limb endpoints must be different");const radius=Math.max(.01,args.radius),shape=args.shape||"capsule";let g;if(shape==="capsule")g=new THREE.CapsuleGeometry(radius,Math.max(.001,length-2*radius),4,10);else if(shape==="cone")g=new THREE.CylinderGeometry(.001,radius,length,14);else if(shape==="frustum")g=new THREE.CylinderGeometry(radius*.55,radius,length,14);else g=new THREE.CylinderGeometry(radius,radius,length,14);const o=addObject("cylinder",args.label||"Limb");o.geometry.dispose();o.geometry=g;o.position.copy(a.add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());if(args.color)o.material.color.set(args.color);o.userData.kind="capsule";result={ok:true,name:o.name,length};break}
 case"mirror_parts":{const made=[];for(const name of args.names){const src=findObject(name);if(!src)throw Error("Part not found: "+name);const c=src.clone();c.material=src.material.clone();c.name=src.name+"_Mirror";c.position.x=-src.position.x;c.rotation.set(-src.rotation.x,-src.rotation.y,src.rotation.z);c.userData.radinId=crypto.randomUUID();world.add(c);made.push(c.name)}result={ok:true,created:made.length,names:made};break}
 case"ring_array":{const made=[];for(let i=0;i<args.count;i++){const angle=i/args.count*Math.PI*2,o=makePart({kind:args.kind,label:(args.label||args.kind)+"_"+(i+1),position:[args.center[0]+Math.cos(angle)*args.radius,args.center[1],args.center[2]+Math.sin(angle)*args.radius],scale:args.scale,color:args.color});o.rotation.y=-angle;made.push(o.name)}result={ok:true,created:made.length,names:made};break}
