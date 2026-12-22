@@ -201,4 +201,9 @@ test("browser editor module has valid JavaScript syntax", async () => {
     input: scripts[0][1], encoding: "utf8"
   });
   assert.equal(check.status, 0, check.stderr || "browser module syntax check failed");
+  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "cloudOpen", "cloudSignIn", "cloudSave"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), `missing required UI element: ${id}`);
+  }
+  assert.match(html, /RADINBLENDER RESPONSIVE REPAIR v2/);
+  assert.match(html, /@media\(max-width:760px\) and \(orientation:landscape\)/);
 });
