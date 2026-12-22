@@ -100,7 +100,7 @@ impl BlenderWorkspace {
                 self.camera.yaw += delta.x * 0.008;
                 self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
             }
-            let scroll = ctx.input(|input| input.raw_scroll_delta.y);
+            let scroll = ctx.input(|input| input.smooth_scroll_delta.y);
             if response.hovered() && scroll.abs() > 0.0 {
                 self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
             }
