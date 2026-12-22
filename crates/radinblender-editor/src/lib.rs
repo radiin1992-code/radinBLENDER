@@ -5,7 +5,7 @@
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use radinblender_core::{Scene, Transform, Vec3};
+use radinblender_core::{ProjectError, ProjectFile, Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 struct OrbitCamera {
@@ -20,6 +20,7 @@ impl Default for OrbitCamera {
     }
 }
 
+#[derive(Clone)]
 pub struct BlenderWorkspace {
     scene: Scene,
     selected_object: Option<u64>,
@@ -52,6 +53,21 @@ impl BlenderWorkspace {
     pub fn scene(&self) -> &Scene { &self.scene }
     pub fn selected_object(&self) -> Option<u64> { self.selected_object }
     pub fn status(&self) -> &str { &self.status }
+
+    /// Serialize the editable scene into the versioned native project format.
+    pub fn save_project_json(&self) -> Result<String, ProjectError> {
+        ProjectFile::new(self.scene.clone()).to_json()
+    }
+
+    /// Replace the current scene only after the entire project has validated.
+    pub fn load_project_json(&mut self, source: &str) -> Result<(), ProjectError> {
+        let project = ProjectFile::from_json(source)?;
+        self.scene = project.scene;
+        self.selected_object = self.scene.objects().first().map(|object| object.id);
+        self.selected_face = 0;
+        self.status = "Project loaded".to_owned();
+        Ok(())
+    }
 
     pub fn add_cube(&mut self) {
         match self.scene.add_cube("Cube", 2.0) {
@@ -351,4 +367,27 @@ mod tests {
         assert!(camera.distance >= 2.0);
         assert!(camera.pitch.abs() < 1.5);
     }
+    #[test]
+    fn editor_project_save_load_round_trip() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.extrude_selected_face();
+        let json = workspace.save_project_json().unwrap();
+
+        let mut restored = BlenderWorkspace::default();
+        restored.add_cube();
+        restored.load_project_json(&json).unwrap();
+
+        assert_eq!(restored.scene(), workspace.scene());
+        assert_eq!(restored.scene().objects()[0].mesh.faces.len(), 11);
+        assert!(restored.selected_object().is_some());
+    }
+
+    #[test]
+    fn invalid_project_does_not_replace_current_scene() {
+        let mut workspace = BlenderWorkspace::default();
+        let before = workspace.scene().clone();
+        assert!(workspace.load_project_json("{not-json").is_err());
+        assert_eq!(workspace.scene(), &before);
+    }
+
 }
