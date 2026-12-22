@@ -7,6 +7,9 @@
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use radinblender_core::{Mesh, ProjectError, ProjectFile, Scene, Transform, Vec3};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SelectionMode { Object, Face }
+
 #[derive(Clone, Copy, Debug)]
 struct OrbitCamera {
     yaw: f32,
@@ -26,6 +29,7 @@ pub struct BlenderWorkspace {
     history: Vec<Scene>,
     history_index: usize,
     selected_object: Option<u64>,
+    selection_mode: SelectionMode,
     selected_face: usize,
     selected_vertex: usize,
     extrusion_distance: f32,
@@ -46,6 +50,7 @@ impl Default for BlenderWorkspace {
             history_index: 0,
             scene,
             selected_object,
+            selection_mode: SelectionMode::Object,
             selected_face: 1,
             selected_vertex: 0,
             extrusion_distance: 0.5,
@@ -62,6 +67,7 @@ impl Default for BlenderWorkspace {
 impl BlenderWorkspace {
     pub fn scene(&self) -> &Scene { &self.scene }
     pub fn selected_object(&self) -> Option<u64> { self.selected_object }
+    pub fn selected_face(&self) -> usize { self.selected_face }
     pub fn status(&self) -> &str { &self.status }
 
     fn record_history(&mut self) {
@@ -236,6 +242,8 @@ impl BlenderWorkspace {
                 if ui.button("Cylinder").clicked() { self.add_cylinder(); }
                 if ui.button("Sphere").clicked() { self.add_sphere(); }
                 if ui.button("Delete").clicked() { self.delete_selected(); }
+                if ui.selectable_label(self.selection_mode == SelectionMode::Object, "Object Mode").clicked() { self.selection_mode = SelectionMode::Object; }
+                if ui.selectable_label(self.selection_mode == SelectionMode::Face, "Face Mode").clicked() { self.selection_mode = SelectionMode::Face; }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
                 if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
                 if ui.button("Project JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
@@ -300,9 +308,20 @@ impl BlenderWorkspace {
                         }
                         if response.clicked() {
                             if let Some(position) = response.interact_pointer_pos() {
-                                if let Some(id) = self.pick_object(viewport, position) {
-                                    self.selected_object = Some(id);
-                                    self.status = format!("Selected object {id}");
+                                match self.selection_mode {
+                                    SelectionMode::Object => {
+                                        if let Some(id) = self.pick_object(viewport, position) {
+                                            self.selected_object = Some(id);
+                                            self.status = format!("Selected object {id}");
+                                        }
+                                    }
+                                    SelectionMode::Face => {
+                                        if let Some((id, face)) = self.pick_face(viewport, position) {
+                                            self.selected_object = Some(id);
+                                            self.selected_face = face;
+                                            self.status = format!("Selected face {face} on object {id}");
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -314,7 +333,7 @@ impl BlenderWorkspace {
                         painter.text(
                             viewport.left_top() + Vec2::new(14.0, 14.0),
                             egui::Align2::LEFT_TOP,
-                            "OBJECT MODE",
+                            if self.selection_mode == SelectionMode::Object { "OBJECT MODE" } else { "FACE SELECT MODE" },
                             egui::FontId::proportional(12.0),
                             Color32::from_rgb(190, 197, 211),
                         );
@@ -414,6 +433,38 @@ impl BlenderWorkspace {
         });
     }
 
+    /// Select the nearest visible mesh face under a viewport tap/click.
+    fn pick_face(&self, rect: Rect, cursor: Pos2) -> Option<(u64, usize)> {
+        let target = Vec3::ZERO;
+        let cp = self.camera.pitch.cos();
+        let camera_offset = Vec3::new(self.camera.yaw.sin() * cp, self.camera.pitch.sin(), self.camera.yaw.cos() * cp) * self.camera.distance;
+        let camera_position = target + camera_offset;
+        let forward = (target - camera_position).normalized().unwrap_or(Vec3::new(0.0, 0.0, -1.0));
+        let right = forward.cross(Vec3::new(0.0, 1.0, 0.0)).normalized().unwrap_or(Vec3::new(1.0, 0.0, 0.0));
+        let up = right.cross(forward).normalized().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+        let focal = rect.height().min(rect.width()) * 0.9;
+        let mut nearest: Option<(u64, usize, f32)> = None;
+        for object in self.scene.objects() {
+            let world = object.mesh.transformed_vertices(object.transform);
+            let projected: Vec<Option<(Pos2, f32)>> = world.iter().map(|point| {
+                let relative = *point - camera_position;
+                let x = relative.dot(right); let y = relative.dot(up); let z = relative.dot(forward);
+                if z <= 0.05 { return None; }
+                let scale = focal / z;
+                Some((Pos2::new(rect.center().x + x * scale, rect.center().y - y * scale), z))
+            }).collect();
+            for (face_index, face) in object.mesh.faces.iter().enumerate() {
+                let Some(points) = face.iter().map(|&index| projected.get(index).and_then(|point| *point)).collect::<Option<Vec<_>>>() else { continue; };
+                let polygon: Vec<Pos2> = points.iter().map(|point| point.0).collect();
+                if point_in_polygon(cursor, &polygon) {
+                    let depth = points.iter().map(|point| point.1).sum::<f32>() / points.len() as f32;
+                    if nearest.is_none_or(|(_, _, current_depth)| depth < current_depth) { nearest = Some((object.id, face_index, depth)); }
+                }
+            }
+        }
+        nearest.map(|(id, face, _)| (id, face))
+    }
+
     /// Select the nearest visible mesh under a viewport tap/click.
     fn pick_object(&self, rect: Rect, cursor: Pos2) -> Option<u64> {
         let target = Vec3::ZERO;
@@ -488,7 +539,7 @@ impl BlenderWorkspace {
                 Some((Pos2::new(rect.center().x + x * scale, rect.center().y - y * scale), z))
             }).collect();
 
-            let mut faces: Vec<(f32, Vec<Pos2>, Vec3)> = Vec::new();
+            let mut faces: Vec<(f32, usize, Vec<Pos2>, Vec3)> = Vec::new();
             for (face_index, face) in object.mesh.faces.iter().enumerate() {
                 let points: Option<Vec<Pos2>> = face.iter().map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.0)).collect();
                 let Some(points) = points else { continue; };
@@ -499,19 +550,24 @@ impl BlenderWorkspace {
                     let c = *world.get(indices[2])?;
                     (b - a).cross(c - a).normalized()
                 }).unwrap_or(Vec3::new(0.0, 1.0, 0.0));
-                faces.push((depth, points, normal));
+                faces.push((depth, face_index, points, normal));
             }
             faces.sort_by(|a, b| b.0.total_cmp(&a.0));
-            for (_depth, points, normal) in faces {
+            for (_depth, face_index, points, normal) in faces {
                 let light = normal.dot(Vec3::new(0.35, 0.8, 0.45).normalized().unwrap());
                 let shade = (70.0 + (light.max(0.0) * 100.0)).clamp(55.0, 175.0) as u8;
                 let selected = self.selected_object == Some(object.id);
-                let fill = if selected {
+                let face_selected = selected && self.selection_mode == SelectionMode::Face && face_index == self.selected_face;
+                let fill = if face_selected {
+                    Color32::from_rgb(245, 145, 45)
+                } else if selected {
                     Color32::from_rgb(shade.saturating_add(12), shade.saturating_add(18), shade.saturating_add(34))
                 } else {
                     Color32::from_gray(shade)
                 };
-                let stroke = if selected {
+                let stroke = if face_selected {
+                    Stroke::new(2.5, Color32::from_rgb(255, 205, 95))
+                } else if selected {
                     Stroke::new(1.8, Color32::from_rgb(100, 175, 255))
                 } else {
                     Stroke::new(1.0, Color32::from_rgb(35, 40, 50))
