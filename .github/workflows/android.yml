@@ -69,4 +69,4 @@ jobs:
           name: radinBLENDER-android-arm64
           path: upstream/rustudio/target/android/rustudio-*-arm64-v8a.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
