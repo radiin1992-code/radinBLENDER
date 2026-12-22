@@ -50,7 +50,7 @@ Status: disabled</div></div><div class="modal-actions"><button class="ghost" id=
 </div></div><div class="toast" id="toast"></div></section>
 <aside class="side" id="sidePanel"><div class="section"><div class="tree-head"><h3>Scene hierarchy</h3><button class="ghost" id="addMenu" style="padding:5px 8px">＋</button></div><div class="tree" id="sceneTree"></div></div>
 <div class="section"><h3>Transform</h3><div id="noSelection" style="color:var(--muted);font-size:12px">Select an object to edit its transform.</div><div id="inspector" hidden><div class="field"><label>Name</label><input id="objName" maxlength="64"></div><div class="field"><label>Position</label><div class="xyz"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div></div><div class="field"><label>Rotation °</label><div class="xyz"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div></div><div class="field"><label>Scale</label><div class="xyz"><input id="sx" type="number" step=".1" min=".01"><input id="sy" type="number" step=".1" min=".01"><input id="sz" type="number" step=".1" min=".01"></div></div><div class="field"><label>Color</label><input id="objColor" type="color" value="#4de0c1"></div><div class="inspector-actions"><button id="duplicateBtn">Duplicate</button><button class="danger" id="deleteBtn">Delete</button></div></div></div>
-<div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div></aside></main>
+<div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><div style="display:flex;gap:5px;margin-top:7px"><button id="exportObjBtn" style="flex:1;font-size:10px">OBJ</button><button id="exportRbxmxBtn" style="flex:1;font-size:10px">Roblox XML</button><button id="exportLuaBtn" style="flex:1;font-size:10px">Luau</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div></aside></main>
 <footer><div class="status"><span id="engineStatus">● Engine ready</span><span id="objectCount">0 objects</span></div><span>radinBLENDER WEB · THREE.JS</span></footer>
 </div>
 <script type="module">
@@ -101,8 +101,8 @@ function setTool(t){tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>addObject(b.dataset.add));
 $("addMenu").onclick=()=>addObject("cube");
-$("deleteBtn").onclick=()=>{if(!selected)return;world.remove(selected);selected=null;refresh()};
-$("duplicateBtn").onclick=()=>{if(!selected)return;const c=selected.clone();c.material=selected.material.clone();c.name=selected.name+"_copy";c.userData.radinId=crypto.randomUUID();c.position.x+=.6;world.add(c);select(c);refresh()};
+$("deleteBtn").onclick=()=>{if(!selected)return;world.remove(selected);disposeObject(selected);selected=null;refresh()};
+$("duplicateBtn").onclick=()=>{if(!selected)return;const c=selected.clone();c.geometry=selected.geometry.clone();c.material=selected.material.clone();c.name=selected.name+"_copy";c.userData.radinId=crypto.randomUUID();c.position.x+=.6;world.add(c);select(c);refresh()};
 $("panelToggle").onclick=()=>$("sidePanel").classList.toggle("open");
 $("mcpTool").onclick=$("mcpOpen").onclick=()=>$("mcpOverlay").classList.add("show");
 $("mcpClose").onclick=()=>$("mcpOverlay").classList.remove("show");
@@ -156,7 +156,7 @@ function animate(now=performance.now()){requestAnimationFrame(animate);applyAnim
 function serialize(){return {format:"radin3d",version:2,objects:world.children.map(o=>({name:o.name,kind:o.userData.kind||"cube",position:o.position.toArray(),rotation:o.rotation.toArray().slice(0,3),scale:o.scale.toArray(),color:"#"+o.material.color.getHexString(),roughness:o.material.roughness,metalness:o.material.metalness,customMesh:o.userData.customMesh||null})),animation:activeAnimation?{duration:activeAnimation.duration,loop:activeAnimation.loop,keyframes:activeAnimation.keyframes}:null,visualEffects:world.children.flatMap(o=>o.children.filter(c=>c.userData?.radinVfx).map(c=>({part:o.name,preset:c.userData.preset,color:"#"+c.material.color.getHexString(),offset:c.position.toArray()}))),cutscene:cutsceneState?{shots:cutsceneState.shots}:null,camera:{position:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov}}}
 function loadProject(data){
 if(data.format!=="radin3d"||!Array.isArray(data.objects))throw new Error("Unsupported project file");
-world.clear();selected=null;activeAnimation=null;cutsceneState=null;
+clearWorld();selected=null;activeAnimation=null;cutsceneState=null;
 for(const item of data.objects){
 const o=item.customMesh?createCustomMesh({...item.customMesh,label:item.name}):addObject(item.kind,item.name);
 o.position.fromArray(item.position||[0,.7,0]);o.rotation.set(...(item.rotation||[0,0,0]));o.scale.fromArray(item.scale||[1,1,1]);o.material.color.set(item.color||materialDefaults.color);o.material.roughness=item.roughness??.55;o.material.metalness=item.metalness??.08;
@@ -173,6 +173,8 @@ $("saveBtn").onclick=$("saveAsBtn").onclick=saveProject;
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
 $("exportBtn").onclick=()=>new GLTFExporter().parse(world,result=>{const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf+json"});download(blob,"radin-scene.glb");toast("GLB export ready")},err=>toast("Export failed: "+err.message),{binary:true});
+function disposeObject(root){root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
+function clearWorld(){for(const o of [...world.children]){world.remove(o);disposeObject(o)}}
 function findObject(name){return world.children.find(o=>o.name===name||o.userData.radinId===name)}
 function customGeometry(spec){
 if(spec.type==="lathe"){
@@ -229,6 +231,9 @@ return `<roblox version="4"><Item class="Model" referent="RBXROOT"><Properties><
 }
 throw Error("Unsupported export format")
 }
+$("exportObjBtn").onclick=()=>download(new Blob([new OBJExporter().parse(world)],{type:"text/plain"}),"radin-scene.obj");
+$("exportRbxmxBtn").onclick=()=>download(new Blob([exportRoblox("rbxmx")],{type:"application/xml"}),"radin-scene.rbxmx");
+$("exportLuaBtn").onclick=()=>download(new Blob([exportRoblox("lua")],{type:"text/plain"}),"radin-scene.lua");
 async function executeAction(action,args){
 let result={ok:true};
 switch(action){
@@ -236,12 +241,12 @@ case"create_object":{const o=makePart({kind:args.type,label:args.name,position:a
 case"add_part":{const o=makePart(args);result={ok:true,name:o.name,id:o.userData.radinId};break}
 case"add_objects":{if(!Array.isArray(args.objects)||args.objects.length>150)throw Error("add_objects accepts 1 to 150 parts");const created=args.objects.map(makePart);result={ok:true,created:created.length,names:created.map(o=>o.name)};break}
 case"update_part":case"transform_object":case"set_material":{const o=findObject(args.name);if(!o)throw Error("Part not found: "+args.name);if(args.label)o.name=args.label;if(args.kind&&args.kind!==o.userData.kind){o.geometry.dispose();o.geometry=geometry(args.kind);o.userData.kind=args.kind}if(args.position)o.position.fromArray(args.position);if(args.rotation_deg)o.rotation.set(...args.rotation_deg.map(v=>THREE.MathUtils.degToRad(v)));if(args.rotation)o.rotation.set(...args.rotation.map(v=>THREE.MathUtils.degToRad(v)));if(args.scale)o.scale.fromArray(args.scale);if(args.color)o.material.color.set(args.color.startsWith("#")?args.color:"#"+args.color);if(args.roughness!==undefined)o.material.roughness=args.roughness;if(args.metalness!==undefined)o.material.metalness=args.metalness;select(o);result={ok:true,name:o.name};break}
-case"delete_part":case"delete_object":{const o=findObject(args.name);if(!o)throw Error("Part not found: "+args.name);world.remove(o);if(selected===o)selected=null;refresh();result={ok:true,deleted:args.name};break}
+case"delete_part":case"delete_object":{const o=findObject(args.name);if(!o)throw Error("Part not found: "+args.name);world.remove(o);disposeObject(o);if(selected===o)selected=null;refresh();result={ok:true,deleted:args.name};break}
 case"clear":case"clear_scene":{world.clear();selected=null;activeAnimation=null;cutsceneState=null;refresh();result={ok:true,objects:0};break}
-case"set_scene":{if(!Array.isArray(args.objects)||args.objects.length>200)throw Error("set_scene accepts up to 200 parts");world.clear();selected=null;activeAnimation=null;for(const spec of args.objects)makePart(spec);selected=world.children.at(-1)||null;refresh();result={ok:true,created:world.children.length};break}
+case"set_scene":{if(!Array.isArray(args.objects)||args.objects.length>200)throw Error("set_scene accepts up to 200 parts");clearWorld();selected=null;activeAnimation=null;for(const spec of args.objects)makePart(spec);selected=world.children.at(-1)||null;refresh();result={ok:true,created:world.children.length};break}
 case"make_mesh":{const o=createCustomMesh(args);result={ok:true,name:o.name,vertices:o.geometry.attributes.position.count,faces:o.geometry.index?o.geometry.index.count/3:null};break}
 case"add_limb":{const a=new THREE.Vector3(...args.from),b=new THREE.Vector3(...args.to),delta=b.clone().sub(a),length=delta.length();if(length<.001)throw Error("Limb endpoints must be different");const radius=Math.max(.01,args.radius),shape=args.shape||"capsule";let g;if(shape==="capsule")g=new THREE.CapsuleGeometry(radius,Math.max(.001,length-2*radius),4,10);else if(shape==="cone")g=new THREE.CylinderGeometry(.001,radius,length,14);else if(shape==="frustum")g=new THREE.CylinderGeometry(radius*.55,radius,length,14);else g=new THREE.CylinderGeometry(radius,radius,length,14);const o=addObject("cylinder",args.label||"Limb");o.geometry.dispose();o.geometry=g;o.position.copy(a.add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());if(args.color)o.material.color.set(args.color);o.userData.kind="capsule";result={ok:true,name:o.name,length};break}
-case"mirror_parts":{const made=[];for(const name of args.names){const src=findObject(name);if(!src)throw Error("Part not found: "+name);const c=src.clone();c.material=src.material.clone();c.name=src.name+"_Mirror";c.position.x=-src.position.x;c.rotation.set(-src.rotation.x,-src.rotation.y,src.rotation.z);c.userData.radinId=crypto.randomUUID();world.add(c);made.push(c.name)}result={ok:true,created:made.length,names:made};break}
+case"mirror_parts":{const made=[];for(const name of args.names){const src=findObject(name);if(!src)throw Error("Part not found: "+name);const c=src.clone();c.geometry=src.geometry.clone();c.material=src.material.clone();c.name=src.name+"_Mirror";c.position.x=-src.position.x;c.rotation.set(-src.rotation.x,-src.rotation.y,src.rotation.z);c.userData.radinId=crypto.randomUUID();world.add(c);made.push(c.name)}result={ok:true,created:made.length,names:made};break}
 case"ring_array":{const made=[];for(let i=0;i<args.count;i++){const angle=i/args.count*Math.PI*2,o=makePart({kind:args.kind,label:(args.label||args.kind)+"_"+(i+1),position:[args.center[0]+Math.cos(angle)*args.radius,args.center[1],args.center[2]+Math.sin(angle)*args.radius],scale:args.scale,color:args.color});o.rotation.y=-angle;made.push(o.name)}result={ok:true,created:made.length,names:made};break}
 case"set_animation":{for(const o of world.children)o.userData.animBase={position:o.position.toArray(),rotation_deg:o.rotation.toArray().slice(0,3).map(THREE.MathUtils.radToDeg),scale:o.scale.toArray()};activeAnimation={duration:args.duration,loop:args.loop!==false,keyframes:args.keyframes.map(k=>({...k})),startedAt:performance.now()};result={ok:true,duration:args.duration,loop:activeAnimation.loop,keyframes:args.keyframes.length};break}
 case"add_vfx":{const o=findObject(args.attach_to);if(!o)throw Error("Attachment part not found: "+args.attach_to);const count=args.preset==="explosion"?100:args.preset==="fire"?60:36,positions=new Float32Array(count*3);for(let i=0;i<count;i++){positions[i*3]=(Math.random()-.5)*.8;positions[i*3+1]=Math.random()*.9;positions[i*3+2]=(Math.random()-.5)*.8}const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(positions,3));const palette={fire:args.color||"#ff7a24",smoke:args.color||"#8a9299",sparks:args.color||"#ffd166",magic:args.color||"#9b7bff",heal:args.color||"#54e6a5",impact:args.color||"#ffffff",explosion:args.color||"#ff5b35"};const mat=new THREE.PointsMaterial({color:palette[args.preset],size:args.preset==="smoke"?.16:.11,transparent:true,opacity:.8,depthWrite:false});const points=new THREE.Points(g,mat);points.position.fromArray(args.offset||[0,0,0]);points.userData.radinVfx=true;points.userData.preset=args.preset;o.add(points);result={ok:true,preset:args.preset,attachedTo:o.name,particles:count};break}
@@ -273,6 +278,7 @@ $("cloudAuth").hidden=!!session;$("cloudWorkspace").hidden=!session;
 if(session){$("cloudUserLabel").textContent=session.user.email||"Signed in";$("cloudState").textContent="Secure cloud storage connected";refreshCloudProjects().catch(e=>toast(e.message))}
 }
 async function cloudCall(action,payload={}){
+const {data:sessionData}=await supabase.auth.getSession();cloudSession=sessionData.session;
 if(!cloudSession)throw Error("Sign in to your cloud account first");
 const r=await fetch(CLOUD_FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+cloudSession.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
 const data=await r.json().catch(()=>({error:"Cloud service returned invalid data"}));
