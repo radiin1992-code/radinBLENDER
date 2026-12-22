@@ -10,6 +10,10 @@ use radinblender_core::{Mesh, ProjectError, ProjectFile, Scene, Transform, Vec3}
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SelectionMode { Object, Vertex, Edge, Face }
 
+/// A native project-file operation requested by the workspace UI.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProjectFileAction { Open, Save }
+
 #[derive(Clone, Copy, Debug)]
 struct OrbitCamera {
     yaw: f32,
@@ -43,6 +47,7 @@ pub struct BlenderWorkspace {
     show_properties_panel: bool,
     show_project_panel: bool,
     project_json_buffer: String,
+    pending_project_file_action: Option<ProjectFileAction>,
     status: String,
 }
 
@@ -69,6 +74,7 @@ impl Default for BlenderWorkspace {
             show_properties_panel: false,
             show_project_panel: false,
             project_json_buffer: String::new(),
+            pending_project_file_action: None,
             status: "Ready · Cube created".to_owned(),
         }
     }
@@ -79,6 +85,11 @@ impl BlenderWorkspace {
     pub fn selected_object(&self) -> Option<u64> { self.selected_object }
     pub fn selected_face(&self) -> usize { self.selected_face }
     pub fn status(&self) -> &str { &self.status }
+
+    /// Take a pending native file action once; the RUSTUDIO shell owns the platform picker.
+    pub fn take_project_file_action(&mut self) -> Option<ProjectFileAction> {
+        self.pending_project_file_action.take()
+    }
 
     fn record_history(&mut self) {
         if self.history.get(self.history_index) == Some(&self.scene) {
@@ -319,6 +330,8 @@ impl BlenderWorkspace {
                 }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
                 if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
+                if ui.button("Open Project").clicked() { self.pending_project_file_action = Some(ProjectFileAction::Open); }
+                if ui.button("Save Project").clicked() { self.pending_project_file_action = Some(ProjectFileAction::Save); }
                 if ui.button("Project JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
                 if ui.button("Front").clicked() {
                     self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera };
@@ -917,6 +930,14 @@ mod tests {
         assert!(projected_axis_amount(Vec2::ZERO, Vec2::ONE).is_none());
         assert!(projected_axis_amount(Vec2::new(f32::NAN, 1.0), Vec2::ONE).is_none());
         assert!(projected_axis_amount(Vec2::ONE, Vec2::new(1.0, f32::INFINITY)).is_none());
+    }
+
+    #[test]
+    fn project_file_action_is_consumed_only_once() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.pending_project_file_action = Some(ProjectFileAction::Save);
+        assert_eq!(workspace.take_project_file_action(), Some(ProjectFileAction::Save));
+        assert_eq!(workspace.take_project_file_action(), None);
     }
 
     #[test]

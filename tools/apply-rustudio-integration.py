@@ -15,6 +15,7 @@ APP = UPSTREAM / "src" / "app.rs"
 MANIFEST = UPSTREAM / "tools" / "android" / "AndroidManifest.xml"
 LAYOUT_STORE = UPSTREAM / "src" / "layout_store.rs"
 PANELS = UPSTREAM / "src" / "panels.rs"
+FILE_DIALOG = UPSTREAM / "src" / "file_dialog.rs"
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -36,7 +37,7 @@ def replace_all(source: str, old: str, new: str, label: str) -> str:
 
 
 def main() -> int:
-    if not CARGO.is_file() or not APP.is_file() or not MANIFEST.is_file() or not LAYOUT_STORE.is_file() or not PANELS.is_file():
+    if not CARGO.is_file() or not APP.is_file() or not MANIFEST.is_file() or not LAYOUT_STORE.is_file() or not PANELS.is_file() or not FILE_DIALOG.is_file():
         print("RUSTUDIO submodule is missing. Run: git submodule update --init --recursive", file=sys.stderr)
         return 2
 
@@ -45,6 +46,19 @@ def main() -> int:
     manifest = MANIFEST.read_text(encoding="utf-8")
     layout_store = LAYOUT_STORE.read_text(encoding="utf-8")
     panels = PANELS.read_text(encoding="utf-8")
+    file_dialog = FILE_DIALOG.read_text(encoding="utf-8")
+
+    file_dialog = replace_once(
+        file_dialog,
+        '    GeneratorImage,\n}',
+        '    GeneratorImage,\n'
+        '    /// Open a native radinBLENDER project file.\n'
+        '    RadinBlenderOpen,\n'
+        '    /// Save a native radinBLENDER project file.\n'
+        '    RadinBlenderSave,\n'
+        '}',
+        "radinBLENDER project file dialog purposes",
+    )
 
     cargo = replace_once(
         cargo,
@@ -59,6 +73,43 @@ def main() -> int:
         'use egui::RichText;\n',
         'use egui::RichText;\nuse radinblender_editor::BlenderWorkspace;\n',
         "BlenderWorkspace import",
+    )
+    app = replace_once(
+        app,
+        '        match purpose {\n            Purpose::OpenPlace => {\n',
+        '        match purpose {\n'
+        '            Purpose::RadinBlenderOpen => {\n'
+        '                let source = match std::fs::read_to_string(&path) {\n'
+        '                    Ok(source) => source,\n'
+        '                    Err(error) => { self.error(format!("Could not read radinBLENDER project: {error}")); return; }\n'
+        '                };\n'
+        '                let Some(context) = self.dialogs.ctx.clone() else { self.error("Project workspace is unavailable"); return; };\n'
+        '                let state_id = egui::Id::new("radinblender.blender_workspace");\n'
+        '                let mut load_error = None;\n'
+        '                context.data_mut(|data| {\n'
+        '                    let mut workspace = data.get_temp::<BlenderWorkspace>(state_id).unwrap_or_default();\n'
+        '                    match workspace.load_project_json(&source) {\n'
+        '                        Ok(()) => data.insert_temp(state_id, workspace),\n'
+        '                        Err(error) => load_error = Some(error.to_string()),\n'
+        '                    }\n'
+        '                });\n'
+        '                if let Some(error) = load_error { self.error(format!("Could not open radinBLENDER project: {error}")); }\n'
+        '                else { self.info(format!("Opened radinBLENDER project: {}", path.display())); }\n'
+        '            }\n'
+        '            Purpose::RadinBlenderSave => {\n'
+        '                let Some(context) = self.dialogs.ctx.clone() else { self.error("Project workspace is unavailable"); return; };\n'
+        '                let state_id = egui::Id::new("radinblender.blender_workspace");\n'
+        '                let workspace = context.data(|data| data.get_temp::<BlenderWorkspace>(state_id)).unwrap_or_default();\n'
+        '                match workspace.save_project_json() {\n'
+        '                    Ok(contents) => match std::fs::write(&path, contents) {\n'
+        '                        Ok(()) => self.info(format!("Saved radinBLENDER project: {}", path.display())),\n'
+        '                        Err(error) => self.error(format!("Could not save radinBLENDER project: {error}")),\n'
+        '                    },\n'
+        '                    Err(error) => self.error(format!("Could not serialize radinBLENDER project: {error}")),\n'
+        '                }\n'
+        '            }\n'
+        '            Purpose::OpenPlace => {\n',
+        "native Blender project open/save handling",
     )
     app = replace_once(
         app,
@@ -87,6 +138,24 @@ def main() -> int:
         '                let mut workspace = context.data(|data| data.get_temp::<BlenderWorkspace>(state_id))\n'
         '                    .unwrap_or_default();\n'
         '                workspace.show(ui);\n'
+        '                if let Some(action) = workspace.take_project_file_action() {\n'
+        '                    use crate::file_dialog::{Kind, Purpose};\n'
+        '                    match action {\n'
+        '                        radinblender_editor::ProjectFileAction::Open => {\n'
+        '                            let dialog = rfd::AsyncFileDialog::new()\n'
+        '                                .set_title("Open radinBLENDER project")\n'
+        '                                .add_filter("radinBLENDER project", &["radin3d"]);\n'
+        '                            self.ed.dialogs.start(Purpose::RadinBlenderOpen, dialog, Kind::PickFile);\n'
+        '                        }\n'
+        '                        radinblender_editor::ProjectFileAction::Save => {\n'
+        '                            let dialog = rfd::AsyncFileDialog::new()\n'
+        '                                .set_title("Save radinBLENDER project")\n'
+        '                                .set_file_name("Untitled.radin3d")\n'
+        '                                .add_filter("radinBLENDER project", &["radin3d"]);\n'
+        '                            self.ed.dialogs.start(Purpose::RadinBlenderSave, dialog, Kind::SaveFile);\n'
+        '                        }\n'
+        '                    }\n'
+        '                }\n'
         '                context.data_mut(|data| data.insert_temp(state_id, workspace));\n'
         '            }\n'
         '            Tab::Viewport => {\n                self.ed.ui.play_server_drawn = true;\n',
@@ -142,7 +211,8 @@ def main() -> int:
     MANIFEST.write_text(manifest, encoding="utf-8")
     LAYOUT_STORE.write_text(layout_store, encoding="utf-8")
     PANELS.write_text(panels, encoding="utf-8")
-    print("Applied Blender tab, persistent layout identity, Android package identity, and app-shell integration.")
+    FILE_DIALOG.write_text(file_dialog, encoding="utf-8")
+    print("Applied Blender tab, native project file dialogs, persistent layout identity, Android package identity, and app-shell integration.")
     print("The Blender workspace is available as a dock tab beside the Roblox viewport.")
     return 0
 
