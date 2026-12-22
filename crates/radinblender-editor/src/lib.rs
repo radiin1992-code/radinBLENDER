@@ -33,6 +33,7 @@ pub struct BlenderWorkspace {
     selected_face: usize,
     selected_vertex: usize,
     selected_edge: usize,
+    edge_delta: Vec3,
     extrusion_distance: f32,
     inset_thickness: f32,
     camera: OrbitCamera,
@@ -56,6 +57,7 @@ impl Default for BlenderWorkspace {
             selected_face: 1,
             selected_vertex: 0,
             selected_edge: 0,
+            edge_delta: Vec3::ZERO,
             extrusion_distance: 0.5,
             inset_thickness: 0.2,
             camera: OrbitCamera::default(),
@@ -466,12 +468,11 @@ impl BlenderWorkspace {
                                 ui.separator();
                                 ui.label("Edit Mode · Edge");
                                 ui.label(format!("Selected edge: {}", self.selected_edge));
-                                let mut edge_delta = Vec3::ZERO;
-                                ui.add(DragValue::new(&mut edge_delta.x).speed(0.05).prefix("Move X "));
-                                ui.add(DragValue::new(&mut edge_delta.y).speed(0.05).prefix("Move Y "));
-                                ui.add(DragValue::new(&mut edge_delta.z).speed(0.05).prefix("Move Z "));
+                                ui.add(DragValue::new(&mut self.edge_delta.x).speed(0.05).prefix("Move X "));
+                                ui.add(DragValue::new(&mut self.edge_delta.y).speed(0.05).prefix("Move Y "));
+                                ui.add(DragValue::new(&mut self.edge_delta.z).speed(0.05).prefix("Move Z "));
                                 if ui.button("Move Selected Edge").clicked() {
-                                    self.translate_selected_edge(edge_delta);
+                                    self.translate_selected_edge(self.edge_delta);
                                 }
                                 ui.separator();
                                 ui.label("Edit Mode · Face");
