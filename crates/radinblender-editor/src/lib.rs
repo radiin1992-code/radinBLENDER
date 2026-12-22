@@ -96,7 +96,7 @@ impl BlenderWorkspace {
             self.draw_scene(&painter, available);
 
             if response.dragged() {
-                let delta = response.drag_delta();
+                let delta = ctx.input(|input| input.pointer.delta());
                 self.camera.yaw += delta.x * 0.008;
                 self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
             }
@@ -227,7 +227,7 @@ impl BlenderWorkspace {
                 let points: Option<Vec<Pos2>> = face.iter().map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.0)).collect();
                 let Some(points) = points else { continue; };
                 let depth = face.iter().filter_map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.1)).sum::<f32>() / face.len() as f32;
-                let normal = object.mesh.face_normal(face_index).unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+                let normal = face.get(0..3).and_then(|indices| {\n                    let a = *world.get(indices[0])?;\n                    let b = *world.get(indices[1])?;\n                    let c = *world.get(indices[2])?;\n                    (b - a).cross(c - a).normalized()\n                }).unwrap_or(Vec3::new(0.0, 1.0, 0.0));
                 faces.push((depth, points, normal));
             }
             faces.sort_by(|a, b| b.0.total_cmp(&a.0));
