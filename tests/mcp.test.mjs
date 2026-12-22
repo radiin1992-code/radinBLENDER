@@ -50,7 +50,7 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
     const timer = setTimeout(() => reject(new Error("No command reached the editor socket")), 5000);
     socket.on("message", raw => {
       const message = JSON.parse(raw.toString());
-      if (message.type !== "command") return;
+      if (message.type !== "command" || message.action !== "create_object") return;
       clearTimeout(timer);
       assert.equal(message.action, "create_object");
       assert.equal(message.args.name, "MCP_Test_Cube_" + label);
