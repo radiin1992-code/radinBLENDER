@@ -59,3 +59,7 @@ The upstream Android build instructions and required SDK/NDK/JDK versions are do
 RUSTUDIO is licensed under **GPL-3.0-only**. This project is a derivative distribution and its combined application work must remain compatible with that license. Keep upstream copyright/license notices and clearly mark modifications. The complete upstream license is in `upstream/rustudio/LICENSE` after submodule initialization; the license text is also available at https://www.gnu.org/licenses/gpl-3.0.txt.
 
 RUSTUDIO is independent of Roblox Corporation and is not endorsed by Roblox.
+
+## Online Three.js + MCP implementation
+
+The new browser-based implementation is being developed on the `web-threejs-mcp-foundation` branch. It uses HTML and Three.js for the live 3D editor, with a separate Node.js Streamable HTTP MCP server and a WebSocket bridge that lets MCP tools control the open scene. It does not require Blender to be installed. See [WEB_STUDIO.md](WEB_STUDIO.md) for setup, deployment, available tools, and current limitations. This web implementation is a separate development track; it has not yet replaced the existing Android/RUSTUDIO build.
