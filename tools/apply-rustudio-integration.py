@@ -236,12 +236,12 @@ def main() -> int:
 
     app = replace_once(
         app,
-        '        strip_disabled_native_tabs(&mut dock, &mut panels, &ed);\\n',
-        '        // Ensure older saved layouts also expose the Blender workspace.\\n'
-        '        if dock.find_tab(&Tab::Blender).is_none() {\\n'
-        '            dock.push_to_focused_leaf(Tab::Blender);\\n'
-        '        }\\n'
-        '        strip_disabled_native_tabs(&mut dock, &mut panels, &ed);\\n',
+        '        strip_disabled_native_tabs(&mut dock, &mut panels, &ed);\n',
+        '        // Ensure older saved layouts also expose the Blender workspace.\n'
+        '        if dock.find_tab(&Tab::Blender).is_none() {\n'
+        '            dock.push_to_focused_leaf(Tab::Blender);\n'
+        '        }\n'
+        '        strip_disabled_native_tabs(&mut dock, &mut panels, &ed);\n',
         "migrate saved layouts to include Blender Studio",
     )
     layout_store = replace_once(
