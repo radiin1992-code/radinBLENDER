@@ -8,7 +8,7 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 - [x] Pin the official RUSTUDIO source as a Git submodule.
 - [x] Record upstream revision and GPL-3.0-only attribution.
 - [x] Add an independent project-owned mesh/scene core crate.
-- [ ] Verify submodule checkout and run core tests in CI.
+- [x] Verify submodule checkout and run core tests in CI (GitHub Actions run #1 passed).
 
 ## Phase 1 — Reproducible RUSTUDIO baseline
 
