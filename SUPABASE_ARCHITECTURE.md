@@ -4,6 +4,10 @@ This document records the architecture direction inspired by the supplied Forma/
 
 ## Current implementation
 
+- Supabase project `RAVION Device Registry` now contains isolated `radinblender_projects` and `radinblender_project_versions` tables with Row Level Security. The pre-existing registry function and data were left unchanged.
+- A dedicated `radinblender-cloud` Edge Function is deployed with JWT verification enabled. It supports authenticated project listing, save, load, delete, version listing, and version restore. It uses the caller's JWT and RLS; it does not use or expose a service-role key.
+- The HTML studio now includes Supabase email/password sign-in, cloud project management, and version recovery using the project's publishable key.
+
 - The Node service owns the official MCP Streamable HTTP endpoint.
 - Each MCP link is a high-entropy private token.
 - The browser editor connects to the matching session over WebSocket.
@@ -31,4 +35,4 @@ Use Supabase as a data and collaboration layer, not as a reason to put privilege
 
 ## Deployment status
 
-This is an architecture plan only. No Supabase project, schema, Edge Function, Storage bucket, or secret has been changed by this document. The existing RAVION Device Registry project remains untouched. The first implementation milestone is to finish and test the expanded MCP tool surface on the current web branch; persistent Supabase storage and Realtime migration come after that.
+The database tables and `radinblender-cloud` Edge Function are deployed to the existing Supabase project. The existing `ravion-device-registry` Edge Function was not modified. Cloud project save/load and version restore are implemented in the browser UI; a real signed-in browser round-trip still needs to be tested after the web app is deployed. Realtime collaboration and binary asset Storage remain future work; the current cloud layer stores validated JSON scene documents in Postgres.
