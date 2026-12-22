@@ -13,6 +13,7 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 ## Phase 1 — Reproducible RUSTUDIO baseline
 
 - [x] Audit the pinned source entry points for app tabs, viewport, renderer, mesh import, document model, and Android packaging.
+
 - [ ] Build upstream desktop and Android targets from the pinned revision.
 - [ ] Record current Android package ID, app label, signing and build outputs.
 - [ ] Capture baseline screenshots and touch interaction tests.
@@ -20,11 +21,10 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 
 ## Phase 2 — Blender workspace MVP
 
-- [x] Add the first egui workspace panel scaffold with scene hierarchy, cube creation/deletion, numeric transforms, and face extrusion commands (automated tests added; CI verification pending).
-- [ ] Mount the Blender workspace as a real tab/workspace in the RUSTUDIO application shell.
 - [ ] Add a real 3D viewport workspace using the shared renderer.
+- [ ] Implement scene hierarchy and object selection.
 - [ ] Connect move/rotate/scale gizmos to project-owned scene commands.
-- [ ] Add object/vertex/edge/face selection and validated mesh editing.
+- [ ] Add primitive creation and validated mesh editing.
 - [ ] Add undo/redo and save/load for a native project format.
 
 ## Phase 3 — Modeling and asset pipeline

@@ -102,7 +102,7 @@ impl BlenderWorkspace {
             });
 
         egui::Window::new("Object Properties")
-            .default_pos([ctx.screen_rect().width() - 250.0, 100.0])
+            .anchor(egui::Align2::RIGHT_TOP, [-12.0, 100.0])
             .default_size([230.0, 390.0])
             .resizable(true)
             .show(ctx, |ui| {
