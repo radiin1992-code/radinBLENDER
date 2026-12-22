@@ -5,9 +5,10 @@
 //! and file import/export can share one source of truth.
 
 use std::fmt;
+use serde::{Deserialize, Serialize};
 use std::ops::{Add, AddAssign, Mul, Sub};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Vec3 {
     pub x: f32,
     pub y: f32,
@@ -79,7 +80,7 @@ impl Mul<f32> for Vec3 {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Transform {
     pub translation: Vec3,
     /// Euler rotation in radians, applied X then Y then Z.
@@ -118,7 +119,7 @@ impl Transform {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Mesh {
     pub vertices: Vec<Vec3>,
     /// Each face is an ordered loop of vertex indices.
@@ -279,7 +280,7 @@ impl Mesh {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Object3D {
     pub id: u64,
     pub name: String,
@@ -287,7 +288,7 @@ pub struct Object3D {
     pub transform: Transform,
 }
 
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
     objects: Vec<Object3D>,
     next_id: u64,
@@ -329,6 +330,65 @@ impl Scene {
         self.objects.len() != before
     }
 }
+
+
+/// Stable, versioned project container. The editable polygon mesh remains the
+/// source of truth; renderer-specific triangulation is intentionally excluded.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ProjectFile {
+    pub format_version: u32,
+    pub scene: Scene,
+}
+
+impl ProjectFile {
+    pub const CURRENT_VERSION: u32 = 1;
+
+    pub fn new(scene: Scene) -> Self {
+        Self { format_version: Self::CURRENT_VERSION, scene }
+    }
+
+    pub fn to_json(&self) -> Result<String, ProjectError> {
+        serde_json::to_string_pretty(self).map_err(ProjectError::Json)
+    }
+
+    pub fn from_json(source: &str) -> Result<Self, ProjectError> {
+        let project: Self = serde_json::from_str(source).map_err(ProjectError::Json)?;
+        if project.format_version != Self::CURRENT_VERSION {
+            return Err(ProjectError::UnsupportedVersion(project.format_version));
+        }
+        for object in project.scene.objects() {
+            object.mesh.validate().map_err(ProjectError::InvalidMesh)?;
+            if !object.transform.translation.is_finite()
+                || !object.transform.rotation_euler.is_finite()
+                || !object.transform.scale.is_finite()
+            {
+                return Err(ProjectError::InvalidTransform { object: object.id });
+            }
+        }
+        Ok(project)
+    }
+}
+
+#[derive(Debug)]
+pub enum ProjectError {
+    Json(serde_json::Error),
+    UnsupportedVersion(u32),
+    InvalidMesh(MeshError),
+    InvalidTransform { object: u64 },
+}
+
+impl fmt::Display for ProjectError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Json(error) => write!(f, "project JSON error: {error}"),
+            Self::UnsupportedVersion(version) => write!(f, "unsupported project version {version}"),
+            Self::InvalidMesh(error) => write!(f, "invalid project mesh: {error}"),
+            Self::InvalidTransform { object } => write!(f, "object {object} has a non-finite transform"),
+        }
+    }
+}
+
+impl std::error::Error for ProjectError {}
 
 #[cfg(test)]
 mod tests {
@@ -378,4 +438,33 @@ mod tests {
         assert!(scene.remove_object(id));
         assert!(scene.object(id).is_none());
     }
+    #[test]
+    fn project_json_round_trip_preserves_polygon_topology_and_ids() {
+        let mut scene = Scene::default();
+        let id = scene.add_cube("Editable Cube", 2.0).unwrap();
+        let object = scene.object_mut(id).unwrap();
+        object.mesh.extrude_face(1, 0.75).unwrap();
+        object.transform.translation = Vec3::new(1.0, 2.0, 3.0);
+
+        let encoded = ProjectFile::new(scene.clone()).to_json().unwrap();
+        let decoded = ProjectFile::from_json(&encoded).unwrap();
+        assert_eq!(decoded.scene, scene);
+        assert_eq!(decoded.scene.object(id).unwrap().mesh.faces.len(), 11);
+    }
+
+    #[test]
+    fn project_loader_rejects_unknown_format_versions() {
+        let json = r#"{"format_version":99,"scene":{"objects":[],"next_id":0}}"#;
+        assert!(matches!(ProjectFile::from_json(json), Err(ProjectError::UnsupportedVersion(99))));
+    }
+
+    #[test]
+    fn project_loader_rejects_invalid_mesh_topology() {
+        let json = r#"{
+            "format_version":1,
+            "scene":{"objects":[{"id":0,"name":"Broken","mesh":{"vertices":[{"x":0.0,"y":0.0,"z":0.0}],"faces":[[0,4,0]]},"transform":{"translation":{"x":0.0,"y":0.0,"z":0.0},"rotation_euler":{"x":0.0,"y":0.0,"z":0.0},"scale":{"x":1.0,"y":1.0,"z":1.0}}}],"next_id":1}
+        }"#;
+        assert!(matches!(ProjectFile::from_json(json), Err(ProjectError::InvalidMesh(_))));
+    }
+
 }
