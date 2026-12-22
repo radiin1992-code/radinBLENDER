@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
 
     const { error: versionError } = await client.from("radinblender_project_versions")
       .insert({ project_id: project.id, user_id: userId, scene });
-    if (versionError) return reply({ error: "Project saved, but version history could not be updated" }, 500);
+    if (versionError) return reply({ project, saved: true, warning: "Project saved, but version history could not be updated" });
 
     const { data: oldVersions } = await client.from("radinblender_project_versions")
       .select("id").eq("project_id", project.id).eq("user_id", userId)
