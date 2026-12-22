@@ -305,9 +305,10 @@ impl BlenderWorkspace {
                             if let Some(id) = self.selected_object {
                                 let mut face_count = 0;
                                 let mut vertex_edit = None;
+                                let mut transform_changed = false;
                                 if let Some(object) = self.scene.object_mut(id) {
                                     ui.label(&object.name);
-                                    transform_controls(ui, &mut object.transform);
+                                    transform_changed = transform_controls(ui, &mut object.transform);
                                     ui.separator();
                                     let vertex_count = object.mesh.vertices.len();
                                     ui.label(format!("Vertices: {vertex_count}"));
@@ -329,6 +330,9 @@ impl BlenderWorkspace {
                                     }
                                 } else {
                                     ui.label("No object selected");
+                                }
+                                if transform_changed {
+                                    self.record_history();
                                 }
                                 if let Some(position) = vertex_edit {
                                     self.set_selected_vertex_position(position);
@@ -437,22 +441,24 @@ fn draw_grid(painter: &egui::Painter, rect: Rect) {
     painter.line_segment([Pos2::new(center.x, rect.top()), Pos2::new(center.x, rect.bottom())], Stroke::new(1.2, Color32::from_rgb(55, 90, 65)));
 }
 
-fn transform_controls(ui: &mut egui::Ui, transform: &mut Transform) {
+fn transform_controls(ui: &mut egui::Ui, transform: &mut Transform) -> bool {
+    let mut changed = false;
     ui.collapsing("Location", |ui| {
-        ui.add(DragValue::new(&mut transform.translation.x).speed(0.1).prefix("X "));
-        ui.add(DragValue::new(&mut transform.translation.y).speed(0.1).prefix("Y "));
-        ui.add(DragValue::new(&mut transform.translation.z).speed(0.1).prefix("Z "));
+        changed |= ui.add(DragValue::new(&mut transform.translation.x).speed(0.1).prefix("X ")).changed();
+        changed |= ui.add(DragValue::new(&mut transform.translation.y).speed(0.1).prefix("Y ")).changed();
+        changed |= ui.add(DragValue::new(&mut transform.translation.z).speed(0.1).prefix("Z ")).changed();
     });
     ui.collapsing("Rotation (radians)", |ui| {
-        ui.add(DragValue::new(&mut transform.rotation_euler.x).speed(0.01).prefix("X "));
-        ui.add(DragValue::new(&mut transform.rotation_euler.y).speed(0.01).prefix("Y "));
-        ui.add(DragValue::new(&mut transform.rotation_euler.z).speed(0.01).prefix("Z "));
+        changed |= ui.add(DragValue::new(&mut transform.rotation_euler.x).speed(0.01).prefix("X ")).changed();
+        changed |= ui.add(DragValue::new(&mut transform.rotation_euler.y).speed(0.01).prefix("Y ")).changed();
+        changed |= ui.add(DragValue::new(&mut transform.rotation_euler.z).speed(0.01).prefix("Z ")).changed();
     });
     ui.collapsing("Scale", |ui| {
-        ui.add(DragValue::new(&mut transform.scale.x).speed(0.05).prefix("X "));
-        ui.add(DragValue::new(&mut transform.scale.y).speed(0.05).prefix("Y "));
-        ui.add(DragValue::new(&mut transform.scale.z).speed(0.05).prefix("Z "));
+        changed |= ui.add(DragValue::new(&mut transform.scale.x).speed(0.05).prefix("X ")).changed();
+        changed |= ui.add(DragValue::new(&mut transform.scale.y).speed(0.05).prefix("Y ")).changed();
+        changed |= ui.add(DragValue::new(&mut transform.scale.z).speed(0.05).prefix("Z ")).changed();
     });
+    changed
 }
 
 #[cfg(test)]
@@ -538,6 +544,18 @@ mod tests {
         assert_eq!(restored.scene(), workspace.scene());
         assert_eq!(restored.scene().objects()[0].mesh.faces.len(), 11);
         assert!(restored.selected_object().is_some());
+    }
+
+    #[test]
+    fn transform_edits_are_undoable() {
+        let mut workspace = BlenderWorkspace::default();
+        let id = workspace.selected_object().unwrap();
+        workspace.scene.object_mut(id).unwrap().transform.translation = Vec3::new(4.0, 0.0, 0.0);
+        workspace.record_history();
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().transform.translation, Vec3::ZERO);
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().transform.translation, Vec3::new(4.0, 0.0, 0.0));
     }
 
     #[test]
