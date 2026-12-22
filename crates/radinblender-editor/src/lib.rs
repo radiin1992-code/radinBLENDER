@@ -5,7 +5,7 @@
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
-use radinblender_core::{ProjectError, ProjectFile, Scene, Transform, Vec3};
+use radinblender_core::{Mesh, ProjectError, ProjectFile, Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 struct OrbitCamera {
@@ -126,6 +126,29 @@ impl BlenderWorkspace {
         }
     }
 
+    fn add_mesh_primitive(&mut self, name: &str, mesh: Result<Mesh, radinblender_core::MeshError>) {
+        match mesh.and_then(|mesh| self.scene.add_mesh(name, mesh)) {
+            Ok(id) => {
+                self.selected_object = Some(id);
+                self.status = format!("{name} {id} created");
+                self.record_history();
+            }
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
+    pub fn add_plane(&mut self) {
+        self.add_mesh_primitive("Plane", Mesh::plane(2.0));
+    }
+
+    pub fn add_cylinder(&mut self) {
+        self.add_mesh_primitive("Cylinder", Mesh::cylinder(1.0, 2.0, 24));
+    }
+
+    pub fn add_sphere(&mut self) {
+        self.add_mesh_primitive("UV Sphere", Mesh::uv_sphere(1.0, 24, 12));
+    }
+
     pub fn delete_selected(&mut self) {
         if let Some(id) = self.selected_object.take() {
             if self.scene.remove_object(id) {
@@ -185,6 +208,9 @@ impl BlenderWorkspace {
                 if ui.button("Undo").clicked() { self.undo(); }
                 if ui.button("Redo").clicked() { self.redo(); }
                 if ui.button("+ Cube").clicked() { self.add_cube(); }
+                if ui.button("Plane").clicked() { self.add_plane(); }
+                if ui.button("Cylinder").clicked() { self.add_cylinder(); }
+                if ui.button("Sphere").clicked() { self.add_sphere(); }
                 if ui.button("Delete").clicked() { self.delete_selected(); }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
                 if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
@@ -439,6 +465,18 @@ mod tests {
         assert_eq!(workspace.scene().objects().len(), 1);
         assert!(workspace.selected_object().is_some());
         assert_eq!(workspace.scene().objects()[0].mesh.vertices.len(), 8);
+    }
+
+    #[test]
+    fn primitive_buttons_create_real_mesh_objects() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.add_plane();
+        workspace.add_cylinder();
+        workspace.add_sphere();
+        assert_eq!(workspace.scene().objects().len(), 4);
+        assert_eq!(workspace.scene().objects()[1].mesh.faces.len(), 1);
+        assert_eq!(workspace.scene().objects()[2].mesh.faces.len(), 26);
+        assert_eq!(workspace.scene().objects()[3].mesh.faces.len(), 264);
     }
 
     #[test]
