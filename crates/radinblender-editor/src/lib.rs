@@ -4,7 +4,7 @@
 //! orbit camera. It is intentionally a lightweight editor preview; integration
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
-use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use egui::{Color32, Context, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use radinblender_core::{Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug)]
@@ -86,33 +86,60 @@ impl BlenderWorkspace {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui) {
-        let ctx = ui.ctx().clone();
+    pub fn show(&mut self, ctx: &Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let available = ui.available_rect_before_wrap();
+            let response = ui.allocate_rect(available, Sense::drag());
+            let painter = ui.painter_at(available);
+            painter.rect_filled(available, 0.0, Color32::from_rgb(28, 31, 39));
+            draw_grid(&painter, available);
+            self.draw_scene(&painter, available);
 
-        egui::TopBottomPanel::top("radinblender_toolbar")
-            .show_inside(ui, |ui| {
+            if response.dragged() {
+                let delta = response.drag_delta();
+                self.camera.yaw += delta.x * 0.008;
+                self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
+            }
+            let scroll = ctx.input(|input| input.raw_scroll_delta.y);
+            if response.hovered() && scroll.abs() > 0.0 {
+                self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
+            }
+
+            painter.text(
+                available.left_top() + Vec2::new(14.0, 14.0),
+                egui::Align2::LEFT_TOP,
+                "BLENDER STUDIO  /  OBJECT MODE",
+                egui::FontId::proportional(12.0),
+                Color32::from_rgb(190, 197, 211),
+            );
+            painter.text(
+                available.left_bottom() + Vec2::new(14.0, -14.0),
+                egui::Align2::LEFT_BOTTOM,
+                "Drag: Orbit  ·  Scroll: Zoom",
+                egui::FontId::proportional(11.0),
+                Color32::from_rgb(145, 153, 170),
+            );
+        });
+
+        egui::Window::new("BLENDER STUDIO")
+            .default_pos([12.0, 12.0])
+            .default_size([260.0, 70.0])
+            .resizable(false)
+            .show(ctx, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    ui.heading("BLENDER STUDIO");
                     if ui.button("+ Cube").clicked() { self.add_cube(); }
                     if ui.button("Delete").clicked() { self.delete_selected(); }
-                    if ui.button("Front").clicked() {
-                        self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera };
-                    }
-                    if ui.button("Top").clicked() {
-                        self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera };
-                    }
-                    if ui.button("Reset View").clicked() {
-                        self.camera = OrbitCamera::default();
-                    }
+                    if ui.button("Front").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera }; }
+                    if ui.button("Top").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera }; }
+                    if ui.button("Reset").clicked() { self.camera = OrbitCamera::default(); }
                 });
             });
 
-        egui::SidePanel::left("radinblender_scene")
-            .default_width(165.0)
+        egui::Window::new("Scene")
+            .default_pos([12.0, 100.0])
+            .default_size([180.0, 230.0])
             .resizable(true)
-            .show_inside(ui, |ui| {
-                ui.heading("Scene");
-                ui.separator();
+            .show(ctx, |ui| {
                 let objects: Vec<(u64, String)> = self.scene.objects()
                     .iter()
                     .map(|object| (object.id, object.name.clone()))
@@ -124,16 +151,16 @@ impl BlenderWorkspace {
                 }
             });
 
-        egui::SidePanel::right("radinblender_properties")
-            .default_width(205.0)
+        egui::Window::new("Object Properties")
+            .anchor(egui::Align2::RIGHT_TOP, [-12.0, 100.0])
+            .default_size([220.0, 370.0])
             .resizable(true)
-            .show_inside(ui, |ui| {
-                ui.heading("Properties");
-                ui.separator();
+            .show(ctx, |ui| {
                 if let Some(id) = self.selected_object {
                     let mut face_count = 0;
                     if let Some(object) = self.scene.object_mut(id) {
                         ui.label(&object.name);
+                        ui.separator();
                         transform_controls(ui, &mut object.transform);
                         ui.separator();
                         ui.label(format!("Vertices: {}", object.mesh.vertices.len()));
@@ -156,42 +183,11 @@ impl BlenderWorkspace {
                 }
             });
 
-        egui::CentralPanel::default().show_inside(ui, |ui| {
-            let available = ui.available_rect_before_wrap();
-            let response = ui.allocate_rect(available, Sense::drag());
-            let painter = ui.painter_at(available);
-            painter.rect_filled(available, 0.0, Color32::from_rgb(28, 31, 39));
-            draw_grid(&painter, available);
-            self.draw_scene(&painter, available);
-
-            if response.dragged() {
-                let delta = ctx.input(|input| input.pointer.delta());
-                self.camera.yaw += delta.x * 0.008;
-                self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
-            }
-            let scroll = ctx.input(|input| input.smooth_scroll_delta.y);
-            if response.hovered() && scroll.abs() > 0.0 {
-                self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
-            }
-
-            painter.text(
-                available.left_top() + Vec2::new(14.0, 14.0),
-                egui::Align2::LEFT_TOP,
-                "OBJECT MODE",
-                egui::FontId::proportional(12.0),
-                Color32::from_rgb(190, 197, 211),
-            );
-            painter.text(
-                available.left_bottom() + Vec2::new(14.0, -14.0),
-                egui::Align2::LEFT_BOTTOM,
-                "Drag: Orbit  ·  Scroll: Zoom",
-                egui::FontId::proportional(11.0),
-                Color32::from_rgb(145, 153, 170),
-            );
-        });
-
-        egui::TopBottomPanel::bottom("radinblender_status")
-            .show_inside(ui, |ui| {
+        egui::Window::new("Status")
+            .anchor(egui::Align2::LEFT_BOTTOM, [8.0, -8.0])
+            .title_bar(false)
+            .resizable(false)
+            .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label("radinBLENDER");
                     ui.separator();
@@ -231,12 +227,7 @@ impl BlenderWorkspace {
                 let points: Option<Vec<Pos2>> = face.iter().map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.0)).collect();
                 let Some(points) = points else { continue; };
                 let depth = face.iter().filter_map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.1)).sum::<f32>() / face.len() as f32;
-                let normal = face.get(0..3).and_then(|indices| {
-                    let a = *world.get(indices[0])?;
-                    let b = *world.get(indices[1])?;
-                    let c = *world.get(indices[2])?;
-                    (b - a).cross(c - a).normalized()
-                }).unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+                let normal = object.mesh.face_normal(face_index).unwrap_or(Vec3::new(0.0, 1.0, 0.0));
                 faces.push((depth, points, normal));
             }
             faces.sort_by(|a, b| b.0.total_cmp(&a.0));

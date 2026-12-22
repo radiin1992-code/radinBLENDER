@@ -2,7 +2,7 @@
 
 **A mobile-first 3D creation studio built on the RUSTUDIO Rust application, with a dedicated Blender-style modeling workspace and a Roblox workflow.**
 
-> **Project status:** foundation phase. The upstream RUSTUDIO source is pinned as a Git submodule; the first project-owned crate implements the initial editable mesh/scene data model. This repository does **not** yet claim to be a complete Blender replacement or a finished Android app.
+> **Current status:** source foundation and editor prototype. The official RUSTUDIO source is pinned as a Git submodule. The project-owned crates now include an editable polygon-mesh scene model and an egui workspace prototype with a projected 3D preview, orbit/zoom controls, scene hierarchy, numeric transforms, and face extrusion. The prototype is not yet mounted in the RUSTUDIO app shell, and its preview is not the final wgpu renderer. This is not yet a finished Android app or a Blender replacement.
 
 ## Source foundation
 
@@ -29,17 +29,23 @@ See [UPSTREAM.md](UPSTREAM.md) for the exact revision and license notes.
 - **Roblox Studio:** retain the RUSTUDIO Roblox place editor, Explorer/Properties, Luau, play testing, Roblox assets, and Roblox-specific import/export.
 - **Shared foundation:** scene/asset interchange, project files, undo/redo, touch-first viewport controls, and a consistent mobile UI.
 
-The Blender workspace is intended to be a real modeling workflow, not a decorative screen or a collection of non-functional buttons. Features will be marked complete only after implementation and tests.
+## Implemented prototype scope
+
+- `radinblender-core`: polygon mesh data, cube primitive, transform math, mesh validation, face extrusion, and scene/object management.
+- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures.
+- **Still not integrated:** the editor crate is not yet registered as a RUSTUDIO dock tab. The preview uses egui painter geometry, not RUSTUDIO's wgpu scene renderer. No Android APK has been produced from this repository yet.
+
+The Blender workspace is intended to become a real modeling workflow, not a decorative screen or a collection of non-functional buttons. Features will be marked complete only after implementation and tests.
 
 ## Development
 
-The project-owned core crate currently has no third-party dependencies:
+Run the project-owned workspace tests from the repository root:
 
 ```bash
 cargo test --workspace
 ```
 
-The upstream Android build instructions and required SDK/NDK/JDK versions are documented in the upstream [README](https://github.com/rustudio-org/rustudio#build-from-source). Android packaging and app identity changes will be handled after the source integration is in place.
+The upstream Android build instructions and required SDK/NDK/JDK versions are documented in the upstream [README](https://github.com/rustudio-org/rustudio#build-from-source). Android packaging and app identity changes will be handled after app-shell integration and a reproducible baseline build.
 
 ## Licensing and attribution
 

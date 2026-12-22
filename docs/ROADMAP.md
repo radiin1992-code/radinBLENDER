@@ -8,23 +8,25 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 - [x] Pin the official RUSTUDIO source as a Git submodule.
 - [x] Record upstream revision and GPL-3.0-only attribution.
 - [x] Add an independent project-owned mesh/scene core crate.
-- [x] Verify submodule checkout and run core tests in CI (GitHub Actions run #1 passed).
+- [x] Verify recursive submodule checkout and the original core test workflow.
 
 ## Phase 1 — Reproducible RUSTUDIO baseline
 
-- [x] Audit the pinned source entry points for app tabs, viewport, renderer, mesh import, document model, and Android packaging.
-
+- [x] Audit the upstream app tabs, mobile workspace, viewport, editable mesh, renderer, animation editor, and Android packaging entry points.
 - [ ] Build upstream desktop and Android targets from the pinned revision.
-- [ ] Record current Android package ID, app label, signing and build outputs.
+- [ ] Record the upstream Android package ID, app label, signing and build outputs.
 - [ ] Capture baseline screenshots and touch interaction tests.
-- [ ] Identify the smallest safe integration points for a workspace switcher.
+- [ ] Add a reproducible integration patch that mounts the new workspace as a dock tab.
 
 ## Phase 2 — Blender workspace MVP
 
-- [ ] Add a real 3D viewport workspace using the shared renderer.
-- [ ] Implement scene hierarchy and object selection.
-- [ ] Connect move/rotate/scale gizmos to project-owned scene commands.
-- [ ] Add primitive creation and validated mesh editing.
+- [x] Add a project-owned polygon mesh and scene model.
+- [x] Add an egui workspace prototype with scene hierarchy, cube creation/deletion, numeric transforms, and face extrusion commands.
+- [x] Add a lightweight projected 3D preview with orbit and zoom input.
+- [ ] Verify the latest editor prototype commit with a passing CI run.
+- [ ] Replace the lightweight preview with RUSTUDIO's actual wgpu viewport/render path.
+- [ ] Mount the Blender workspace as a real tab in the RUSTUDIO application shell.
+- [ ] Add object/vertex/edge/face selection and robust mesh editing.
 - [ ] Add undo/redo and save/load for a native project format.
 
 ## Phase 3 — Modeling and asset pipeline
@@ -36,7 +38,8 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 
 ## Phase 4 — Animation and advanced tools
 
-- [ ] Armatures, weights and rigging.
+- [ ] Reuse or adapt RUSTUDIO's animation editor where appropriate.
+- [ ] Add general-purpose armatures, weights and rigging.
 - [ ] Timeline, keyframes and animation curves.
 - [ ] Physics and rendering workflows.
 - [ ] Android performance profiles and large-scene tests.
@@ -50,7 +53,7 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 
 ## Phase 6 — Release readiness
 
-- [ ] Accessibility, localization and touch usability review.
+- [ ] Accessibility, localization, and touch usability review.
 - [ ] Crash recovery, project backup and migration tests.
 - [ ] License notices and corresponding source in release packages.
 - [ ] Signed Android APK build and install/launch verification.
