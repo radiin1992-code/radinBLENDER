@@ -802,7 +802,7 @@ mod tests {
         workspace.inset_selected_face();
         let mesh = &workspace.scene().object(id).unwrap().mesh;
         assert_eq!(mesh.vertices.len(), 12);
-        assert_eq!(mesh.faces.len(), 11);
+        assert_eq!(mesh.faces.len(), 10);
         workspace.undo();
         assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 8);
         workspace.redo();

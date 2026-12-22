@@ -651,7 +651,7 @@ mod tests {
         let mut cube = Mesh::cube(2.0).unwrap();
         cube.extrude_face(1, 1.5).unwrap();
         assert_eq!(cube.vertices.len(), 12);
-        assert_eq!(cube.faces.len(), 11);
+        assert_eq!(cube.faces.len(), 10);
         cube.validate().unwrap();
     }
 
