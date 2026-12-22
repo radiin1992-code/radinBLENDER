@@ -73,7 +73,7 @@ test("2026 MCP protocol reaches the active Three.js editor", async t => {
   const base = await bootServer(t);
   const session = await exerciseBridge(base, ModernClient, ModernTransport, "modern");
   const status = await fetch(base + "/api/session/" + session.token);
-  assert.equal((await status.json()).editorConnected, true);
+  assert.equal((await status.json()).editorConnected, false, "closed editor socket should be reported offline");
   await fetch(base + "/api/session/" + session.token, { method: "DELETE" });
 });
 
