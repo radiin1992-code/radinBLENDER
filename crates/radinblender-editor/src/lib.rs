@@ -156,7 +156,9 @@ impl BlenderWorkspace {
                             if let Some(position) = command.get("position").and_then(json_vec3) { object.transform.translation = position; }
                             if let Some(scale) = command.get("scale").and_then(json_vec3) { object.transform.scale = scale; }
                         }
-                        self.object_visuals.insert(id,ObjectVisual::default());
+                        let mut visual=ObjectVisual::default();
+                        if let Some(hex)=command.get("color").and_then(Value::as_str) { if let Some(color)=parse_hex_color(hex) { visual.color=color; } }
+                        self.object_visuals.insert(id,visual);
                         self.selected_object = Some(id);
                         self.record_history();
                         (true, format!("Created {name} in the native Blender scene."))
@@ -996,7 +998,8 @@ impl BlenderWorkspace {
                 let diffuse=normal.dot(light_dir).max(0.0)*self.key_intensity;
                 let illumination=(self.ambient_intensity+diffuse*0.72).clamp(0.08,2.0);
                 let tint=visual.color;
-                let shade_color=Color32::from_rgba_unmultiplied((tint.r() as f32*illumination).clamp(0.0,255.0) as u8,(tint.g() as f32*illumination).clamp(0.0,255.0) as u8,(tint.b() as f32*illumination).clamp(0.0,255.0) as u8,(visual.opacity*255.0).clamp(0.0,255.0) as u8);
+                let key=self.key_color;
+                let shade_color=Color32::from_rgba_unmultiplied((tint.r() as f32*illumination*(0.5+key.r() as f32/510.0)).clamp(0.0,255.0) as u8,(tint.g() as f32*illumination*(0.5+key.g() as f32/510.0)).clamp(0.0,255.0) as u8,(tint.b() as f32*illumination*(0.5+key.b() as f32/510.0)).clamp(0.0,255.0) as u8,(visual.opacity*255.0).clamp(0.0,255.0) as u8);
                 let shade=(70.0+diffuse*65.0+self.ambient_intensity*65.0).clamp(25.0,220.0) as u8;
                 let selected = self.selected_object == Some(object.id);
                 let face_selected = selected && self.selection_mode == SelectionMode::Face && face_index == self.selected_face;
@@ -1320,6 +1323,53 @@ mod tests {
         let before = workspace.scene().clone();
         assert!(workspace.load_project_json("{not-json").is_err());
         assert_eq!(workspace.scene(), &before);
+    }
+
+    #[test]
+    fn mcp_material_command_changes_viewport_material_state() {
+        let mut workspace=BlenderWorkspace::default();
+        let command=json!({"type":"scene_command","action":"set_material","object_name":"Cube","color":"#12abef","roughness":0.2,"metalness":0.8,"opacity":0.6});
+        let (ok,_)=workspace.execute_mcp_command(&command);
+        assert!(ok);
+        let id=workspace.selected_object().unwrap();
+        let visual=workspace.object_visuals.get(&id).copied().unwrap();
+        assert_eq!(visual.color,Color32::from_rgb(0x12,0xab,0xef));
+        assert!((visual.roughness-0.2).abs()<0.001);
+        assert!((visual.metalness-0.8).abs()<0.001);
+        assert!((visual.opacity-0.6).abs()<0.001);
+    }
+
+    #[test]
+    fn mcp_visibility_command_changes_render_visibility() {
+        let mut workspace=BlenderWorkspace::default();
+        let command=json!({"type":"scene_command","action":"set_visibility","object_name":"Cube","visible":false});
+        let (ok,_)=workspace.execute_mcp_command(&command);
+        assert!(ok);
+        let id=workspace.selected_object().unwrap();
+        assert!(!workspace.object_visuals.get(&id).copied().unwrap().visible);
+    }
+
+    #[test]
+    fn mcp_lighting_command_validates_and_updates_light_state() {
+        let mut workspace=BlenderWorkspace::default();
+        let command=json!({"type":"scene_command","action":"set_lighting","ambient_intensity":1.2,"key_intensity":2.5,"key_color":"#ffaa33","key_position":[1.0,2.0,3.0]});
+        let (ok,_)=workspace.execute_mcp_command(&command);
+        assert!(ok);
+        assert!((workspace.ambient_intensity-1.2).abs()<0.001);
+        assert!((workspace.key_intensity-2.5).abs()<0.001);
+        assert_eq!(workspace.key_color,Color32::from_rgb(255,170,51));
+        let bad=json!({"type":"scene_command","action":"set_lighting","ambient_intensity":99.0});
+        assert!(!workspace.execute_mcp_command(&bad).0);
+    }
+
+    #[test]
+    fn mcp_invalid_material_does_not_change_visual() {
+        let mut workspace=BlenderWorkspace::default();
+        let before=workspace.object_visuals.get(&workspace.selected_object().unwrap()).copied().unwrap_or_default();
+        let command=json!({"type":"scene_command","action":"set_material","object_name":"Cube","color":"not-a-color"});
+        assert!(!workspace.execute_mcp_command(&command).0);
+        let after=workspace.object_visuals.get(&workspace.selected_object().unwrap()).copied().unwrap_or_default();
+        assert_eq!(before.color,after.color);
     }
 
 }
