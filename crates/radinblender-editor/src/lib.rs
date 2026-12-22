@@ -5,6 +5,8 @@
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use serde_json::{json, Value};
+use crate::mcp_bridge::{McpAck, McpBridge, McpEvent};
 use radinblender_core::{Mesh, ProjectError, ProjectFile, Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +51,7 @@ pub struct BlenderWorkspace {
     project_json_buffer: String,
     pending_project_file_action: Option<ProjectFileAction>,
     status: String,
+    mcp_bridge: McpBridge,
 }
 
 impl Default for BlenderWorkspace {
@@ -76,6 +79,7 @@ impl Default for BlenderWorkspace {
             project_json_buffer: String::new(),
             pending_project_file_action: None,
             status: "Ready · Cube created".to_owned(),
+            mcp_bridge: McpBridge::default(),
         }
     }
 }
@@ -89,6 +93,133 @@ impl BlenderWorkspace {
     /// Take a pending native file action once; the RUSTUDIO shell owns the platform picker.
     pub fn take_project_file_action(&mut self) -> Option<ProjectFileAction> {
         self.pending_project_file_action.take()
+    }
+
+
+    fn process_mcp_events(&mut self) {
+        for event in self.mcp_bridge.take_events() {
+            if let McpEvent::Commands { items, ack } = event {
+                let mut command_ids = Vec::new();
+                let mut results = Vec::new();
+                for item in items {
+                    let command_id = item.get("command_id").and_then(Value::as_str).unwrap_or("").to_owned();
+                    let (ok, message) = self.execute_mcp_command(&item);
+                    if !command_id.is_empty() {
+                        command_ids.push(command_id.clone());
+                        results.push(json!({"command_id": command_id, "ok": ok, "message": message}));
+                    }
+                }
+                let _ = ack.send(McpAck { command_ids, results });
+            }
+        }
+    }
+
+    fn execute_mcp_command(&mut self, command: &Value) -> (bool, String) {
+        let kind = command.get("type").and_then(Value::as_str).unwrap_or("");
+        if kind == "load_asset" {
+            return (false, "This native Blender workspace does not yet have the GLB/FBX asset importer. The build remains available in the Monsteria engine.".to_owned());
+        }
+        if kind != "scene_command" {
+            return (false, "Unsupported MCP event type".to_owned());
+        }
+        let action = command.get("action").and_then(Value::as_str).unwrap_or("");
+        let object_name = command.get("object_name").and_then(Value::as_str).unwrap_or("");
+        let find_id = |scene: &Scene, name: &str| scene.objects().iter().find(|object| object.name == name).map(|object| object.id);
+        match action {
+            "create_primitive" => {
+                let primitive = command.get("primitive").and_then(Value::as_str).unwrap_or("cube");
+                let mesh = match primitive {
+                    "cube" => Mesh::cube(2.0),
+                    "plane" => Mesh::plane(2.0),
+                    "cylinder" => Mesh::cylinder(1.0, 2.0, 24),
+                    "sphere" | "icosphere" => Mesh::uv_sphere(1.0, 24, 12),
+                    _ => return (false, format!("Primitive '{primitive}' is not supported by the current native mesh engine")),
+                };
+                let name = if object_name.trim().is_empty() { format!("{} MCP", primitive) } else { object_name.to_owned() };
+                match mesh.and_then(|mesh| self.scene.add_mesh(name.clone(), mesh)) {
+                    Ok(id) => {
+                        if let Some(object) = self.scene.object_mut(id) {
+                            if let Some(position) = command.get("position").and_then(json_vec3) { object.transform.translation = position; }
+                            if let Some(scale) = command.get("scale").and_then(json_vec3) { object.transform.scale = scale; }
+                        }
+                        self.selected_object = Some(id);
+                        self.record_history();
+                        (true, format!("Created {name} in the native Blender scene."))
+                    }
+                    Err(error) => (false, error.to_string()),
+                }
+            }
+            "transform_object" => {
+                let Some(id) = find_id(&self.scene, object_name) else { return (false, format!("Object '{object_name}' was not found")); };
+                let Some(object) = self.scene.object_mut(id) else { return (false, "Object no longer exists".to_owned()); };
+                if let Some(value) = command.get("position").and_then(json_vec3) { object.transform.translation = value; }
+                if let Some(value) = command.get("rotation").and_then(json_vec3) { object.transform.rotation_euler = value; }
+                if let Some(value) = command.get("scale").and_then(json_vec3) {
+                    if value.x == 0.0 || value.y == 0.0 || value.z == 0.0 { return (false, "Scale components cannot be zero".to_owned()); }
+                    object.transform.scale = value;
+                }
+                self.selected_object = Some(id);
+                self.record_history();
+                (true, format!("Updated transform for '{object_name}'."))
+            }
+            "rename_object" => {
+                let Some(id) = find_id(&self.scene, object_name) else { return (false, format!("Object '{object_name}' was not found")); };
+                let new_name = command.get("new_name").and_then(Value::as_str).unwrap_or("").trim();
+                if new_name.is_empty() { return (false, "A new object name is required".to_owned()); }
+                if let Some(object) = self.scene.object_mut(id) { object.name = new_name.to_owned(); }
+                self.record_history();
+                (true, format!("Renamed '{object_name}' to '{new_name}'."))
+            }
+            "delete_object" => {
+                let Some(id) = find_id(&self.scene, object_name) else { return (false, format!("Object '{object_name}' was not found")); };
+                self.scene.remove_object(id);
+                if self.selected_object == Some(id) { self.selected_object = self.scene.objects().first().map(|object| object.id); }
+                self.record_history();
+                (true, format!("Deleted '{object_name}'."))
+            }
+            "duplicate_object" => {
+                let Some(id) = find_id(&self.scene, object_name) else { return (false, format!("Object '{object_name}' was not found")); };
+                let Some(source) = self.scene.object(id).cloned() else { return (false, "Object no longer exists".to_owned()); };
+                let new_name = format!("{} Copy", source.name);
+                match self.scene.add_mesh(new_name.clone(), source.mesh) {
+                    Ok(new_id) => {
+                        if let Some(copy) = self.scene.object_mut(new_id) {
+                            copy.transform = source.transform;
+                            copy.transform.translation.x += 1.0;
+                        }
+                        self.selected_object = Some(new_id);
+                        self.record_history();
+                        (true, format!("Duplicated '{object_name}' as '{new_name}'."))
+                    }
+                    Err(error) => (false, error.to_string()),
+                }
+            }
+            "set_material" => (false, "Material editing is not yet implemented in the native radinBLENDER mesh data; no material change was applied.".to_owned()),
+            "set_visibility" => (false, "Per-object visibility is not yet implemented in the native scene model.".to_owned()),
+            "set_camera" => (false, "MCP camera control is not yet mapped to the native orbit camera.".to_owned()),
+            "set_lighting" => (false, "Native lighting controls are not yet implemented.".to_owned()),
+            "export_scene" => (false, "Native GLB scene export is not yet implemented.".to_owned()),
+            _ => (false, format!("Unsupported MCP action '{action}'")),
+        }
+    }
+
+    fn publish_mcp_scene_state(&mut self) {
+        let objects: Vec<Value> = self.scene.objects().iter().map(|object| json!({
+            "name": object.name,
+            "type": "Mesh",
+            "position": [object.transform.translation.x, object.transform.translation.y, object.transform.translation.z],
+            "rotation": [object.transform.rotation_euler.x, object.transform.rotation_euler.y, object.transform.rotation_euler.z],
+            "scale": [object.transform.scale.x, object.transform.scale.y, object.transform.scale.z],
+            "visible": true,
+            "mesh": {"vertex_count": object.mesh.vertices.len(), "face_count": object.mesh.faces.len(), "material_count": 0}
+        })).collect();
+        let selected = self.selected_object.and_then(|id| self.scene.object(id)).map(|object| object.name.clone()).unwrap_or_default();
+        let state = json!({
+            "objects": objects,
+            "selected": selected,
+            "camera": {"yaw": self.camera.yaw, "pitch": self.camera.pitch, "distance": self.camera.distance}
+        });
+        self.mcp_bridge.publish_state_if_due(state);
     }
 
     fn record_history(&mut self) {
@@ -307,6 +438,8 @@ impl BlenderWorkspace {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        self.process_mcp_events();
+        self.publish_mcp_scene_state();
         ui.vertical(|ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.heading("BLENDER STUDIO");
@@ -343,6 +476,7 @@ impl BlenderWorkspace {
                     self.camera = OrbitCamera::default();
                 }
             });
+            self.mcp_bridge.show(ui);
             ui.separator();
 
             let area = ui.available_size();
@@ -836,6 +970,17 @@ impl BlenderWorkspace {
             }
         }
     }
+}
+
+
+fn json_vec3(value: &Value) -> Option<Vec3> {
+    let values = value.as_array()?;
+    if values.len() != 3 { return None; }
+    let x = values[0].as_f64()? as f32;
+    let y = values[1].as_f64()? as f32;
+    let z = values[2].as_f64()? as f32;
+    let vector = Vec3::new(x, y, z);
+    vector.is_finite().then_some(vector)
 }
 
 /// Convert a pointer delta into a scalar movement along a projected 3D axis.
