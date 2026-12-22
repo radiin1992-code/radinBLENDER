@@ -86,8 +86,9 @@ impl BlenderWorkspace {
         }
     }
 
-    pub fn show(&mut self, ctx: &Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    pub fn show(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        egui::CentralPanel::default().show_inside(ui, |ui| {
             let available = ui.available_rect_before_wrap();
             let response = ui.allocate_rect(available, Sense::drag());
             let painter = ui.painter_at(available);
