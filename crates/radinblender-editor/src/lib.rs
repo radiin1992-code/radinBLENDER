@@ -171,12 +171,20 @@ impl BlenderWorkspace {
             }
             "transform_object" => {
                 let Some(id) = find_id(&self.scene, object_name) else { return (false, format!("Object '{object_name}' was not found")); };
-                let Some(object) = self.scene.object_mut(id) else { return (false, "Object no longer exists".to_owned()); };
-                if let Some(value) = command.get("position").and_then(json_vec3) { object.transform.translation = value; }
-                if let Some(value) = command.get("rotation").and_then(json_vec3) { object.transform.rotation_euler = value; }
-                if let Some(value) = command.get("scale").and_then(json_vec3) {
-                    if value.x == 0.0 || value.y == 0.0 || value.z == 0.0 { return (false, "Scale components cannot be zero".to_owned()); }
-                    object.transform.scale = value;
+                let Some(current) = self.scene.object(id).map(|object| object.transform) else { return (false, "Object no longer exists".to_owned()); };
+                let position = command.get("position").and_then(json_vec3).unwrap_or(current.translation);
+                let rotation = command.get("rotation").and_then(json_vec3).unwrap_or(current.rotation_euler);
+                let scale = command.get("scale").and_then(json_vec3).unwrap_or(current.scale);
+                if scale.x == 0.0 || scale.y == 0.0 || scale.z == 0.0 {
+                    return (false, "Scale components cannot be zero".to_owned());
+                }
+                if !position.is_finite() || !rotation.is_finite() || !scale.is_finite() {
+                    return (false, "Transform values must be finite 3D vectors".to_owned());
+                }
+                if let Some(object) = self.scene.object_mut(id) {
+                    object.transform.translation = position;
+                    object.transform.rotation_euler = rotation;
+                    object.transform.scale = scale;
                 }
                 self.selected_object = Some(id);
                 self.record_history();
@@ -234,20 +242,49 @@ impl BlenderWorkspace {
                 (true,format!("Visibility for '{object_name}' set to {visible}."))
             }
             "set_camera" => {
-                if let Some(t)=command.get("target").and_then(json_vec3) { self.camera.target=t; }
-                if let Some(p)=command.get("position").and_then(json_vec3) {
-                    let d=p-self.camera.target; let distance=(d.x*d.x+d.y*d.y+d.z*d.z).sqrt();
-                    if !distance.is_finite() || distance<0.25 { return (false,"Camera position must be at least 0.25 units from target".to_owned()); }
-                    self.camera.distance=distance; self.camera.yaw=d.x.atan2(d.z); self.camera.pitch=(d.y/distance).clamp(-0.98,0.98).asin();
+                let mut next = self.camera;
+                if let Some(target) = command.get("target").and_then(json_vec3) { next.target = target; }
+                if let Some(position) = command.get("position").and_then(json_vec3) {
+                    let delta = position - next.target;
+                    let distance = (delta.x*delta.x + delta.y*delta.y + delta.z*delta.z).sqrt();
+                    if !distance.is_finite() || distance < 0.25 {
+                        return (false, "Camera position must be at least 0.25 units from target".to_owned());
+                    }
+                    next.distance = distance;
+                    next.yaw = delta.x.atan2(delta.z);
+                    next.pitch = (delta.y/distance).clamp(-0.98,0.98).asin();
                 }
-                if let Some(v)=command.get("fov").and_then(Value::as_f64) { if !v.is_finite() || !(10.0..=100.0).contains(&v) { return (false,"Camera fov must be 10..100".to_owned()); } self.camera.fov=v as f32; }
-                (true,"Native orbit camera updated.".to_owned())
+                if let Some(value) = command.get("fov").and_then(Value::as_f64) {
+                    if !value.is_finite() || !(10.0..=100.0).contains(&value) {
+                        return (false, "Camera fov must be 10..100".to_owned());
+                    }
+                    next.fov = value as f32;
+                }
+                self.camera = next;
+                (true, "Native orbit camera updated.".to_owned())
             },
             "set_lighting" => {
-                if let Some(n)=command.get("ambient_intensity").and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=5.0).contains(&n) { return (false,"ambient_intensity must be 0..5".to_owned()); } self.ambient_intensity=n as f32; }
-                if let Some(n)=command.get("key_intensity").and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=10.0).contains(&n) { return (false,"key_intensity must be 0..10".to_owned()); } self.key_intensity=n as f32; }
-                if let Some(h)=command.get("key_color").and_then(Value::as_str) { let Some(c)=parse_hex_color(h) else { return (false,"key_color must be #RRGGBB".to_owned()); }; self.key_color=c; }
-                if let Some(p)=command.get("key_position").and_then(json_vec3) { self.key_position=p; }
+                let mut ambient = self.ambient_intensity;
+                let mut key = self.key_intensity;
+                let mut color = self.key_color;
+                let mut position = self.key_position;
+                if let Some(value)=command.get("ambient_intensity").and_then(Value::as_f64) {
+                    if !value.is_finite() || !(0.0..=5.0).contains(&value) { return (false,"ambient_intensity must be 0..5".to_owned()); }
+                    ambient=value as f32;
+                }
+                if let Some(value)=command.get("key_intensity").and_then(Value::as_f64) {
+                    if !value.is_finite() || !(0.0..=10.0).contains(&value) { return (false,"key_intensity must be 0..10".to_owned()); }
+                    key=value as f32;
+                }
+                if let Some(hex)=command.get("key_color").and_then(Value::as_str) {
+                    let Some(parsed)=parse_hex_color(hex) else { return (false,"key_color must be #RRGGBB".to_owned()); };
+                    color=parsed;
+                }
+                if let Some(value)=command.get("key_position").and_then(json_vec3) { position=value; }
+                self.ambient_intensity=ambient;
+                self.key_intensity=key;
+                self.key_color=color;
+                self.key_position=position;
                 (true,"Native viewport lighting updated.".to_owned())
             },
             "export_scene" => {
@@ -1413,6 +1450,39 @@ mod tests {
     }
 
     #[test]
+    fn invalid_camera_command_is_atomic() {
+        let mut workspace=BlenderWorkspace::default();
+        let before=workspace.camera;
+        let command=json!({"type":"scene_command","action":"set_camera","target":[10.0,0.0,0.0],"position":[10.0,0.0,0.0],"fov":90.0});
+        assert!(!workspace.execute_mcp_command(&command).0);
+        assert_eq!(workspace.camera.target,before.target);
+        assert_eq!(workspace.camera.distance,before.distance);
+        assert_eq!(workspace.camera.fov,before.fov);
+    }
+
+    #[test]
+    fn invalid_lighting_command_is_atomic() {
+        let mut workspace=BlenderWorkspace::default();
+        let before=(workspace.ambient_intensity,workspace.key_intensity,workspace.key_color,workspace.key_position);
+        let command=json!({"type":"scene_command","action":"set_lighting","ambient_intensity":2.0,"key_intensity":99.0});
+        assert!(!workspace.execute_mcp_command(&command).0);
+        assert_eq!(workspace.ambient_intensity,before.0);
+        assert_eq!(workspace.key_intensity,before.1);
+        assert_eq!(workspace.key_color,before.2);
+        assert_eq!(workspace.key_position,before.3);
+    }
+
+    #[test]
+    fn invalid_transform_command_does_not_partially_mutate_object() {
+        let mut workspace=BlenderWorkspace::default();
+        let id=workspace.selected_object().unwrap();
+        let before=workspace.scene.object(id).unwrap().transform;
+        let command=json!({"type":"scene_command","action":"transform_object","object_name":"Cube","position":[4.0,5.0,6.0],"scale":[1.0,0.0,1.0]});
+        assert!(!workspace.execute_mcp_command(&command).0);
+        assert_eq!(workspace.scene.object(id).unwrap().transform,before);
+    }
+
+    #[test]
     fn camera_target_is_the_viewport_projection_center() {
         let mut workspace=BlenderWorkspace::default();
         workspace.camera.target=Vec3::new(3.0,1.0,-2.0);
@@ -1429,7 +1499,7 @@ mod tests {
         let rect=Rect::from_min_size(Pos2::ZERO,Vec2::new(500.0,500.0));
         let center=workspace.project_point(rect,Vec3::ZERO).unwrap().0;
         assert_eq!(workspace.pick_object(rect,center),Some(id));
-        workspace.object_visuals.get_mut(&id).unwrap().visible=false;
+        workspace.object_visuals.entry(id).or_default().visible=false;
         assert_eq!(workspace.pick_object(rect,center),None);
     }
 
