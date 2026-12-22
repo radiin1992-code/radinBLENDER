@@ -98,11 +98,13 @@ renderer.domElement.addEventListener("pointercancel",()=>{dragState=null;control
 let activeAnimation=null,cutsceneState=null;
 function applyAnimation(now){
 if(!activeAnimation)return;
-let t=(now-activeAnimation.startedAt)/1000;
-if(activeAnimation.loop)t=((t%activeAnimation.duration)+activeAnimation.duration)%activeAnimation.duration;
-else if(t>=activeAnimation.duration){t=activeAnimation.duration;activeAnimation=null}
+const animation=activeAnimation;
+let t=(now-animation.startedAt)/1000;
+const finished=!animation.loop&&t>=animation.duration;
+if(animation.loop)t=((t%animation.duration)+animation.duration)%animation.duration;
+else t=Math.min(t,animation.duration);
 const groups=new Map();
-for(const k of (activeAnimation?.keyframes||[])){if(!groups.has(k.name))groups.set(k.name,[]);groups.get(k.name).push(k)}
+for(const k of animation.keyframes){if(!groups.has(k.name))groups.set(k.name,[]);groups.get(k.name).push(k)}
 for(const [name,frames] of groups){
 const o=findObject(name);if(!o)continue;frames.sort((a,b)=>a.time-b.time);
 let left=frames[0],right=frames[frames.length-1];
@@ -113,6 +115,7 @@ if(left.position||right.position)o.position.fromArray(mix("position",o.position.
 if(left.scale||right.scale)o.scale.fromArray(mix("scale",o.scale.toArray()));
 if(left.rotation_deg||right.rotation_deg)o.rotation.set(...mix("rotation_deg",o.rotation.toArray().slice(0,3),v=>THREE.MathUtils.degToRad(v)));
 }
+if(finished)activeAnimation=null;
 }
 function applyCutscene(now){
 if(!cutsceneState)return;
@@ -156,7 +159,7 @@ return new THREE.TubeGeometry(curve,Math.max(12,spec.path.length*8),spec.radius|
 }
 if(spec.type==="raw"){
 if(!Array.isArray(spec.vertices)||!Array.isArray(spec.faces))throw Error("raw mesh requires vertices and faces");
-const indices=spec.faces.flat();if(indices.some(i=>i<0||i>=spec.vertices.length))throw Error("raw mesh face index is outside the vertex list");
+const indices=[];for(const face of spec.faces){if(face.some(i=>i<0||i>=spec.vertices.length))throw Error("raw mesh face index is outside the vertex list");for(let i=1;i<face.length-1;i++)indices.push(face[0],face[i],face[i+1])}
 const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(spec.vertices.flat(),3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();return g
 }
 throw Error("Unsupported custom mesh type")
