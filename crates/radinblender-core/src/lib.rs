@@ -130,6 +130,7 @@ pub struct Mesh {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MeshError {
     InvalidSize,
+    InvalidResolution,
     EmptyMesh,
     FaceTooSmall { face: usize },
     IndexOutOfBounds { face: usize, vertex: usize },
@@ -145,6 +146,7 @@ impl fmt::Display for MeshError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidSize => write!(f, "size must be finite and greater than zero"),
+            Self::InvalidResolution => write!(f, "primitive resolution is too low or invalid"),
             Self::EmptyMesh => write!(f, "mesh must contain vertices and faces"),
             Self::FaceTooSmall { face } => write!(f, "face {face} has fewer than three vertices"),
             Self::IndexOutOfBounds { face, vertex } => {
@@ -190,6 +192,91 @@ impl Mesh {
                 vec![3, 0, 4, 7],
             ],
         };
+        mesh.validate()?;
+        Ok(mesh)
+    }
+
+
+    pub fn plane(size: f32) -> Result<Self, MeshError> {
+        if !size.is_finite() || size <= 0.0 { return Err(MeshError::InvalidSize); }
+        let h = size * 0.5;
+        let mesh = Self {
+            vertices: vec![
+                Vec3::new(-h, 0.0, -h), Vec3::new(-h, 0.0, h),
+                Vec3::new(h, 0.0, h), Vec3::new(h, 0.0, -h),
+            ],
+            faces: vec![vec![0, 1, 2, 3]],
+        };
+        mesh.validate()?;
+        Ok(mesh)
+    }
+
+    pub fn cylinder(radius: f32, depth: f32, segments: usize) -> Result<Self, MeshError> {
+        if !radius.is_finite() || !depth.is_finite() || radius <= 0.0 || depth <= 0.0 {
+            return Err(MeshError::InvalidSize);
+        }
+        if !(3..=512).contains(&segments) { return Err(MeshError::InvalidResolution); }
+        let half = depth * 0.5;
+        let mut vertices = Vec::with_capacity(segments * 2);
+        for y in [-half, half] {
+            for i in 0..segments {
+                let angle = std::f32::consts::TAU * i as f32 / segments as f32;
+                vertices.push(Vec3::new(radius * angle.cos(), y, radius * angle.sin()));
+            }
+        }
+        let mut faces = Vec::with_capacity(segments + 2);
+        faces.push((0..segments).collect());
+        faces.push((segments..segments * 2).rev().collect());
+        for i in 0..segments {
+            let next = (i + 1) % segments;
+            faces.push(vec![i, segments + i, segments + next, next]);
+        }
+        let mesh = Self { vertices, faces };
+        mesh.validate()?;
+        Ok(mesh)
+    }
+
+    pub fn uv_sphere(radius: f32, segments: usize, rings: usize) -> Result<Self, MeshError> {
+        if !radius.is_finite() || radius <= 0.0 { return Err(MeshError::InvalidSize); }
+        if segments < 3 || rings < 2 || segments > 256 || rings > 128 {
+            return Err(MeshError::InvalidResolution);
+        }
+        let mut vertices = Vec::with_capacity(2 + (rings - 1) * segments);
+        vertices.push(Vec3::new(0.0, -radius, 0.0));
+        for ring in 1..rings {
+            let latitude = -std::f32::consts::FRAC_PI_2
+                + std::f32::consts::PI * ring as f32 / rings as f32;
+            let y = radius * latitude.sin();
+            let ring_radius = radius * latitude.cos();
+            for segment in 0..segments {
+                let longitude = std::f32::consts::TAU * segment as f32 / segments as f32;
+                vertices.push(Vec3::new(
+                    ring_radius * longitude.cos(), y, ring_radius * longitude.sin(),
+                ));
+            }
+        }
+        let top = vertices.len();
+        vertices.push(Vec3::new(0.0, radius, 0.0));
+        let mut faces = Vec::with_capacity(segments * rings);
+        let first = 1;
+        for segment in 0..segments {
+            let next = (segment + 1) % segments;
+            faces.push(vec![0, first + segment, first + next]);
+        }
+        for ring in 0..rings - 2 {
+            let lower = 1 + ring * segments;
+            let upper = lower + segments;
+            for segment in 0..segments {
+                let next = (segment + 1) % segments;
+                faces.push(vec![lower + segment, upper + segment, upper + next, lower + next]);
+            }
+        }
+        let last = 1 + (rings - 2) * segments;
+        for segment in 0..segments {
+            let next = (segment + 1) % segments;
+            faces.push(vec![top, last + next, last + segment]);
+        }
+        let mesh = Self { vertices, faces };
         mesh.validate()?;
         Ok(mesh)
     }
@@ -435,6 +522,27 @@ mod tests {
         assert_eq!(cube.vertices.len(), 8);
         assert_eq!(cube.faces.len(), 6);
         cube.validate().unwrap();
+    }
+
+
+    #[test]
+    fn plane_cylinder_and_uv_sphere_generate_valid_meshes() {
+        let plane = Mesh::plane(4.0).unwrap();
+        let cylinder = Mesh::cylinder(1.0, 2.0, 16).unwrap();
+        let sphere = Mesh::uv_sphere(1.0, 16, 8).unwrap();
+        plane.validate().unwrap();
+        cylinder.validate().unwrap();
+        sphere.validate().unwrap();
+        assert_eq!(plane.faces.len(), 1);
+        assert_eq!(cylinder.faces.len(), 18);
+        assert_eq!(sphere.vertices.len(), 114);
+        assert_eq!(sphere.faces.len(), 128);
+    }
+
+    #[test]
+    fn primitives_reject_invalid_resolution() {
+        assert_eq!(Mesh::cylinder(1.0, 2.0, 2), Err(MeshError::InvalidResolution));
+        assert_eq!(Mesh::uv_sphere(1.0, 16, 1), Err(MeshError::InvalidResolution));
     }
 
     #[test]
