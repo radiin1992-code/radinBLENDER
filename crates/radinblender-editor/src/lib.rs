@@ -35,6 +35,7 @@ pub struct BlenderWorkspace {
     selected_edge: usize,
     edge_delta: Vec3,
     vertex_drag: Option<(u64, usize, Pos2, Vec3)>,
+    vertex_axis: Option<usize>,
     extrusion_distance: f32,
     inset_thickness: f32,
     camera: OrbitCamera,
@@ -60,6 +61,7 @@ impl Default for BlenderWorkspace {
             selected_edge: 0,
             edge_delta: Vec3::ZERO,
             vertex_drag: None,
+            vertex_axis: None,
             extrusion_distance: 0.5,
             inset_thickness: 0.2,
             camera: OrbitCamera::default(),
@@ -308,6 +310,13 @@ impl BlenderWorkspace {
                 if ui.selectable_label(self.selection_mode == SelectionMode::Vertex, "Vertex").clicked() { self.selection_mode = SelectionMode::Vertex; }
                 if ui.selectable_label(self.selection_mode == SelectionMode::Edge, "Edge").clicked() { self.selection_mode = SelectionMode::Edge; }
                 if ui.selectable_label(self.selection_mode == SelectionMode::Face, "Face").clicked() { self.selection_mode = SelectionMode::Face; }
+                if self.selection_mode == SelectionMode::Vertex {
+                    ui.separator();
+                    if ui.selectable_label(self.vertex_axis.is_none(), "Free").clicked() { self.vertex_axis = None; }
+                    if ui.selectable_label(self.vertex_axis == Some(0), "X").clicked() { self.vertex_axis = Some(0); }
+                    if ui.selectable_label(self.vertex_axis == Some(1), "Y").clicked() { self.vertex_axis = Some(1); }
+                    if ui.selectable_label(self.vertex_axis == Some(2), "Z").clicked() { self.vertex_axis = Some(2); }
+                }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
                 if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
                 if ui.button("Project JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
@@ -384,14 +393,34 @@ impl BlenderWorkspace {
                             if let (Some((id, vertex, start_pointer, start_local)), Some(pointer)) =
                                 (self.vertex_drag, response.interact_pointer_pos())
                             {
-                                let units_per_pixel = self.camera.distance
-                                    / viewport.height().min(viewport.width()).max(1.0) * 1.8;
                                 let delta = pointer - start_pointer;
-                                let position = start_local + Vec3::new(
-                                    delta.x * units_per_pixel,
-                                    -delta.y * units_per_pixel,
-                                    0.0,
-                                );
+                                let position = if let Some(axis_index) = self.vertex_axis {
+                                    let axis = match axis_index {
+                                        0 => Vec3::new(1.0, 0.0, 0.0),
+                                        1 => Vec3::new(0.0, 1.0, 0.0),
+                                        _ => Vec3::new(0.0, 0.0, 1.0),
+                                    };
+                                    let transform = self.scene.object(id).map(|object| object.transform);
+                                    if let Some(transform) = transform {
+                                        let origin = transform.transform_point(Vec3::ZERO);
+                                        let endpoint = transform.transform_point(axis);
+                                        match (self.project_point(viewport, origin), self.project_point(viewport, endpoint)) {
+                                            (Some((screen_origin, _)), Some((screen_endpoint, _))) => {
+                                                let screen_axis = screen_endpoint - screen_origin;
+                                                let length_sq = screen_axis.length_sq();
+                                                if length_sq > 0.0001 {
+                                                    let amount = delta.dot(screen_axis) / length_sq;
+                                                    start_local + axis * amount
+                                                } else { start_local }
+                                            }
+                                            _ => start_local,
+                                        }
+                                    } else { start_local }
+                                } else {
+                                    let units_per_pixel = self.camera.distance
+                                        / viewport.height().min(viewport.width()).max(1.0) * 1.8;
+                                    start_local + Vec3::new(delta.x * units_per_pixel, -delta.y * units_per_pixel, 0.0)
+                                };
                                 if let Some(object) = self.scene.object_mut(id) {
                                     if object.mesh.set_vertex_position(vertex, position).is_ok() {
                                         self.status = format!("Moving vertex {vertex}");
