@@ -42,11 +42,12 @@ Optional environment variables:
 
 The server uses the official split TypeScript SDK v2 packages and the 2026-07-28 MCP protocol revision. Its handler also retains the SDK's stateless 2025-era compatibility path for older MCP clients. The browser WebSocket is only the private editor bridge; it is not presented as an MCP transport.
 
-Available tools: `create_object`, `transform_object`, `set_material`, `delete_object`, `get_scene`, and `clear_scene`.
+Available tools include `create_object`, `add_part`, `add_objects`, `update_part`, `transform_object`, `set_material`, `delete_part`, `delete_object`, `clear`, `clear_scene`, `set_scene`, `add_limb`, `mirror_parts`, `ring_array`, `make_mesh`, `set_animation`, `add_vfx`, `clear_vfx`, `set_cutscene`, `get_scene`, `check_model`, and `get_export` (OBJ, RBXMX, Luau). These tools execute in the active Three.js editor; they are not mock responses.
 
 ## Current scope and honest limitations
 
-- The editor has a real Three.js scene, orbit camera, primitive creation, selection, transform/material inspector, local `.radin3d` JSON save/open, and GLB export.
+- The editor has a real Three.js scene, orbit camera, primitive and custom-mesh creation (lathe/extrude/tube/raw), selection, transform/material inspector, local `.radin3d` JSON save/open, and GLB export.
+- MCP supports batch part creation, limb construction, mirroring, circular arrays, live keyframe animation, particle VFX, camera cutscenes, model checks, and read-only OBJ/RBXMX/Luau exports.
 - Three.js is the viewport engine; it does not run MCP itself.
 - The editor tab must remain open and connected while ChatGPT issues scene-changing tools.
 - Session tokens and active WebSocket mappings are currently held in server memory. A service restart invalidates links; use one server instance. Multi-instance hosting needs shared session storage and message routing before it is enabled.
@@ -56,3 +57,8 @@ Available tools: `create_object`, `transform_object`, `set_material`, `delete_ob
 ## Security notes
 
 Treat the generated MCP URL like a password. Anyone who has it can control the open scene. Revoke or rotate it if it is exposed. Do not commit generated session URLs or tokens.
+
+
+## Supabase-inspired direction
+
+See [SUPABASE_ARCHITECTURE.md](SUPABASE_ARCHITECTURE.md) for the planned use of Postgres, private Realtime channels, Storage, and Edge Functions for durable projects and multi-device sessions. This plan has not been deployed to a Supabase project yet.
