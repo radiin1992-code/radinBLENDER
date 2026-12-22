@@ -249,7 +249,7 @@ function createSession() {
   const token = makeToken();
   const session = { token, socket: null, pending: new Map(), createdAt: Date.now(), mcpHandler: null, nodeHandler: null };
   session.mcpHandler = createMcpHandler(() => {
-    const server = new McpServer({ name: "radinBLENDER", version: "0.2.0" });
+    const server = new McpServer({ name: "radinBLENDER", version: "0.3.0" });
     registerTools(server, session);
     return server;
   }, { legacy: "stateless", responseMode: "auto", maxRequestBodySize: 1024 * 1024 });
@@ -269,7 +269,7 @@ function closeSession(session) {
 }
 
 app.get("/api/health", (_req, res) => res.json({
-  ok: true, service: "radinBLENDER", mcp: "2026-07-28 + 2025-compatible",
+  ok: true, service: "radinBLENDER", mcp: "0.3.0 · Streamable HTTP · 2025/2026-compatible",
   sessions: sessions.size
 }));
 app.post("/api/session", (req, res) => {
