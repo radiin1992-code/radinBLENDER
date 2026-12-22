@@ -4,6 +4,8 @@
 //! orbit camera. It is intentionally a lightweight editor preview; integration
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
+mod mcp_bridge;
+
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use serde_json::{json, Value};
 use crate::mcp_bridge::{McpAck, McpBridge, McpEvent};
