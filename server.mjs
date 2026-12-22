@@ -54,37 +54,37 @@ function registerTools(server, session) {
   };
   server.registerTool("create_object", {
     description: "Create a real Three.js mesh in the open radinBLENDER scene.",
-    inputSchema: z.object({
+    inputSchema: {
       type: z.enum(["cube", "sphere", "cylinder", "cone", "torus", "plane"]),
       name: z.string().min(1).max(64).optional(),
       position: z.array(z.number()).length(3).optional()
-    })
+    }
   }, ({ type, name, position }) => run("create_object", { type, name, position }));
   server.registerTool("transform_object", {
     description: "Set an object's position, rotation in degrees, and/or scale. Identify it by name.",
-    inputSchema: z.object({
+    inputSchema: {
       name: z.string().min(1).max(64),
       position: z.array(z.number()).length(3).optional(),
       rotation: z.array(z.number()).length(3).optional(),
       scale: z.array(z.number()).length(3).optional()
-    })
+    }
   }, args => run("transform_object", args));
   server.registerTool("set_material", {
     description: "Change a mesh material color and optional roughness/metalness.",
-    inputSchema: z.object({
+    inputSchema: {
       name: z.string().min(1).max(64),
       color: z.string().regex(/^#?[0-9a-fA-F]{6}$/),
       roughness: z.number().min(0).max(1).optional(),
       metalness: z.number().min(0).max(1).optional()
-    })
+    }
   }, args => run("set_material", args));
   server.registerTool("delete_object", {
     description: "Delete an object from the active Three.js scene by name.",
-    inputSchema: z.object({ name: z.string().min(1).max(64) })
+    inputSchema: { name: z.string().min(1).max(64) }
   }, args => run("delete_object", args));
   server.registerTool("get_scene", {
     description: "Return the current scene hierarchy and object transforms.",
-    inputSchema: z.object({})
+    inputSchema: {}
   }, () => run("get_scene"));
   server.registerTool("clear_scene", {
     description: "Remove all editable meshes from the current scene.",
