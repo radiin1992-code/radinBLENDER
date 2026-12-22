@@ -20,6 +20,21 @@ const allowedOrigins = new Set((process.env.ALLOWED_ORIGINS || "").split(",").ma
 
 app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb", inflate: false }));
+// Allow the Android wrapper (including file:// pages) to reach this tokenized API.
+app.use("/api", (req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+app.use("/mcp", (req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 
 function makeToken() { return randomBytes(32).toString("base64url"); }
 function requestBase(req) {
@@ -33,21 +48,7 @@ function checkMcpRequest(req, res) {
     res.status(403).json({ error: "This host is not allowed." });
     return false;
   }
-  const origin = req.get("origin");
-  if (origin) {
-    let parsed;
-    try { parsed = new URL(origin); } catch {
-      res.status(403).json({ error: "Invalid Origin header." });
-      return false;
-    }
-    const accepted = allowedOrigins.size
-      ? allowedOrigins.has(origin)
-      : parsed.host.toLowerCase() === host;
-    if (!accepted) {
-      res.status(403).json({ error: "This Origin is not allowed." });
-      return false;
-    }
-  }
+  // The unguessable session token is the credential; remote MCP clients can be cross-origin.
   return true;
 }
 function publicSession(req, session) {
