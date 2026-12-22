@@ -17,16 +17,117 @@ footer{display:flex;align-items:center;justify-content:space-between;padding:0 1
 .cloud-project{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:8px;margin:5px 0;background:#111922}.cloud-project button:first-child{flex:1;text-align:left;background:transparent;border:0;padding:5px}.cloud-project small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.cloud-project .danger{padding:5px 7px;font-size:10px}.field input[type=email],.field input[type=password]{width:100%;min-width:0;background:#10161d;border:1px solid var(--line);border-radius:6px;padding:9px;color:var(--text)}
 .toast{position:absolute;bottom:48px;left:50%;transform:translateX(-50%);background:#26343e;border:1px solid #465966;padding:9px 14px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:7}.toast.show{opacity:1}
 @media(max-width:760px){.app{grid-template-rows:52px 1fr 26px}header{padding:0 9px}.top-actions .pill{display:none}main{grid-template-columns:48px minmax(0,1fr)}.tools{padding:8px 3px}.tool{width:38px;height:38px}.side{position:absolute;z-index:4;right:0;top:52px;bottom:26px;width:min(270px,82vw);transform:translateX(100%);transition:transform .2s;box-shadow:-12px 0 35px #0006}.side.open{transform:translateX(0)}.quick-add{max-width:85%}.quick-add button{padding:6px 8px}.view-hint{font-size:10px;bottom:9px}.brand{font-size:13px}}
+
+/* Rustudio-inspired workspace polish — responsive desktop, tablet and phone */
+:root{--bg:#171719;--panel:#202023;--panel2:#292a2e;--line:#393a40;--text:#f2f2f3;--muted:#a3a4aa;--teal:#69a9ff;--amber:#e5b65a;--red:#ff747e}
+html,body{background:#171719}
+.app{grid-template-rows:50px 46px minmax(0,1fr) 26px;background:#171719}
+header{height:50px;padding:0 12px;gap:12px;background:#202023;border-bottom:1px solid #3a3b40}
+.logo{border-radius:8px;background:linear-gradient(145deg,#5b9df4,#8c7be8);color:#fff}
+.brand small{letter-spacing:1.25px;color:#a6a7ad}
+.top-actions{gap:5px}
+button{border-radius:7px;background:#303136;border-color:#44454b}
+button.primary{background:#347ed1;border-color:#4c94e8;color:#fff}
+button.ghost{background:transparent}
+.studio-ribbon{height:46px;display:flex;align-items:center;gap:7px;padding:5px 10px;background:#25262a;border-bottom:1px solid #414248;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+.studio-ribbon::-webkit-scrollbar{display:none}
+.ribbon-group{display:flex;align-items:center;gap:5px;padding-right:9px;border-right:1px solid #44454a;flex:none}
+.ribbon-group:last-child{border:0}
+.ribbon-caption{font-size:9px;color:#9da0a8;letter-spacing:.8px;text-transform:uppercase;margin:0 3px}
+.ribbon-btn{height:32px;min-width:34px;padding:0 10px;font-size:11px;background:#303136;border-color:#494a50}
+.ribbon-btn.active,.ribbon-btn[aria-pressed=true]{background:#263c59;border-color:#5798e7;color:#9dc8ff}
+main{grid-template-columns:48px minmax(0,1fr) 268px;background:#191a1d}
+.tools{background:#222327;border-right:1px solid #3a3b40;padding:8px 4px;gap:6px}
+.tool{width:38px;height:38px;border-radius:7px;background:#2d2e33;border-color:#414249}
+.tool.active{background:#263c59;border-color:#5798e7;color:#a8d0ff}
+.center{background:radial-gradient(ellipse at 50% 42%,#30343b 0%,#1b1c20 67%)}
+#viewport{overscroll-behavior:contain}
+.view-label{top:11px;left:12px;padding:6px 9px;border:1px solid #4a4b51;border-radius:6px;background:#222329d9;color:#c5c7ce;font-size:10px}
+.view-hint{bottom:10px;background:#202126e8;border-color:#4a4b51;color:#d0d1d6}
+.quick-add button{background:#292b31;border-color:#4a4b51}
+.side{background:#232428;border-left:1px solid #414248}
+.section{padding:12px;border-bottom:1px solid #3b3c42}
+.section h3{color:#c1c3ca;font-size:10px;letter-spacing:1px}
+.tree-item{border-radius:5px}
+.tree-item.selected{background:#263c59;color:#acd0ff;outline:1px solid #4d83c4}
+.field input{background:#191a1e;border-color:#45464c;border-radius:5px}
+footer{background:#202125;border-top:1px solid #414248;color:#b4b5bc;padding:0 10px}
+.overlay{backdrop-filter:blur(4px)}
+.modal{background:#24252a;border-color:#4a4b52}
+.urlbox,.config{background:#191a1e;border-color:#45464c}
+.toast{background:#30333b;border-color:#555b68}
+.rotate-tip{display:none;position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(270px,82%);padding:12px 14px;border:1px solid #5b86b7;border-radius:10px;background:#20242beF;color:#e8eef8;text-align:center;font-size:12px;line-height:1.6;box-shadow:0 12px 35px #0008;pointer-events:none}
+@media(max-width:760px){
+ .app{grid-template-rows:48px 42px minmax(0,1fr) 24px}
+ header{height:48px;padding:0 8px;gap:8px}
+ .brand{font-size:12px;gap:7px}
+ .logo{width:27px;height:27px}
+ .brand small{font-size:8px;letter-spacing:1px}
+ .top-actions{gap:4px}
+ .top-actions button{padding:6px 8px;font-size:10px}
+ .top-actions #cloudOpen,.top-actions #saveBtn{display:none}
+ .studio-ribbon{height:42px;padding:4px 6px;gap:5px}
+ .ribbon-group{gap:4px;padding-right:6px}
+ .ribbon-caption{display:none}
+ .ribbon-btn{height:32px;padding:0 9px;font-size:10px}
+ main{grid-template-columns:42px minmax(0,1fr)}
+ .tools{padding:6px 2px;gap:5px}
+ .tool{width:36px;height:36px;font-size:16px}
+ .side{position:absolute;z-index:4;right:0;top:90px;bottom:24px;width:min(290px,86vw);transform:translateX(105%);transition:transform .18s ease;box-shadow:-14px 0 35px #0008}
+ .side.open{transform:translateX(0)}
+ .quick-add{max-width:88%;top:8px;right:7px;gap:4px}
+ .quick-add button{padding:6px 7px;font-size:10px}
+ .view-hint{max-width:90%;white-space:normal;text-align:center;font-size:9px}
+ .view-label{top:8px;left:7px;font-size:9px}
+ .rotate-tip{display:block}
+ .status{gap:7px}
+ footer{font-size:9px;padding:0 7px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .app{grid-template-rows:40px 38px minmax(0,1fr) 21px}
+ header{height:40px}
+ .logo{width:24px;height:24px}
+ .studio-ribbon{height:38px;padding:2px 6px}
+ .ribbon-btn{height:29px}
+ main{grid-template-columns:40px minmax(0,1fr) 220px}
+ .tools{padding:4px 2px;gap:3px}
+ .tool{width:33px;height:33px}
+ .side{position:relative;inset:auto;width:auto;height:auto;transform:none;box-shadow:none;display:block}
+ .side.open{transform:none}
+ .section{padding:8px}
+ .section h3{margin-bottom:7px}
+ .field{margin:5px 0}
+ .rotate-tip{display:none}
+ .quick-add{max-width:75%}
+ footer{font-size:8px}
+}
+@media(min-width:761px) and (max-height:620px){
+ .app{grid-template-rows:42px 40px minmax(0,1fr) 22px}
+ header{height:42px}
+ .studio-ribbon{height:40px}
+ .section{padding:8px}
+ .tool{width:35px;height:35px}
+}
+@media(orientation:portrait) and (max-width:760px){
+ .rotate-tip{animation:tipFade 5s ease 2s forwards}
+}
+@keyframes tipFade{0%,75%{opacity:1}100%{opacity:0}}
+
 </style></head>
 <body>
 <div class="app">
 <header><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
+<div class="studio-ribbon" role="toolbar" aria-label="Modeling tools">
+ <div class="ribbon-group"><span class="ribbon-caption">Select & transform</span><button class="ribbon-btn active" data-tool="select">↖ Select</button><button class="ribbon-btn" data-tool="move">✥ Move</button><button class="ribbon-btn" data-tool="rotate">⟳ Rotate</button><button class="ribbon-btn" data-tool="scale">⤢ Scale</button></div>
+ <div class="ribbon-group"><span class="ribbon-caption">Insert</span><button class="ribbon-btn" data-add="cube">＋ Cube</button><button class="ribbon-btn" data-add="sphere">◉ Sphere</button><button class="ribbon-btn" data-add="cylinder">Cylinder</button><button class="ribbon-btn" data-add="cone">Cone</button><button class="ribbon-btn" data-add="torus">Torus</button></div>
+ <div class="ribbon-group"><span class="ribbon-caption">Workspace</span><button class="ribbon-btn" id="panelRibbon">☷ Explorer</button><button class="ribbon-btn" id="cloudRibbon">☁ Cloud</button><button class="ribbon-btn" id="mcpRibbon">⌁ MCP</button><button class="ribbon-btn" id="saveRibbon">Save</button><button class="ribbon-btn" id="exportRibbon">Export GLB</button></div>
+</div>
 <main><nav class="tools">
 <button class="tool active" title="Select" data-tool="select">↖</button><button class="tool" title="Move" data-tool="move">✥</button><button class="tool" title="Rotate" data-tool="rotate">⟳</button><button class="tool" title="Scale" data-tool="scale">⤢</button><div class="tool-sep"></div>
 <button class="tool" title="Add cube" data-add="cube">▣</button><button class="tool" title="Add sphere" data-add="sphere">◉</button><button class="tool" title="Add cylinder" data-add="cylinder">⬭</button><button class="tool" title="Add cone" data-add="cone">△</button><button class="tool" title="Add torus" data-add="torus">◎</button><div class="tool-sep"></div>
 <button class="tool" title="Scene panel" id="panelToggle">☷</button><button class="tool" title="MCP connection" id="mcpTool">⌁</button>
 </nav>
-<section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
+<section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="rotate-tip">برای فضای کاری بهتر، گوشی را افقی بچرخان<br>ابزارها و پنل‌ها خودکار مرتب می‌شوند</div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
 <div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Connect ChatGPT to this live editor. Keep this studio open while ChatGPT uses its tools. Your private link acts as the access key—do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><p>For a custom MCP connection, paste the URL above into your MCP connector. No API key or in-app ChatGPT login is required.</p><div class="config" id="mcpConfig">Transport: Streamable HTTP
 Status: disabled</div></div><div class="modal-actions"><button class="ghost" id="mcpClose">Close</button></div></div></div>
 <div class="overlay" id="cloudOverlay"><div class="modal">
@@ -307,5 +408,11 @@ $("cloudRefresh").onclick=()=>refreshCloudProjects().catch(e=>toast(e.message));
 $("cloudSave").onclick=async()=>{try{$("cloudState").textContent="Saving project…";const result=await cloudCall("save",{id:currentCloudProjectId,name:$("cloudProjectName").value.trim()||"Untitled Project",scene:serialize()});currentCloudProjectId=result.project.id;localStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudProjectName").value=result.project.name;$("cloudState").textContent="Saved · "+new Date(result.project.updated_at).toLocaleTimeString();await refreshCloudProjects();toast(result.warning||"Project saved securely to Cloud")}catch(e){$("cloudState").textContent="Save failed";toast(e.message)}};
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>setCloudUi(session),0)});
 supabase.auth.getSession().then(({data})=>setCloudUi(data.session));
+$("panelRibbon").onclick=()=>$("sidePanel").classList.toggle("open");
+$("cloudRibbon").onclick=()=>$("cloudOpen").click();
+$("mcpRibbon").onclick=()=>$("mcpOpen").click();
+$("saveRibbon").onclick=()=>saveProject();
+$("exportRibbon").onclick=()=>$("exportBtn").click();
+document.querySelectorAll(".studio-ribbon [data-tool]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".studio-ribbon [data-tool]").forEach(x=>x.classList.toggle("active",x===b))}));
 restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();
 </script></body></html>
