@@ -43,7 +43,7 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const requiredTools = [
     "create_object","add_part","add_objects","update_part","transform_object","set_material",
     "delete_part","delete_object","clear","clear_scene","set_scene","add_limb","mirror_parts",
-    "ring_array","make_mesh","set_animation","add_vfx","clear_vfx","set_cutscene","get_scene","check_model","get_export"
+    "ring_array","make_mesh","set_animation","create_model_preset","play_animation_preset","stop_animation","add_vfx","clear_vfx","set_cutscene","get_scene","check_model","get_export"
   ];
   for (const name of requiredTools) assert.ok(names.includes(name), `missing MCP tool: ${name}`);
   const commandSeen = new Promise((resolve, reject) => {
@@ -113,6 +113,41 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const meshResult = await meshCall;
   assert.equal(meshResult.isError, undefined);
   assert.match(meshResult.content[0].text, /vertices/);
+
+
+  const presetSeen = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Model preset did not reach editor")), 5000);
+    socket.on("message", raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== "command" || message.action !== "create_model_preset") return;
+      clearTimeout(timer);
+      assert.equal(message.args.preset, "dragon");
+      socket.send(JSON.stringify({ type: "result", id: message.id, result: { ok: true, preset: "dragon", parts: 24 } }));
+      resolve();
+    });
+  });
+  const presetCall = client.callTool({ name: "create_model_preset", arguments: { preset: "dragon" } });
+  await presetSeen;
+  const presetResult = await presetCall;
+  assert.equal(presetResult.isError, undefined);
+  assert.match(presetResult.content[0].text, /dragon/);
+
+  const animationSeen = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Animation command did not reach editor")), 5000);
+    socket.on("message", raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== "command" || message.action !== "play_animation_preset") return;
+      clearTimeout(timer);
+      assert.equal(message.args.preset, "fly");
+      socket.send(JSON.stringify({ type: "result", id: message.id, result: { ok: true, preset: "fly", keyframes: 12 } }));
+      resolve();
+    });
+  });
+  const animationCall = client.callTool({ name: "play_animation_preset", arguments: { preset: "fly", speed: 1.2 } });
+  await animationSeen;
+  const animationResult = await animationCall;
+  assert.equal(animationResult.isError, undefined);
+  assert.match(animationResult.content[0].text, /fly/);
 
   const disconnectCommand = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("No disconnect test command reached the editor")), 5000);
