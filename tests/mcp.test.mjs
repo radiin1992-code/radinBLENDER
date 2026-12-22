@@ -64,8 +64,24 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const toolResult = await call;
   assert.equal(toolResult.isError, undefined);
   assert.match(toolResult.content[0].text, new RegExp("MCP_Test_Cube_" + label));
+
+  const disconnectCommand = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("No disconnect test command reached the editor")), 5000);
+    socket.on("message", raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== "command" || message.action !== "get_scene") return;
+      clearTimeout(timer);
+      socket.close();
+      resolve();
+    });
+  });
+  const pendingCall = client.callTool({ name: "get_scene", arguments: {} });
+  await disconnectCommand;
+  const disconnectedResult = await pendingCall;
+  assert.equal(disconnectedResult.isError, true);
+  assert.match(disconnectedResult.content[0].text, /editor disconnected/i);
+
   await client.close();
-  socket.close();
   return session;
 }
 
