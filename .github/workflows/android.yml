@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android.yml'
+      - 'crates/radinblender-core/**'
+      - 'crates/radinblender-editor/**'
+      - 'tools/apply-rustudio-integration.py'
+      - 'Cargo.lock'
   workflow_dispatch:
 
 permissions:
