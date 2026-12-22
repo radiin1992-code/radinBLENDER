@@ -43,7 +43,7 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const requiredTools = [
     "create_object","add_part","add_objects","update_part","transform_object","set_material",
     "delete_part","delete_object","clear","clear_scene","set_scene","add_limb","mirror_parts",
-    "ring_array","set_animation","add_vfx","clear_vfx","set_cutscene","get_scene","check_model","get_export"
+    "ring_array","make_mesh","set_animation","add_vfx","clear_vfx","set_cutscene","get_scene","check_model","get_export"
   ];
   for (const name of requiredTools) assert.ok(names.includes(name), `missing MCP tool: ${name}`);
   const commandSeen = new Promise((resolve, reject) => {
@@ -92,6 +92,27 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const batchResult = await batchCall;
   assert.equal(batchResult.isError, undefined);
   assert.match(batchResult.content[0].text, /created/);
+
+  const meshSeen = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Custom mesh command did not reach editor")), 5000);
+    socket.on("message", raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== "command" || message.action !== "make_mesh") return;
+      clearTimeout(timer);
+      assert.equal(message.args.type, "tube");
+      assert.equal(message.args.path.length, 3);
+      socket.send(JSON.stringify({ type: "result", id: message.id, result: { ok: true, name: "TestTube", vertices: 24 } }));
+      resolve();
+    });
+  });
+  const meshCall = client.callTool({
+    name: "make_mesh",
+    arguments: { type: "tube", path: [[0,0,0],[1,1,0],[2,0,0]], radius: 0.1, label: "TestTube" }
+  });
+  await meshSeen;
+  const meshResult = await meshCall;
+  assert.equal(meshResult.isError, undefined);
+  assert.match(meshResult.content[0].text, /vertices/);
 
   const disconnectCommand = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("No disconnect test command reached the editor")), 5000);
