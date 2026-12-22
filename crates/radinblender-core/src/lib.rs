@@ -4,6 +4,7 @@
 //! operations through commands so that viewport tools, undo/redo, automation,
 //! and file import/export can share one source of truth.
 
+use std::collections::HashSet;
 use std::fmt;
 use serde::{Deserialize, Serialize};
 use std::ops::{Add, AddAssign, Mul, Sub};
@@ -377,7 +378,13 @@ impl ProjectFile {
         if project.format_version != Self::CURRENT_VERSION {
             return Err(ProjectError::UnsupportedVersion(project.format_version));
         }
+        let mut ids = HashSet::with_capacity(project.scene.objects.len());
+        let mut max_id = None;
         for object in project.scene.objects() {
+            if !ids.insert(object.id) {
+                return Err(ProjectError::DuplicateObjectId(object.id));
+            }
+            max_id = Some(max_id.map_or(object.id, |current: u64| current.max(object.id)));
             object.mesh.validate().map_err(ProjectError::InvalidMesh)?;
             if !object.transform.translation.is_finite()
                 || !object.transform.rotation_euler.is_finite()
@@ -385,6 +392,9 @@ impl ProjectFile {
             {
                 return Err(ProjectError::InvalidTransform { object: object.id });
             }
+        }
+        if max_id.is_some_and(|id| project.scene.next_id <= id) {
+            return Err(ProjectError::InvalidNextObjectId);
         }
         Ok(project)
     }
@@ -396,6 +406,8 @@ pub enum ProjectError {
     UnsupportedVersion(u32),
     InvalidMesh(MeshError),
     InvalidTransform { object: u64 },
+    DuplicateObjectId(u64),
+    InvalidNextObjectId,
 }
 
 impl fmt::Display for ProjectError {
@@ -405,6 +417,8 @@ impl fmt::Display for ProjectError {
             Self::UnsupportedVersion(version) => write!(f, "unsupported project version {version}"),
             Self::InvalidMesh(error) => write!(f, "invalid project mesh: {error}"),
             Self::InvalidTransform { object } => write!(f, "object {object} has a non-finite transform"),
+            Self::DuplicateObjectId(id) => write!(f, "project contains duplicate object id {id}"),
+            Self::InvalidNextObjectId => write!(f, "next object id must be greater than every existing object id"),
         }
     }
 }
@@ -494,6 +508,28 @@ mod tests {
     fn project_loader_rejects_unknown_format_versions() {
         let json = r#"{"format_version":99,"scene":{"objects":[],"next_id":0}}"#;
         assert!(matches!(ProjectFile::from_json(json), Err(ProjectError::UnsupportedVersion(99))));
+    }
+
+    #[test]
+    fn project_loader_rejects_duplicate_object_ids() {
+        let json = r#"{
+            "format_version":1,
+            "scene":{"objects":[
+                {"id":4,"name":"A","mesh":{"vertices":[{"x":0.0,"y":0.0,"z":0.0},{"x":1.0,"y":0.0,"z":0.0},{"x":0.0,"y":1.0,"z":0.0}],"faces":[[0,1,2]]},"transform":{"translation":{"x":0.0,"y":0.0,"z":0.0},"rotation_euler":{"x":0.0,"y":0.0,"z":0.0},"scale":{"x":1.0,"y":1.0,"z":1.0}}},
+                {"id":4,"name":"B","mesh":{"vertices":[{"x":0.0,"y":0.0,"z":0.0},{"x":1.0,"y":0.0,"z":0.0},{"x":0.0,"y":1.0,"z":0.0}],"faces":[[0,1,2]]},"transform":{"translation":{"x":0.0,"y":0.0,"z":0.0},"rotation_euler":{"x":0.0,"y":0.0,"z":0.0},"scale":{"x":1.0,"y":1.0,"z":1.0}}}
+            ],"next_id":5}
+        }"#;
+        assert!(matches!(ProjectFile::from_json(json), Err(ProjectError::DuplicateObjectId(4))));
+    }
+
+    #[test]
+    fn project_loader_rejects_reused_next_object_id() {
+        let mut scene = Scene::default();
+        scene.add_cube("Cube", 1.0).unwrap();
+        let mut value = serde_json::to_value(ProjectFile::new(scene)).unwrap();
+        value["scene"]["next_id"] = serde_json::json!(0);
+        let json = serde_json::to_string(&value).unwrap();
+        assert!(matches!(ProjectFile::from_json(&json), Err(ProjectError::InvalidNextObjectId)));
     }
 
     #[test]
