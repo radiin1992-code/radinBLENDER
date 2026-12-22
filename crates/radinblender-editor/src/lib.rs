@@ -4,7 +4,7 @@
 //! orbit camera. It is intentionally a lightweight editor preview; integration
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
-use egui::{Color32, Context, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use radinblender_core::{Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug)]
@@ -26,6 +26,8 @@ pub struct BlenderWorkspace {
     selected_face: usize,
     extrusion_distance: f32,
     camera: OrbitCamera,
+    show_scene_panel: bool,
+    show_properties_panel: bool,
     status: String,
 }
 
@@ -39,6 +41,8 @@ impl Default for BlenderWorkspace {
             selected_face: 1,
             extrusion_distance: 0.5,
             camera: OrbitCamera::default(),
+            show_scene_panel: false,
+            show_properties_panel: false,
             status: "Ready · Cube created".to_owned(),
         }
     }
@@ -86,114 +90,138 @@ impl BlenderWorkspace {
         }
     }
 
-    pub fn show(&mut self, ctx: &Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            let available = ui.available_rect_before_wrap();
-            let response = ui.allocate_rect(available, Sense::drag());
-            let painter = ui.painter_at(available);
-            painter.rect_filled(available, 0.0, Color32::from_rgb(28, 31, 39));
-            draw_grid(&painter, available);
-            self.draw_scene(&painter, available);
+    pub fn show(&mut self, ui: &mut egui::Ui) {
+        ui.vertical(|ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.heading("BLENDER STUDIO");
+                if ui.button("+ Cube").clicked() { self.add_cube(); }
+                if ui.button("Delete").clicked() { self.delete_selected(); }
+                if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
+                if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
+                if ui.button("Front").clicked() {
+                    self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera };
+                }
+                if ui.button("Top").clicked() {
+                    self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera };
+                }
+                if ui.button("Reset View").clicked() {
+                    self.camera = OrbitCamera::default();
+                }
+            });
+            ui.separator();
 
-            if response.dragged() {
-                let delta = response.drag_delta();
-                self.camera.yaw += delta.x * 0.008;
-                self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
-            }
-            let scroll = ctx.input(|input| input.raw_scroll_delta.y);
-            if response.hovered() && scroll.abs() > 0.0 {
-                self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
-            }
+            let area = ui.available_size();
+            let compact = area.x < 700.0;
+            let show_scene = !compact || self.show_scene_panel;
+            let show_properties = !compact || self.show_properties_panel;
+            let left_width = if compact { 142.0 } else { 190.0 };
+            let right_width = if compact { 170.0 } else { 230.0 };
+            let center_width = (area.x
+                - if show_scene { left_width } else { 0.0 }
+                - if show_properties { right_width } else { 0.0 }
+                - 16.0).max(100.0);
 
-            painter.text(
-                available.left_top() + Vec2::new(14.0, 14.0),
-                egui::Align2::LEFT_TOP,
-                "BLENDER STUDIO  /  OBJECT MODE",
-                egui::FontId::proportional(12.0),
-                Color32::from_rgb(190, 197, 211),
-            );
-            painter.text(
-                available.left_bottom() + Vec2::new(14.0, -14.0),
-                egui::Align2::LEFT_BOTTOM,
-                "Drag: Orbit  ·  Scroll: Zoom",
-                egui::FontId::proportional(11.0),
-                Color32::from_rgb(145, 153, 170),
-            );
+            ui.horizontal(|ui| {
+                if show_scene {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(left_width, area.y),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ui.heading("Scene");
+                            ui.separator();
+                            let objects: Vec<(u64, String)> = self.scene.objects()
+                                .iter()
+                                .map(|object| (object.id, object.name.clone()))
+                                .collect();
+                            for (id, name) in objects {
+                                if ui.selectable_label(self.selected_object == Some(id), name).clicked() {
+                                    self.selected_object = Some(id);
+                                }
+                            }
+                        },
+                    );
+                }
+
+                ui.allocate_ui_with_layout(
+                    Vec2::new(center_width, area.y),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| {
+                        let (viewport, response) = ui.allocate_exact_size(ui.available_size(), Sense::drag());
+                        let painter = ui.painter_at(viewport);
+                        painter.rect_filled(viewport, 0.0, Color32::from_rgb(28, 31, 39));
+                        draw_grid(&painter, viewport);
+                        self.draw_scene(&painter, viewport);
+
+                        if response.dragged() {
+                            let delta = ui.ctx().input(|input| input.pointer.delta());
+                            self.camera.yaw += delta.x * 0.008;
+                            self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
+                        }
+                        let scroll = ui.ctx().input(|input| input.smooth_scroll_delta.y);
+                        if response.hovered() && scroll.abs() > 0.0 {
+                            self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
+                        }
+
+                        painter.text(
+                            viewport.left_top() + Vec2::new(14.0, 14.0),
+                            egui::Align2::LEFT_TOP,
+                            "OBJECT MODE",
+                            egui::FontId::proportional(12.0),
+                            Color32::from_rgb(190, 197, 211),
+                        );
+                        painter.text(
+                            viewport.left_bottom() + Vec2::new(14.0, -14.0),
+                            egui::Align2::LEFT_BOTTOM,
+                            "Drag: Orbit  ·  Scroll: Zoom",
+                            egui::FontId::proportional(11.0),
+                            Color32::from_rgb(145, 153, 170),
+                        );
+                    },
+                );
+
+                if show_properties {
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(right_width, area.y),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ui.heading("Properties");
+                            ui.separator();
+                            if let Some(id) = self.selected_object {
+                                let mut face_count = 0;
+                                if let Some(object) = self.scene.object_mut(id) {
+                                    ui.label(&object.name);
+                                    transform_controls(ui, &mut object.transform);
+                                    ui.separator();
+                                    ui.label(format!("Vertices: {}", object.mesh.vertices.len()));
+                                    face_count = object.mesh.faces.len();
+                                    ui.label(format!("Faces: {face_count}"));
+                                } else {
+                                    ui.label("No object selected");
+                                }
+                                ui.separator();
+                                ui.label("Edit Mode · Face");
+                                ui.add(DragValue::new(&mut self.selected_face)
+                                    .range(0..=face_count.saturating_sub(1)).prefix("Face "));
+                                ui.add(DragValue::new(&mut self.extrusion_distance)
+                                    .speed(0.05).prefix("Distance "));
+                                if ui.button("Extrude Face").clicked() {
+                                    self.extrude_selected_face();
+                                }
+                            } else {
+                                ui.label("No object selected");
+                            }
+                        },
+                    );
+                }
+            });
+
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.label("radinBLENDER");
+                ui.separator();
+                ui.label(&self.status);
+            });
         });
-
-        egui::Window::new("BLENDER STUDIO")
-            .default_pos([12.0, 12.0])
-            .default_size([260.0, 70.0])
-            .resizable(false)
-            .show(ctx, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button("+ Cube").clicked() { self.add_cube(); }
-                    if ui.button("Delete").clicked() { self.delete_selected(); }
-                    if ui.button("Front").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera }; }
-                    if ui.button("Top").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera }; }
-                    if ui.button("Reset").clicked() { self.camera = OrbitCamera::default(); }
-                });
-            });
-
-        egui::Window::new("Scene")
-            .default_pos([12.0, 100.0])
-            .default_size([180.0, 230.0])
-            .resizable(true)
-            .show(ctx, |ui| {
-                let objects: Vec<(u64, String)> = self.scene.objects()
-                    .iter()
-                    .map(|object| (object.id, object.name.clone()))
-                    .collect();
-                for (id, name) in objects {
-                    if ui.selectable_label(self.selected_object == Some(id), name).clicked() {
-                        self.selected_object = Some(id);
-                    }
-                }
-            });
-
-        egui::Window::new("Object Properties")
-            .anchor(egui::Align2::RIGHT_TOP, [-12.0, 100.0])
-            .default_size([220.0, 370.0])
-            .resizable(true)
-            .show(ctx, |ui| {
-                if let Some(id) = self.selected_object {
-                    let mut face_count = 0;
-                    if let Some(object) = self.scene.object_mut(id) {
-                        ui.label(&object.name);
-                        ui.separator();
-                        transform_controls(ui, &mut object.transform);
-                        ui.separator();
-                        ui.label(format!("Vertices: {}", object.mesh.vertices.len()));
-                        face_count = object.mesh.faces.len();
-                        ui.label(format!("Faces: {face_count}"));
-                    } else {
-                        ui.label("No object selected");
-                    }
-                    ui.separator();
-                    ui.label("Edit Mode · Face");
-                    ui.add(DragValue::new(&mut self.selected_face)
-                        .range(0..=face_count.saturating_sub(1)).prefix("Face "));
-                    ui.add(DragValue::new(&mut self.extrusion_distance)
-                        .speed(0.05).prefix("Distance "));
-                    if ui.button("Extrude Face").clicked() {
-                        self.extrude_selected_face();
-                    }
-                } else {
-                    ui.label("No object selected");
-                }
-            });
-
-        egui::Window::new("Status")
-            .anchor(egui::Align2::LEFT_BOTTOM, [8.0, -8.0])
-            .title_bar(false)
-            .resizable(false)
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label("radinBLENDER");
-                    ui.separator();
-                    ui.label(&self.status);
-                });
-            });
     }
 
     fn draw_scene(&self, painter: &egui::Painter, rect: Rect) {
