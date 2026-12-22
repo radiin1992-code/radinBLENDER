@@ -278,6 +278,7 @@ impl BlenderWorkspace {
                             ui.separator();
                             if let Some(id) = self.selected_object {
                                 let mut face_count = 0;
+                                let mut vertex_edit = None;
                                 if let Some(object) = self.scene.object_mut(id) {
                                     ui.label(&object.name);
                                     transform_controls(ui, &mut object.transform);
@@ -290,7 +291,6 @@ impl BlenderWorkspace {
                                     ui.label("Edit Mode · Vertex");
                                     ui.add(DragValue::new(&mut self.selected_vertex)
                                         .range(0..=vertex_count.saturating_sub(1)).prefix("Vertex "));
-                                    let mut vertex_edit = None;
                                     if let Some(mut vertex) = object.mesh.vertices.get(self.selected_vertex).copied() {
                                         ui.label("Local Position");
                                         let mut changed = false;
