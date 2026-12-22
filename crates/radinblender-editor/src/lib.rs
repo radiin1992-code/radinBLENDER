@@ -8,6 +8,7 @@ mod mcp_bridge;
 
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use crate::mcp_bridge::{McpAck, McpBridge, McpEvent};
 use radinblender_core::{Mesh, ProjectError, ProjectFile, Scene, Transform, Vec3};
 
@@ -31,6 +32,10 @@ impl Default for OrbitCamera {
     }
 }
 
+#[derive(Clone, Copy)]
+struct ObjectVisual { visible: bool, color: Color32, roughness: f32, metalness: f32, opacity: f32 }
+impl Default for ObjectVisual { fn default() -> Self { Self { visible:true, color:Color32::from_rgb(170,184,205), roughness:0.65, metalness:0.0, opacity:1.0 } } }
+
 #[derive(Clone)]
 pub struct BlenderWorkspace {
     scene: Scene,
@@ -47,6 +52,11 @@ pub struct BlenderWorkspace {
     extrusion_distance: f32,
     inset_thickness: f32,
     camera: OrbitCamera,
+    object_visuals: HashMap<u64,ObjectVisual>,
+    ambient_intensity: f32,
+    key_intensity: f32,
+    key_color: Color32,
+    key_position: Vec3,
     show_scene_panel: bool,
     show_properties_panel: bool,
     show_project_panel: bool,
@@ -75,6 +85,8 @@ impl Default for BlenderWorkspace {
             extrusion_distance: 0.5,
             inset_thickness: 0.2,
             camera: OrbitCamera::default(),
+            object_visuals:HashMap::new(), ambient_intensity:0.45, key_intensity:1.0,
+            key_color:Color32::WHITE, key_position:Vec3::new(0.35,0.8,0.45),
             show_scene_panel: false,
             show_properties_panel: false,
             show_project_panel: false,
@@ -144,6 +156,7 @@ impl BlenderWorkspace {
                             if let Some(position) = command.get("position").and_then(json_vec3) { object.transform.translation = position; }
                             if let Some(scale) = command.get("scale").and_then(json_vec3) { object.transform.scale = scale; }
                         }
+                        self.object_visuals.insert(id,ObjectVisual::default());
                         self.selected_object = Some(id);
                         self.record_history();
                         (true, format!("Created {name} in the native Blender scene."))
@@ -175,6 +188,7 @@ impl BlenderWorkspace {
             "delete_object" => {
                 let Some(id) = find_id(&self.scene, object_name) else { return (false, format!("Object '{object_name}' was not found")); };
                 self.scene.remove_object(id);
+                self.object_visuals.remove(&id);
                 if self.selected_object == Some(id) { self.selected_object = self.scene.objects().first().map(|object| object.id); }
                 self.record_history();
                 (true, format!("Deleted '{object_name}'."))
@@ -189,6 +203,7 @@ impl BlenderWorkspace {
                             copy.transform = source.transform;
                             copy.transform.translation.x += 1.0;
                         }
+                        self.object_visuals.insert(new_id,self.object_visuals.get(&id).copied().unwrap_or_default());
                         self.selected_object = Some(new_id);
                         self.record_history();
                         (true, format!("Duplicated '{object_name}' as '{new_name}'."))
@@ -196,30 +211,55 @@ impl BlenderWorkspace {
                     Err(error) => (false, error.to_string()),
                 }
             }
-            "set_material" => (false, "Material editing is not yet implemented in the native radinBLENDER mesh data; no material change was applied.".to_owned()),
-            "set_visibility" => (false, "Per-object visibility is not yet implemented in the native scene model.".to_owned()),
-            "set_camera" => (false, "MCP camera control is not yet mapped to the native orbit camera.".to_owned()),
-            "set_lighting" => (false, "Native lighting controls are not yet implemented.".to_owned()),
+            "set_material" => {
+                let Some(id)=find_id(&self.scene,object_name) else { return (false,format!("Object '{object_name}' was not found")); };
+                let mut v=self.object_visuals.get(&id).copied().unwrap_or_default();
+                if let Some(h)=command.get("color").and_then(Value::as_str) { let Some(c)=parse_hex_color(h) else { return (false,"Material color must be #RRGGBB".to_owned()); }; v.color=c; }
+                for (field,slot) in [("roughness",&mut v.roughness),("metalness",&mut v.metalness),("opacity",&mut v.opacity)] {
+                    if let Some(n)=command.get(field).and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=1.0).contains(&n) { return (false,format!("{field} must be 0..1")); } *slot=n as f32; }
+                }
+                if command.get("transparent").and_then(Value::as_bool)==Some(false) { v.opacity=1.0; }
+                self.object_visuals.insert(id,v); self.selected_object=Some(id);
+                (true,format!("Material applied to '{object_name}' in viewport."))
+            }
+            "set_visibility" => {
+                let Some(id)=find_id(&self.scene,object_name) else { return (false,format!("Object '{object_name}' was not found")); };
+                let Some(visible)=command.get("visible").and_then(Value::as_bool) else { return (false,"visible must be boolean".to_owned()); };
+                let mut v=self.object_visuals.get(&id).copied().unwrap_or_default(); v.visible=visible; self.object_visuals.insert(id,v);
+                (true,format!("Visibility for '{object_name}' set to {visible}."))
+            }
+            "set_camera" => (false,"MCP camera control is not yet implemented.".to_owned()),
+            "set_lighting" => {
+                if let Some(n)=command.get("ambient_intensity").and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=5.0).contains(&n) { return (false,"ambient_intensity must be 0..5".to_owned()); } self.ambient_intensity=n as f32; }
+                if let Some(n)=command.get("key_intensity").and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=10.0).contains(&n) { return (false,"key_intensity must be 0..10".to_owned()); } self.key_intensity=n as f32; }
+                if let Some(h)=command.get("key_color").and_then(Value::as_str) { let Some(c)=parse_hex_color(h) else { return (false,"key_color must be #RRGGBB".to_owned()); }; self.key_color=c; }
+                if let Some(p)=command.get("key_position").and_then(json_vec3) { self.key_position=p; }
+                (true,"Native viewport lighting updated.".to_owned())
+            },
             "export_scene" => (false, "Native GLB scene export is not yet implemented.".to_owned()),
             _ => (false, format!("Unsupported MCP action '{action}'")),
         }
     }
 
     fn publish_mcp_scene_state(&mut self) {
-        let objects: Vec<Value> = self.scene.objects().iter().map(|object| json!({
+        let objects: Vec<Value> = self.scene.objects().iter().map(|object| {
+            let visual=self.object_visuals.get(&object.id).copied().unwrap_or_default();
+            json!({
             "name": object.name,
             "type": "Mesh",
             "position": [object.transform.translation.x, object.transform.translation.y, object.transform.translation.z],
             "rotation": [object.transform.rotation_euler.x, object.transform.rotation_euler.y, object.transform.rotation_euler.z],
             "scale": [object.transform.scale.x, object.transform.scale.y, object.transform.scale.z],
-            "visible": true,
-            "mesh": {"vertex_count": object.mesh.vertices.len(), "face_count": object.mesh.faces.len(), "material_count": 0}
-        })).collect();
+            "visible": visual.visible,
+            "material":{"color":format!("#{:02x}{:02x}{:02x}",visual.color.r(),visual.color.g(),visual.color.b()),"roughness":visual.roughness,"metalness":visual.metalness,"opacity":visual.opacity},
+            "mesh": {"vertex_count": object.mesh.vertices.len(), "face_count": object.mesh.faces.len(), "material_count": 1}
+        })}).collect();
         let selected = self.selected_object.and_then(|id| self.scene.object(id)).map(|object| object.name.clone()).unwrap_or_default();
         let state = json!({
             "objects": objects,
             "selected": selected,
-            "camera": {"yaw": self.camera.yaw, "pitch": self.camera.pitch, "distance": self.camera.distance}
+            "camera": {"yaw": self.camera.yaw, "pitch": self.camera.pitch, "distance": self.camera.distance},
+            "lighting":{"ambient_intensity":self.ambient_intensity,"key_intensity":self.key_intensity,"key_color":format!("#{:02x}{:02x}{:02x}",self.key_color.r(),self.key_color.g(),self.key_color.b()),"key_position":[self.key_position.x,self.key_position.y,self.key_position.z]}
         });
         self.mcp_bridge.publish_state_if_due(state);
     }
@@ -774,6 +814,7 @@ impl BlenderWorkspace {
     fn pick_edge(&self, rect: Rect, cursor: Pos2) -> Option<(u64, usize)> {
         let mut nearest: Option<(u64, usize, f32, f32)> = None;
         for object in self.scene.objects() {
+            if !self.object_visuals.get(&object.id).copied().unwrap_or_default().visible { continue; }
             let world = object.mesh.transformed_vertices(object.transform);
             let mut edges = std::collections::BTreeSet::new();
             for face in &object.mesh.faces {
@@ -950,17 +991,20 @@ impl BlenderWorkspace {
             }
             faces.sort_by(|a, b| b.0.total_cmp(&a.0));
             for (_depth, face_index, points, normal) in faces {
-                let light = normal.dot(Vec3::new(0.35, 0.8, 0.45).normalized().unwrap());
-                let shade = (70.0 + (light.max(0.0) * 100.0)).clamp(55.0, 175.0) as u8;
+                let visual=self.object_visuals.get(&object.id).copied().unwrap_or_default();
+                let light_dir=self.key_position.normalized().unwrap_or(Vec3::new(0.35,0.8,0.45));
+                let diffuse=normal.dot(light_dir).max(0.0)*self.key_intensity;
+                let illumination=(self.ambient_intensity+diffuse*0.72).clamp(0.08,2.0);
+                let tint=visual.color;
+                let shade_color=Color32::from_rgba_unmultiplied((tint.r() as f32*illumination).clamp(0.0,255.0) as u8,(tint.g() as f32*illumination).clamp(0.0,255.0) as u8,(tint.b() as f32*illumination).clamp(0.0,255.0) as u8,(visual.opacity*255.0).clamp(0.0,255.0) as u8);
+                let shade=(70.0+diffuse*65.0+self.ambient_intensity*65.0).clamp(25.0,220.0) as u8;
                 let selected = self.selected_object == Some(object.id);
                 let face_selected = selected && self.selection_mode == SelectionMode::Face && face_index == self.selected_face;
                 let fill = if face_selected {
                     Color32::from_rgb(245, 145, 45)
                 } else if selected {
                     Color32::from_rgb(shade.saturating_add(12), shade.saturating_add(18), shade.saturating_add(34))
-                } else {
-                    Color32::from_gray(shade)
-                };
+                } else { shade_color };
                 let stroke = if face_selected {
                     Stroke::new(2.5, Color32::from_rgb(255, 205, 95))
                 } else if selected {
@@ -974,6 +1018,8 @@ impl BlenderWorkspace {
     }
 }
 
+
+fn parse_hex_color(value:&str)->Option<Color32>{ let h=value.strip_prefix('#')?; if h.len()!=6{return None;} Some(Color32::from_rgb(u8::from_str_radix(&h[0..2],16).ok()?,u8::from_str_radix(&h[2..4],16).ok()?,u8::from_str_radix(&h[4..6],16).ok()?)) }
 
 fn json_vec3(value: &Value) -> Option<Vec3> {
     let values = value.as_array()?;
