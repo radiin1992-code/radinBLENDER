@@ -24,11 +24,13 @@ struct OrbitCamera {
     yaw: f32,
     pitch: f32,
     distance: f32,
+    target: Vec3,
+    fov: f32,
 }
 
 impl Default for OrbitCamera {
     fn default() -> Self {
-        Self { yaw: 0.72, pitch: 0.48, distance: 7.0 }
+        Self { yaw:0.72,pitch:0.48,distance:7.0,target:Vec3::ZERO,fov:50.0 }
     }
 }
 
@@ -230,7 +232,16 @@ impl BlenderWorkspace {
                 let mut v=self.object_visuals.get(&id).copied().unwrap_or_default(); v.visible=visible; self.object_visuals.insert(id,v);
                 (true,format!("Visibility for '{object_name}' set to {visible}."))
             }
-            "set_camera" => (false,"MCP camera control is not yet implemented.".to_owned()),
+            "set_camera" => {
+                if let Some(t)=command.get("target").and_then(json_vec3) { self.camera.target=t; }
+                if let Some(p)=command.get("position").and_then(json_vec3) {
+                    let d=p-self.camera.target; let distance=(d.x*d.x+d.y*d.y+d.z*d.z).sqrt();
+                    if !distance.is_finite() || distance<0.25 { return (false,"Camera position must be at least 0.25 units from target".to_owned()); }
+                    self.camera.distance=distance; self.camera.yaw=d.x.atan2(d.z); self.camera.pitch=(d.y/distance).clamp(-0.98,0.98).asin();
+                }
+                if let Some(v)=command.get("fov").and_then(Value::as_f64) { if !v.is_finite() || !(10.0..=100.0).contains(&v) { return (false,"Camera fov must be 10..100".to_owned()); } self.camera.fov=v as f32; }
+                (true,"Native orbit camera updated.".to_owned())
+            },
             "set_lighting" => {
                 if let Some(n)=command.get("ambient_intensity").and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=5.0).contains(&n) { return (false,"ambient_intensity must be 0..5".to_owned()); } self.ambient_intensity=n as f32; }
                 if let Some(n)=command.get("key_intensity").and_then(Value::as_f64) { if !n.is_finite() || !(0.0..=10.0).contains(&n) { return (false,"key_intensity must be 0..10".to_owned()); } self.key_intensity=n as f32; }
@@ -787,14 +798,14 @@ impl BlenderWorkspace {
     fn project_point(&self, rect: Rect, point: Vec3) -> Option<(Pos2, f32)> {
         let cp = self.camera.pitch.cos();
         let offset = Vec3::new(self.camera.yaw.sin() * cp, self.camera.pitch.sin(), self.camera.yaw.cos() * cp) * self.camera.distance;
-        let camera_position = offset;
-        let forward = (Vec3::ZERO - camera_position).normalized().unwrap_or(Vec3::new(0.0, 0.0, -1.0));
+        let camera_position = self.camera.target + offset;
+        let forward = (self.camera.target - camera_position).normalized().unwrap_or(Vec3::new(0.0, 0.0, -1.0));
         let right = forward.cross(Vec3::new(0.0, 1.0, 0.0)).normalized().unwrap_or(Vec3::new(1.0, 0.0, 0.0));
         let up = right.cross(forward).normalized().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
         let relative = point - camera_position;
         let x = relative.dot(right); let y = relative.dot(up); let z = relative.dot(forward);
         if z <= 0.05 { return None; }
-        let scale = rect.height().min(rect.width()) * 0.9 / z;
+        let scale = rect.height().min(rect.width()) * 0.5 / (self.camera.fov.to_radians()*0.5).tan() / z;
         Some((Pos2::new(rect.center().x + x * scale, rect.center().y - y * scale), z))
     }
 
@@ -842,14 +853,14 @@ impl BlenderWorkspace {
 
     /// Select the nearest visible mesh face under a viewport tap/click.
     fn pick_face(&self, rect: Rect, cursor: Pos2) -> Option<(u64, usize)> {
-        let target = Vec3::ZERO;
+        let target = self.camera.target;
         let cp = self.camera.pitch.cos();
         let camera_offset = Vec3::new(self.camera.yaw.sin() * cp, self.camera.pitch.sin(), self.camera.yaw.cos() * cp) * self.camera.distance;
         let camera_position = target + camera_offset;
         let forward = (target - camera_position).normalized().unwrap_or(Vec3::new(0.0, 0.0, -1.0));
         let right = forward.cross(Vec3::new(0.0, 1.0, 0.0)).normalized().unwrap_or(Vec3::new(1.0, 0.0, 0.0));
         let up = right.cross(forward).normalized().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
-        let focal = rect.height().min(rect.width()) * 0.9;
+        let focal = rect.height().min(rect.width()) * 0.5 / (self.camera.fov.to_radians()*0.5).tan();
         let mut nearest: Option<(u64, usize, f32)> = None;
         for object in self.scene.objects() {
             let world = object.mesh.transformed_vertices(object.transform);
