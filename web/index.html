@@ -153,24 +153,91 @@ body:not(.entered) .app{display:none!important}
 .mcp-diagnostic{font-size:11px;line-height:1.55;border:1px solid #48525d;background:#171c22;border-radius:8px;padding:9px;margin:9px 0;color:#c5d0da;white-space:pre-wrap;word-break:break-word}
 .rotate-tip{pointer-events:auto}
 .rotate-tip button{display:block;margin:8px auto 0;background:#347ed1;color:white;border:0;padding:7px 12px}
+
+/* RADIN BLOCK WORKSPACE SELECTOR — English pixel / voxel visual language */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Rajdhani:wght@500;600;700&display=swap');
+#launcher{
+ position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:auto;
+ padding:18px;background-color:#080d16;
+ background-image:linear-gradient(#14243b55 1px,transparent 1px),linear-gradient(90deg,#14243b55 1px,transparent 1px),radial-gradient(ellipse at 50% 12%,#16385a 0%,#0b1422 52%,#070b12 100%);
+ background-size:24px 24px,24px 24px,auto;
+ font-family:'Rajdhani',system-ui,sans-serif;
+}
+#launcher[hidden],#rustudioMode[hidden]{display:none!important}
+.launch-card{
+ width:min(780px,100%);padding:clamp(18px,4vw,34px);position:relative;
+ border:3px solid #263d5a;border-radius:4px;
+ background:linear-gradient(145deg,#111e30f7,#0b1321f7);
+ box-shadow:0 0 0 5px #080d16,0 0 0 7px #31517a,0 20px 70px #000b,0 0 45px #137bd633;
+}
+.launch-card:before,.launch-card:after{content:"";position:absolute;width:18px;height:18px;background:#55d9ff;box-shadow:0 0 16px #36cfff}
+.launch-card:before{top:-3px;left:-3px}.launch-card:after{right:-3px;bottom:-3px;background:#b46aff;box-shadow:0 0 16px #a44dff}
+.launch-brand{display:flex;align-items:center;justify-content:center;gap:12px;color:#8daecb;font:10px 'Press Start 2P',monospace;letter-spacing:1px;text-align:center}
+.launch-mark{display:grid;place-items:center;width:34px;height:34px;background:#123d66;border:2px solid #51d6ff;color:#e8faff;font:22px 'Silkscreen',monospace;box-shadow:3px 3px 0 #07101d}
+.launch-version{font:10px 'Silkscreen',monospace;color:#7189a7}
+.launch-card h1{text-align:center;font:clamp(16px,3vw,25px)/1.6 'Press Start 2P',monospace;letter-spacing:-1px;color:#eff8ff;text-shadow:3px 3px 0 #174b82,0 0 22px #36baff66;margin:28px 0 12px}
+.launch-sub{text-align:center;color:#8fa9c6;font:700 16px 'Silkscreen',monospace;line-height:1.7;margin:0 0 28px}
+.launch-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.launch-option{
+ display:flex;flex-direction:column;align-items:flex-start;min-height:220px;width:100%;text-align:left;
+ padding:20px;border:2px solid #31547b;border-radius:3px;
+ background:linear-gradient(150deg,#1a3452,#101b2c 75%);
+ color:#f0f8ff;box-shadow:6px 6px 0 #050a12,0 0 20px #1387d522;
+ transition:transform .12s,box-shadow .12s,border-color .12s;cursor:pointer;touch-action:manipulation;
+}
+.launch-option.ru{border-color:#7650a8;background:linear-gradient(150deg,#34224e,#17152c 75%);box-shadow:6px 6px 0 #050a12,0 0 20px #a45bff22}
+.launch-option:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #050a12}
+.launch-option:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.launch-option:hover{border-color:#57d9ff;box-shadow:6px 6px 0 #050a12,0 0 28px #22bfff55}
+.launch-option.ru:hover{border-color:#c18aff;box-shadow:6px 6px 0 #050a12,0 0 28px #a45bff55}
+.launch-option strong{display:block;font:16px 'Press Start 2P',monospace;line-height:1.8;margin:14px 0 10px;overflow-wrap:anywhere}
+.launch-option small{display:block;color:#a7bdd3;font:700 15px 'Silkscreen',monospace;line-height:1.7}
+.launch-icon{display:grid;place-items:center;width:48px;height:48px;background:#0c2945;border:2px solid #55d9ff;color:#7de7ff;font:28px 'Silkscreen',monospace;box-shadow:4px 4px 0 #07101d}
+.ru .launch-icon{background:#29183f;border-color:#bc83ff;color:#d4a9ff}
+.launch-enter{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:18px;color:#63dcff;font:11px 'Press Start 2P',monospace}
+.ru .launch-enter{color:#d1a3ff}
+.launch-enter b{font-size:20px}
+.launch-note{text-align:center;color:#657e9c;font:10px 'Silkscreen',monospace;letter-spacing:1px;margin:26px 0 0}
+#rustudioMode{position:fixed;inset:0;z-index:9999;background:#0b111b;display:flex;flex-direction:column}
+.rustudio-bar{height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:6px 12px;background:#111c2c;border-bottom:2px solid #38577d;font-family:'Silkscreen',monospace}
+.rustudio-bar strong{flex:1;font-size:12px;color:#eaf5ff}
+.rustudio-bar a{color:#81dfff;font-size:10px;text-decoration:none}
+.rustudio-bar button{padding:9px 12px;border:2px solid #4e759e;border-radius:2px;background:#172b43;color:#e9f7ff;font:10px 'Silkscreen',monospace}
+#rustudioFrame{border:0;width:100%;height:calc(100% - 52px);background:#10151b;flex:1}
+.rustudio-fallback{padding:7px;text-align:center;color:#7892ae;font:10px 'Silkscreen',monospace}
+@media(max-width:600px){
+ .launch-card{padding:18px 14px}.launch-brand{font-size:8px;gap:7px}.launch-version{font-size:8px}
+ .launch-card h1{font-size:15px;margin-top:22px}.launch-sub{font-size:12px}
+ .launch-options{grid-template-columns:1fr;gap:12px}.launch-option{min-height:168px;padding:16px}
+ .launch-option strong{font-size:13px}.launch-option small{font-size:12px}
+ .launch-enter{font-size:9px;padding-top:12px}.launch-note{font-size:8px}
+ .rustudio-bar{height:auto;min-height:48px;flex-wrap:wrap}.rustudio-bar strong{font-size:10px}
+ .rustudio-bar a{font-size:9px}
+}
 </style></head>
 <body>
-<section id="launcher">
+<section id="launcher" aria-label="Workspace selector">
  <div class="launch-card">
-  <div class="launch-brand">RADIN WORKSPACE</div>
-  <h1>کجا وارد می‌شی؟</h1>
-  <p class="launch-sub">محیط کاری موردنظرت رو انتخاب کن؛ هر وقت خواستی می‌تونی برگردی.</p>
+  <div class="launch-brand"><span class="launch-mark">R</span> RADIN LABS <span class="launch-version">WORKSPACE SELECT</span></div>
+  <h1>CHOOSE YOUR WORKSPACE</h1>
+  <p class="launch-sub">SELECT AN EDITOR TO ENTER. YOU CAN SWITCH WORKSPACES ANYTIME.</p>
   <div class="launch-options">
-   <button class="launch-option" id="enterRadin"><span class="launch-icon">⬡</span><strong>radinBLENDER</strong><small>استودیوی سه‌بعدی، مدل‌سازی، خروجی و اتصال MCP به صحنه زنده.</small></button>
-   <button class="launch-option ru" id="enterRustudio"><span class="launch-icon">▦</span><strong>RuStudio</strong><small>محیط Roblox Studio با ابزارهای موبایل، Explorer، Properties و ویرایش لمسی.</small></button>
+   <button type="button" class="launch-option" id="enterRadin" aria-label="Enter radinBLENDER">
+    <span class="launch-icon">▦</span><strong>RADIN BLENDER</strong>
+    <small>3D MODELING / ANIMATION / AI MCP</small><span class="launch-enter">ENTER WORKSPACE <b>↗</b></span>
+   </button>
+   <button type="button" class="launch-option ru" id="enterRustudio" aria-label="Enter RuStudio">
+    <span class="launch-icon">◫</span><strong>RUSTUDIO</strong>
+    <small>ROBLOX EDITOR / EXPLORER / PROPERTIES</small><span class="launch-enter">ENTER WORKSPACE <b>↗</b></span>
+   </button>
   </div>
-  <p class="launch-note">می‌تونی از هر محیط با دکمهٔ «بازگشت به لابی» برگردی.</p>
+  <p class="launch-note">[ ESC / BACK ] RETURN TO WORKSPACE SELECTOR</p>
  </div>
 </section>
 <section id="rustudioMode" hidden>
- <div class="rustudio-bar"><button id="backFromRustudio">← لابی</button><strong>RuStudio · Official Web Editor</strong><a href="https://web.rustudio.org/" target="_blank" rel="noopener" style="color:#7dcaff">باز کردن جداگانه ↗</a></div>
+ <div class="rustudio-bar"><button type="button" id="backFromRustudio">← BACK TO SELECTOR</button><strong>RUSTUDIO // WEB EDITOR</strong><a href="https://web.rustudio.org/" target="_blank" rel="noopener">OPEN IN BROWSER ↗</a></div>
  <iframe id="rustudioFrame" title="Official RuStudio Web Editor" src="about:blank" allow="fullscreen; clipboard-read; clipboard-write; gamepad; pointer-lock"></iframe>
- <div class="rustudio-fallback">اگر ویرایشگر داخل برنامه بارگذاری نشد، از گزینهٔ «باز کردن جداگانه» استفاده کن. این محیط از نسخهٔ رسمی RuStudio بارگذاری می‌شود.</div>
+ <div class="rustudio-fallback">IF THE EDITOR DOES NOT LOAD HERE, USE “OPEN IN BROWSER”.</div>
 </section>
 <div class="app">
 <header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← لابی</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button class="orientation-action" id="orientationBtn" title="Try landscape mode">↻ Landscape</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
@@ -212,6 +279,36 @@ Status: disabled</div></div><div class="modal-actions"><button class="ghost" id=
 <div class="section"><h3>Animation Studio</h3><div class="field"><label>Motion</label><select id="animationPreset"><option value="idle">Idle / breathe</option><option value="walk">Walk cycle</option><option value="run">Run cycle</option><option value="fly">Fly / flap</option><option value="attack">Attack</option><option value="roar">Roar</option><option value="spin">Showcase spin</option></select></div><div class="timeline-row"><button class="primary" id="playAnimation">▶ Play</button><button id="stopAnimation">■ Stop</button></div><div class="timeline-meter"><span id="timelineProgress"></span></div><div style="font-size:10px;color:var(--muted)" id="animationStatus">No animation playing</div><div class="field"><label>Speed</label><input id="animationSpeed" type="range" min=".25" max="2.5" step=".05" value="1"></div></div></aside></main>
 <footer><div class="status"><span id="engineStatus">● Engine ready</span><span id="objectCount">0 objects</span></div><span>radinBLENDER WEB · THREE.JS</span></footer>
 </div>
+
+<script>
+/* Keep the workspace selector alive even if the 3D engine/CDN is unavailable. */
+(function(){
+ const byId=id=>document.getElementById(id);
+ function showRadin(){
+  byId("launcher").hidden=true;byId("rustudioMode").hidden=true;
+  document.body.classList.add("entered");
+  setTimeout(()=>window.dispatchEvent(new Event("resize")),120);
+ }
+ function showRuStudio(){
+  document.body.classList.remove("entered");
+  byId("launcher").hidden=true;byId("rustudioMode").hidden=false;
+  const frame=byId("rustudioFrame");
+  if(frame&&(!frame.src||frame.src==="about:blank"))frame.src="https://web.rustudio.org/";
+ }
+ function showLobby(){
+  document.body.classList.remove("entered");
+  byId("rustudioMode").hidden=true;byId("launcher").hidden=false;
+  setTimeout(()=>window.dispatchEvent(new Event("resize")),100);
+ }
+ window.radinShowLobby=showLobby;
+ byId("enterRadin").addEventListener("click",showRadin);
+ byId("enterRustudio").addEventListener("click",showRuStudio);
+ byId("backFromRustudio").addEventListener("click",showLobby);
+ byId("backToLobby").addEventListener("click",showLobby);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&byId("launcher").hidden)showLobby()});
+})();
+</script>
+
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -602,10 +699,10 @@ $("saveRibbon").onclick=()=>saveProject();
 $("exportRibbon").onclick=()=>$("exportBtn").click();
 document.querySelectorAll(".studio-ribbon [data-tool]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".studio-ribbon [data-tool]").forEach(x=>x.classList.toggle("active",x===b))}));
 
-$("enterRadin").onclick=()=>{document.body.classList.add("entered");$("launcher").hidden=true;$("rustudioMode").hidden=true;setTimeout(()=>window.dispatchEvent(new Event("resize")),80)};
-$("enterRustudio").onclick=()=>{document.body.classList.remove("entered");$("launcher").hidden=true;$("rustudioMode").hidden=false;const frame=$("rustudioFrame");if(frame.src==="about:blank")frame.src="https://web.rustudio.org/"};
-$("backFromRustudio").onclick=()=>{$("rustudioMode").hidden=true;$("launcher").hidden=false;};
-$("backToLobby").onclick=()=>{document.body.classList.remove("entered");$("launcher").hidden=false;};
+
+
+
+
 window.addEventListener("orientationchange",()=>setTimeout(()=>window.dispatchEvent(new Event("resize")),180));
 
 document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{try{const result=createModelPreset(b.dataset.model);toast(result.preset+" created · "+result.parts+" parts")}catch(e){toast(e.message)}});
