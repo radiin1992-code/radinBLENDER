@@ -397,6 +397,7 @@ impl Mesh {
             return Err(MeshError::InvalidInsetThickness);
         }
         self.validate()?;
+        let original_faces = self.faces.clone();
         let original = self.faces.get(face_index).cloned()
             .ok_or(MeshError::InvalidFaceIndex { face: face_index })?;
         let mut center = Vec3::ZERO;
@@ -415,8 +416,7 @@ impl Mesh {
         }
         if let Err(error) = self.validate() {
             self.vertices.truncate(first_new);
-            self.faces.truncate(face_index + 1);
-            self.faces[face_index] = original;
+            self.faces = original_faces;
             return Err(error);
         }
         Ok(())
