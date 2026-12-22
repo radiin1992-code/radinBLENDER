@@ -285,6 +285,86 @@ footer,.statusbar{min-width:0;max-width:100%;overflow:hidden}
  .top-actions button{padding:6px;font-size:9px}
  .launch-card h1{font-size:13px}
 }
+
+/* RADINBLENDER RESPONSIVE REPAIR v2 — single predictable layout model */
+:root{--rb-header:50px;--rb-ribbon:42px;--rb-footer:24px}
+html,body{width:100%;height:100%;min-width:0;min-height:0;margin:0;overflow:hidden;background:#080d16}
+body{position:fixed;inset:0;overscroll-behavior:none}
+.app{position:relative;width:100%;height:100%;height:100dvh;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--rb-header) var(--rb-ribbon) minmax(0,1fr) var(--rb-footer)}
+.app>*{min-width:0;min-height:0}
+header{width:100%;min-width:0;max-width:100%;height:var(--rb-header);overflow:hidden;padding-inline:max(7px,env(safe-area-inset-left)) max(7px,env(safe-area-inset-right))}
+.brand{flex:0 1 auto;min-width:0;overflow:hidden}
+.brand>div:last-child{overflow:hidden;text-overflow:ellipsis}
+.top-actions{flex:0 1 auto;min-width:0;max-width:64%;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+.top-actions::-webkit-scrollbar,.studio-ribbon::-webkit-scrollbar{display:none}
+.top-actions button{flex:none}
+.studio-ribbon{width:100%;max-width:100%;min-width:0;height:var(--rb-ribbon);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x}
+main{position:relative;width:100%;max-width:100%;min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.tools{grid-column:1;grid-row:1;min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto}
+.center{grid-column:2;grid-row:1;position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+#viewport{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+#viewport canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;touch-action:none}
+.side{position:absolute!important;z-index:30!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(280px,84vw)!important;max-width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;overflow:auto!important;transform:translateX(105%)!important;visibility:hidden!important;display:block!important;box-shadow:-14px 0 34px #000a!important;transition:transform .18s ease,visibility .18s!important}
+.side.open{transform:translateX(0)!important;visibility:visible!important}
+footer{width:100%;min-width:0;max-width:100%;height:var(--rb-footer);overflow:hidden;padding-inline:8px}
+.overlay{position:absolute;inset:0;z-index:80;overflow:auto;overscroll-behavior:contain}
+.modal{width:min(520px,100%);max-height:calc(100% - 12px);overflow:auto}
+.mcp-diagnostic{display:block;min-height:44px;max-height:120px;overflow:auto;font:12px/1.5 'Silkscreen',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+button,input,select{min-width:0}
+button{touch-action:manipulation}
+#launcher{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#rustudioMode{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden}
+#rustudioFrame{display:block;width:100%;height:100%;min-height:0;flex:1}
+body,button,input,select,.tree-item,.field,.pill,.config,.ai-help,.cloud-project{font-family:'Silkscreen','Rajdhani',system-ui,sans-serif}
+.brand,.section h3,.modal h2,.ribbon-caption{font-family:'Press Start 2P',monospace}
+.brand{font-size:10px;letter-spacing:0}
+.brand small{font-family:'Silkscreen',monospace}
+button{border-radius:3px}
+@media(min-width:761px){
+ :root{--rb-header:50px;--rb-ribbon:42px;--rb-footer:24px}
+ main{grid-template-columns:48px minmax(0,1fr) 260px}
+ .side{position:relative!important;grid-column:3;grid-row:1;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;width:auto!important;height:100%!important;transform:none!important;visibility:visible!important;box-shadow:none!important}
+}
+@media(max-width:760px){
+ :root{--rb-header:48px;--rb-ribbon:40px;--rb-footer:22px}
+ .brand{font-size:9px}
+ .brand small{display:none}
+ .top-actions{max-width:58%}
+ .top-actions #cloudOpen,.top-actions #saveBtn{display:none}
+ main{grid-template-columns:42px minmax(0,1fr)}
+ .side{top:0!important;bottom:0!important;width:min(290px,86vw)!important}
+ .launch-options{grid-template-columns:1fr}
+ .launch-option{min-height:130px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ :root{--rb-header:38px;--rb-ribbon:34px;--rb-footer:20px}
+ .brand{font-size:9px}
+ .brand small{display:none}
+ .logo{width:23px;height:23px}
+ .top-actions{max-width:66%;gap:3px}
+ .top-actions button{padding:4px 6px;font-size:9px}
+ .studio-ribbon{gap:4px;padding-block:2px}
+ .ribbon-btn{height:27px;padding-inline:7px;font-size:9px}
+ main{grid-template-columns:38px minmax(0,1fr)}
+ .tools{padding:3px 2px;gap:3px}
+ .tool{width:32px;height:30px}
+ .side{width:min(235px,46vw)!important}
+ .section{padding:7px}
+ .section h3{font-size:8px;line-height:1.6}
+ .field{margin:4px 0}
+ .view-hint{max-width:75%;white-space:normal;text-align:center}
+ #launcher .launch-card{max-height:calc(100dvh - 16px);overflow:auto;padding:12px}
+ #launcher .launch-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #launcher .launch-option{min-height:112px;padding:10px}
+ #launcher .launch-option strong{font-size:9px;line-height:1.6}
+ #launcher .launch-option small{font-size:9px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ :root{--rb-header:34px;--rb-ribbon:30px;--rb-footer:18px}
+ .tool{height:27px}
+ .ribbon-btn{height:24px}
+}
+
 </style></head>
 <body>
 <section id="launcher" aria-label="Workspace selector">
@@ -324,7 +404,7 @@ footer,.statusbar{min-width:0;max-width:100%;overflow:hidden}
 </nav>
 <section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="rotate-tip">برای فضای کاری بهتر، گوشی را افقی بچرخان<br>اگر برنامه قفل است، این دکمه را امتحان کن.<button id="rotateLandscapeBtn">رفتن به حالت افقی</button></div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
 <div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Universal MCP endpoint for compatible AI clients. Keep the studio open while an AI controls the live scene. The private URL is a secret credential; do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><div class="ai-help"><b>Universal AI connector</b><br><span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span><span class="ai-chip">Gemini</span><span class="ai-chip">MCP-compatible clients</span><br>Use the same private MCP URL in each client’s MCP / custom connector settings. Select Streamable HTTP when asked. Some clients require a desktop/CLI MCP host or an administrator to enable remote connectors; provider support varies. This link grants scene-editing access.</div><div class="config">Transport: MCP Streamable HTTP\nAuthentication: secret URL token\nTools: modeling · transforms · materials · animation · VFX · scene export\nClient: any app that supports remote MCP</div><div class="config" id="mcpConfig">Transport: Streamable HTTP
-Status: disabled</div></div><div class="modal-actions"><button class="ghost" id="mcpClose">Close</button></div></div></div>
+Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="status" aria-live="polite">MCP diagnostics ready. Press TEST CONNECTION to check the server and editor link.</div><div class="modal-actions"><button id="testMcp" type="button">TEST CONNECTION</button><button class="ghost" id="mcpClose" type="button">Close</button></div></div></div>
 <div class="overlay" id="cloudOverlay"><div class="modal">
 <h2>☁ radinBLENDER Cloud</h2>
 <p>Sign in to save projects to your private Supabase workspace. Your projects are protected by account-level access rules.</p>
