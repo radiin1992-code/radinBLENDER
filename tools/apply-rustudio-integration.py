@@ -13,6 +13,8 @@ UPSTREAM = ROOT / "upstream" / "rustudio"
 CARGO = UPSTREAM / "Cargo.toml"
 APP = UPSTREAM / "src" / "app.rs"
 MANIFEST = UPSTREAM / "tools" / "android" / "AndroidManifest.xml"
+LAYOUT_STORE = UPSTREAM / "src" / "layout_store.rs"
+PANELS = UPSTREAM / "src" / "panels.rs"
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -34,13 +36,15 @@ def replace_all(source: str, old: str, new: str, label: str) -> str:
 
 
 def main() -> int:
-    if not CARGO.is_file() or not APP.is_file() or not MANIFEST.is_file():
+    if not CARGO.is_file() or not APP.is_file() or not MANIFEST.is_file() or not LAYOUT_STORE.is_file() or not PANELS.is_file():
         print("RUSTUDIO submodule is missing. Run: git submodule update --init --recursive", file=sys.stderr)
         return 2
 
     cargo = CARGO.read_text(encoding="utf-8")
     app = APP.read_text(encoding="utf-8")
     manifest = MANIFEST.read_text(encoding="utf-8")
+    layout_store = LAYOUT_STORE.read_text(encoding="utf-8")
+    panels = PANELS.read_text(encoding="utf-8")
 
     cargo = replace_once(
         cargo,
@@ -89,6 +93,31 @@ def main() -> int:
         "Blender workspace tab renderer",
     )
 
+    layout_store = replace_once(
+        layout_store,
+        '    Addon(String),\n}',
+        '    Addon(String),\n    BlenderStudio,\n}',
+        "saved Blender tab variant",
+    )
+    layout_store = replace_once(
+        layout_store,
+        '            Tab::Addon(id) => SavedTab::Addon((*id).to_string()),\n',
+        '            Tab::Addon(id) => SavedTab::Addon((*id).to_string()),\n            Tab::Blender => SavedTab::BlenderStudio,\n',
+        "serialize Blender tab",
+    )
+    layout_store = replace_once(
+        layout_store,
+        '            SavedTab::Addon(id) => Tab::Addon(crate::addons::intern_panel_id(id)),\n',
+        '            SavedTab::Addon(id) => Tab::Addon(crate::addons::intern_panel_id(id)),\n            SavedTab::BlenderStudio => Tab::Blender,\n',
+        "restore Blender tab",
+    )
+    panels = replace_once(
+        panels,
+        '            Tab::Addon(id) => crate::addons::intern_panel_tab_key(id),\n',
+        '            Tab::Addon(id) => crate::addons::intern_panel_tab_key(id),\n            Tab::Blender => "radinblender_studio",\n',
+        "stable Blender panel key",
+    )
+
     manifest = replace_once(
         manifest,
         'package="io.github.rippelz.rustudio"',
@@ -111,7 +140,9 @@ def main() -> int:
     CARGO.write_text(cargo, encoding="utf-8")
     APP.write_text(app, encoding="utf-8")
     MANIFEST.write_text(manifest, encoding="utf-8")
-    print("Applied radinBLENDER integration and Android app identity to the RUSTUDIO working tree.")
+    LAYOUT_STORE.write_text(layout_store, encoding="utf-8")
+    PANELS.write_text(panels, encoding="utf-8")
+    print("Applied Blender tab, persistent layout identity, Android package identity, and app-shell integration.")
     print("The Blender workspace is available as a dock tab beside the Roblox viewport.")
     return 0
 
