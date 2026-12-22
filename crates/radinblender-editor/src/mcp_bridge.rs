@@ -53,7 +53,7 @@ impl McpBridge {
     pub fn show(&self, ui: &mut egui::Ui) {
         ui.ctx().request_repaint_after(Duration::from_millis(250));
         ui.collapsing("ChatGPT MCP · Live connection", |ui| {
-            let mut pair_clicked = false;
+            let pair_clicked;
             let status;
             {
                 let Ok(mut state) = self.inner.lock() else { ui.label("MCP state unavailable"); return; };

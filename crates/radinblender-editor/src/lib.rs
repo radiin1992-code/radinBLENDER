@@ -114,7 +114,7 @@ impl BlenderWorkspace {
 
     fn process_mcp_events(&mut self) {
         for event in self.mcp_bridge.take_events() {
-            if let McpEvent::Commands { items, ack } = event {
+            let McpEvent::Commands { items, ack } = event;
                 let mut command_ids = Vec::new();
                 let mut results = Vec::new();
                 for item in items {
@@ -812,6 +812,7 @@ impl BlenderWorkspace {
     fn pick_vertex(&self, rect: Rect, cursor: Pos2) -> Option<(u64, usize)> {
         let mut nearest: Option<(u64, usize, f32, f32)> = None;
         for object in self.scene.objects() {
+            if !self.object_visuals.get(&object.id).copied().unwrap_or_default().visible { continue; }
             for (index, point) in object.mesh.transformed_vertices(object.transform).iter().enumerate() {
                 if let Some((screen, depth)) = self.project_point(rect, *point) {
                     let distance = screen.distance(cursor);
@@ -863,6 +864,7 @@ impl BlenderWorkspace {
         let focal = rect.height().min(rect.width()) * 0.5 / (self.camera.fov.to_radians()*0.5).tan();
         let mut nearest: Option<(u64, usize, f32)> = None;
         for object in self.scene.objects() {
+            if !self.object_visuals.get(&object.id).copied().unwrap_or_default().visible { continue; }
             let world = object.mesh.transformed_vertices(object.transform);
             let projected: Vec<Option<(Pos2, f32)>> = world.iter().map(|point| {
                 let relative = *point - camera_position;
@@ -885,7 +887,7 @@ impl BlenderWorkspace {
 
     /// Select the nearest visible mesh under a viewport tap/click.
     fn pick_object(&self, rect: Rect, cursor: Pos2) -> Option<u64> {
-        let target = Vec3::ZERO;
+        let target = self.camera.target;
         let cp = self.camera.pitch.cos();
         let camera_offset = Vec3::new(
             self.camera.yaw.sin() * cp,
@@ -899,7 +901,7 @@ impl BlenderWorkspace {
             .unwrap_or(Vec3::new(1.0, 0.0, 0.0));
         let up = right.cross(forward).normalized()
             .unwrap_or(Vec3::new(0.0, 1.0, 0.0));
-        let focal = rect.height().min(rect.width()) * 0.9;
+        let focal = rect.height().min(rect.width()) * 0.5 / (self.camera.fov.to_radians() * 0.5).tan();
         let mut nearest: Option<(u64, f32)> = None;
 
         for object in self.scene.objects() {
