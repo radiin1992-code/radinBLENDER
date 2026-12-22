@@ -135,6 +135,8 @@ pub enum MeshError {
     NonFiniteVertex { vertex: usize },
     DegenerateFace { face: usize },
     InvalidFaceIndex { face: usize },
+    InvalidVertexIndex { vertex: usize },
+    InvalidVertexPosition,
     InvalidExtrusionDistance,
 }
 
@@ -150,6 +152,8 @@ impl fmt::Display for MeshError {
             Self::NonFiniteVertex { vertex } => write!(f, "vertex {vertex} is not finite"),
             Self::DegenerateFace { face } => write!(f, "face {face} has no stable normal"),
             Self::InvalidFaceIndex { face } => write!(f, "face index {face} does not exist"),
+            Self::InvalidVertexIndex { vertex } => write!(f, "vertex index {vertex} does not exist"),
+            Self::InvalidVertexPosition => write!(f, "vertex position must contain finite coordinates"),
             Self::InvalidExtrusionDistance => {
                 write!(f, "extrusion distance must be finite and non-zero")
             }
@@ -238,6 +242,23 @@ impl Mesh {
             .copied()
             .map(|point| transform.transform_point(point))
             .collect()
+    }
+
+    /// Move one mesh vertex in local object space. Invalid edits are rolled back.
+    pub fn set_vertex_position(&mut self, vertex_index: usize, position: Vec3) -> Result<(), MeshError> {
+        if !position.is_finite() {
+            return Err(MeshError::InvalidVertexPosition);
+        }
+        if vertex_index >= self.vertices.len() {
+            return Err(MeshError::InvalidVertexIndex { vertex: vertex_index });
+        }
+        let previous = self.vertices[vertex_index];
+        self.vertices[vertex_index] = position;
+        if let Err(error) = self.validate() {
+            self.vertices[vertex_index] = previous;
+            return Err(error);
+        }
+        Ok(())
     }
 
     /// Extrudes a polygon face along its normal and adds side polygons.
@@ -419,6 +440,23 @@ mod tests {
             transform.transform_point(Vec3::new(1.0, 2.0, 3.0)),
             Vec3::new(5.0, 2.0, 3.0)
         );
+    }
+
+    #[test]
+    fn vertex_edit_changes_real_mesh_geometry() {
+        let mut mesh = Mesh::cube(2.0).unwrap();
+        mesh.set_vertex_position(0, Vec3::new(-2.0, -1.0, -1.0)).unwrap();
+        assert_eq!(mesh.vertices[0], Vec3::new(-2.0, -1.0, -1.0));
+        mesh.validate().unwrap();
+    }
+
+    #[test]
+    fn invalid_vertex_edit_is_rejected_without_corrupting_mesh() {
+        let mut mesh = Mesh::cube(2.0).unwrap();
+        let before = mesh.clone();
+        assert!(mesh.set_vertex_position(99, Vec3::ZERO).is_err());
+        assert!(mesh.set_vertex_position(0, Vec3::new(f32::NAN, 0.0, 0.0)).is_err());
+        assert_eq!(mesh, before);
     }
 
     #[test]

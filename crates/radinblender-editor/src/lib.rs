@@ -25,6 +25,7 @@ pub struct BlenderWorkspace {
     scene: Scene,
     selected_object: Option<u64>,
     selected_face: usize,
+    selected_vertex: usize,
     extrusion_distance: f32,
     camera: OrbitCamera,
     show_scene_panel: bool,
@@ -40,6 +41,7 @@ impl Default for BlenderWorkspace {
             scene,
             selected_object,
             selected_face: 1,
+            selected_vertex: 0,
             extrusion_distance: 0.5,
             camera: OrbitCamera::default(),
             show_scene_panel: false,
@@ -213,6 +215,16 @@ impl BlenderWorkspace {
                                     ui.label(format!("Faces: {face_count}"));
                                 } else {
                                     ui.label("No object selected");
+                                }
+                                ui.separator();
+                                ui.label("Edit Mode · Vertex");
+                                ui.add(DragValue::new(&mut self.selected_vertex)
+                                    .range(0..=object.mesh.vertices.len().saturating_sub(1)).prefix("Vertex "));
+                                if let Some(vertex) = object.mesh.vertices.get_mut(self.selected_vertex) {
+                                    ui.label("Local Position");
+                                    ui.add(DragValue::new(&mut vertex.x).speed(0.05).prefix("X "));
+                                    ui.add(DragValue::new(&mut vertex.y).speed(0.05).prefix("Y "));
+                                    ui.add(DragValue::new(&mut vertex.z).speed(0.05).prefix("Z "));
                                 }
                                 ui.separator();
                                 ui.label("Edit Mode · Face");
