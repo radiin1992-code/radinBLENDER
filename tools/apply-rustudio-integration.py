@@ -23,6 +23,8 @@ ANDROID_LIB = UPSTREAM / "crates" / "rustudio-android" / "src" / "lib.rs"
 ACTIVITY = UPSTREAM / "tools" / "android" / "java" / "io" / "github" / "rippelz" / "rustudio" / "RustudioActivity.java"
 DOCS_PROVIDER = UPSTREAM / "tools" / "android" / "java" / "io" / "github" / "rippelz" / "rustudio" / "RustudioDocumentsProvider.java"
 KEEP_ALIVE = UPSTREAM / "tools" / "android" / "java" / "io" / "github" / "rippelz" / "rustudio" / "KeepAliveService.java"
+MCP_UI = UPSTREAM / "src" / "mcp" / "ui.rs"
+BETA_FEATURES = UPSTREAM / "src" / "beta_features.rs"
 
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
@@ -97,7 +99,7 @@ def write_radinblender_icon(path: Path, size: int) -> None:
 
 
 def main() -> int:
-    required = [CARGO, APP, MANIFEST, LAYOUT_STORE, PANELS, FILE_DIALOG, MAIN, LIB, ICONS, ANDROID_LIB, ACTIVITY, DOCS_PROVIDER, KEEP_ALIVE]
+    required = [CARGO, APP, MANIFEST, LAYOUT_STORE, PANELS, FILE_DIALOG, MAIN, LIB, ICONS, ANDROID_LIB, ACTIVITY, DOCS_PROVIDER, KEEP_ALIVE, MCP_UI, BETA_FEATURES]
     if not all(path.is_file() for path in required):
         print("RUSTUDIO submodule is missing. Run: git submodule update --init --recursive", file=sys.stderr)
         return 2
@@ -115,6 +117,8 @@ def main() -> int:
     activity = ACTIVITY.read_text(encoding="utf-8")
     docs_provider = DOCS_PROVIDER.read_text(encoding="utf-8")
     keep_alive = KEEP_ALIVE.read_text(encoding="utf-8")
+    mcp_ui = MCP_UI.read_text(encoding="utf-8")
+    beta_features = BETA_FEATURES.read_text(encoding="utf-8")
 
     file_dialog = replace_once(
         file_dialog,
@@ -257,6 +261,8 @@ def main() -> int:
 
     # User-facing branding. Keep upstream JNI class/package names internal.
     lib_source = replace_once(lib_source, '.with_title("rustudio")', '.with_title("radinBLENDER")', "desktop window title")
+    lib_source = replace_once(lib_source, '.with_app_id("rustudio")', '.with_app_id("radinblender")', "desktop application identity")
+    lib_source = replace_once(lib_source, '"Rustudio {} ({}) on {}/{}"', '"radinBLENDER {} ({}) on {}/{}"', "application version label")
     main_source = replace_all(main_source, "Rustudio", "radinBLENDER", "desktop startup text")
     android_lib = replace_all(android_lib, '"Starting Rustudio Android', '"Starting radinBLENDER Android', "Android startup log")
     android_lib = replace_all(android_lib, '"Rustudio Android exited cleanly"', '"radinBLENDER Android exited cleanly"', "Android exit log")
@@ -272,6 +278,12 @@ def main() -> int:
     keep_alive = replace_all(keep_alive, '"Rustudio session active"', '"radinBLENDER session active"', "Android notification title")
     keep_alive = replace_all(keep_alive, 'Keeps Rustudio alive in the background', 'Keeps radinBLENDER active in the background', "Android notification description")
     keep_alive = replace_all(keep_alive, 'Keeping your project alive in the background.', 'Keeping your 3D workspace active in the background.', "Android notification body")
+    mcp_ui = replace_all(mcp_ui, '"Rustudio Web"', '"radinBLENDER Web"', "MCP web panel title")
+    mcp_ui = replace_all(mcp_ui, '"Rustudio MCP"', '"radinBLENDER MCP"', "MCP panel title")
+    mcp_ui = replace_all(mcp_ui, '"Token auth is off — any local app can control Rustudio."', '"Token auth is off — any local app can control radinBLENDER."', "MCP security warning")
+    mcp_ui = replace_all(mcp_ui, '"Keep Rustudio Web in the foreground while an agent calls tools (iOS pauses background tabs)."', '"Keep radinBLENDER Web in the foreground while an agent calls tools (iOS pauses background tabs)."', "MCP web foreground hint")
+    mcp_ui = replace_all(mcp_ui, '"Keep Rustudio in the foreground while an agent calls tools (mobile OSes pause background apps)."', '"Keep radinBLENDER in the foreground while an agent calls tools (mobile OSes pause background apps)."', "MCP foreground hint")
+    beta_features = replace_all(beta_features, '"Restart Rustudio to apply these changes."', '"Restart radinBLENDER to apply these changes."', "restart notice")
 
     manifest = replace_all(manifest, 'Keeps the active Rustudio 3D editor session', 'Keeps the active radinBLENDER 3D workspace', "Android foreground service description")
 
@@ -316,6 +328,8 @@ def main() -> int:
     ACTIVITY.write_text(activity, encoding="utf-8")
     DOCS_PROVIDER.write_text(docs_provider, encoding="utf-8")
     KEEP_ALIVE.write_text(keep_alive, encoding="utf-8")
+    MCP_UI.write_text(mcp_ui, encoding="utf-8")
+    BETA_FEATURES.write_text(beta_features, encoding="utf-8")
     print("Applied radinBLENDER branding, custom icon, Blender-first startup, native project dialogs, and workspace integration.")
     print("The Blender workspace opens first; Roblox editing remains a separate workspace tab.")
     return 0
