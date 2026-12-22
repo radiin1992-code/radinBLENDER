@@ -560,26 +560,32 @@ impl BlenderWorkspace {
             style.spacing.item_spacing = Vec2::new(8.0, 7.0);
         }
         ui.vertical(|ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("RB").size(21.0).strong().color(Color32::from_rgb(73, 220, 207)));
-                ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("radinBLENDER").size(18.0).strong().color(Color32::from_rgb(238, 244, 250)));
-                    ui.label(egui::RichText::new("3D CREATION WORKSPACE").size(9.0).strong().color(Color32::from_rgb(135, 157, 181)));
-                });
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(egui::RichText::new("MODEL  ·  EDIT  ·  EXPORT").small().color(Color32::from_rgb(255, 174, 76)));
+            ui.group(|ui| {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("RB").size(25.0).strong().color(Color32::from_rgb(73, 220, 207)));
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new("radinBLENDER").size(19.0).strong().color(Color32::from_rgb(238, 244, 250)));
+                        ui.label(egui::RichText::new("3D CREATION WORKSPACE  /  MOBILE EDITION").size(9.0).strong().color(Color32::from_rgb(135, 157, 181)));
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(egui::RichText::new("NATIVE PROJECT  ·  LIVE SCENE").small().strong().color(Color32::from_rgb(73, 220, 207)));
+                    });
                 });
             });
-            ui.separator();
+            ui.add_space(3.0);
             ui.horizontal_wrapped(|ui| {
-                ui.heading("radinBLENDER");
-                if ui.button("Undo").clicked() { self.undo(); }
-                if ui.button("Redo").clicked() { self.redo(); }
+                ui.strong(egui::RichText::new("EDIT").color(Color32::from_rgb(73, 220, 207)));
+                if ui.button("↶ Undo").clicked() { self.undo(); }
+                if ui.button("↷ Redo").clicked() { self.redo(); }
+                ui.separator();
+                ui.strong(egui::RichText::new("ADD").color(Color32::from_rgb(255, 174, 76)));
                 if ui.button("+ Cube").clicked() { self.add_cube(); }
-                if ui.button("Plane").clicked() { self.add_plane(); }
-                if ui.button("Cylinder").clicked() { self.add_cylinder(); }
-                if ui.button("Sphere").clicked() { self.add_sphere(); }
+                if ui.button("+ Plane").clicked() { self.add_plane(); }
+                if ui.button("+ Cylinder").clicked() { self.add_cylinder(); }
+                if ui.button("+ Sphere").clicked() { self.add_sphere(); }
                 if ui.button("Delete").clicked() { self.delete_selected(); }
+                ui.separator();
+                ui.strong(egui::RichText::new("MODE").color(Color32::from_rgb(73, 220, 207)));
                 if ui.selectable_label(self.selection_mode == SelectionMode::Object, "Object").clicked() { self.selection_mode = SelectionMode::Object; }
                 if ui.selectable_label(self.selection_mode == SelectionMode::Vertex, "Vertex").clicked() { self.selection_mode = SelectionMode::Vertex; }
                 if ui.selectable_label(self.selection_mode == SelectionMode::Edge, "Edge").clicked() { self.selection_mode = SelectionMode::Edge; }
@@ -591,20 +597,17 @@ impl BlenderWorkspace {
                     if ui.selectable_label(self.vertex_axis == Some(1), "Y").clicked() { self.vertex_axis = Some(1); }
                     if ui.selectable_label(self.vertex_axis == Some(2), "Z").clicked() { self.vertex_axis = Some(2); }
                 }
-                if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
-                if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
-                if ui.button("Open Project").clicked() { self.pending_project_file_action = Some(ProjectFileAction::Open); }
-                if ui.button("Save Project").clicked() { self.pending_project_file_action = Some(ProjectFileAction::Save); }
-                if ui.button("Project JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
-                if ui.button("Front").clicked() {
-                    self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera };
-                }
-                if ui.button("Top").clicked() {
-                    self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera };
-                }
-                if ui.button("Reset View").clicked() {
-                    self.camera = OrbitCamera::default();
-                }
+                ui.separator();
+                ui.strong(egui::RichText::new("VIEW").color(Color32::from_rgb(255, 174, 76)));
+                if ui.button("Front").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera }; }
+                if ui.button("Top").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera }; }
+                if ui.button("Reset").clicked() { self.camera = OrbitCamera::default(); }
+                ui.separator();
+                if ui.button("Outliner").clicked() { self.show_scene_panel = !self.show_scene_panel; }
+                if ui.button("Inspector").clicked() { self.show_properties_panel = !self.show_properties_panel; }
+                if ui.button("Open").clicked() { self.pending_project_file_action = Some(ProjectFileAction::Open); }
+                if ui.button("Save").clicked() { self.pending_project_file_action = Some(ProjectFileAction::Save); }
+                if ui.button("JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
             });
             self.mcp_bridge.show(ui);
             ui.separator();
