@@ -232,6 +232,19 @@ function registerTools(server, session) {
       })).max(8)
     })
   }, args => run("set_cutscene", args));
+
+  server.registerTool("create_model_preset", {
+    description: "Create a detailed procedural rigged model preset in the live scene: dragon, warrior, wolf or robot. Returns generated part names.",
+    inputSchema: z.object({ preset: z.enum(["dragon","warrior","wolf","robot"]), name: z.string().min(1).max(48).optional() })
+  }, args => run("create_model_preset", args));
+  server.registerTool("play_animation_preset", {
+    description: "Play a procedural animation on the current model: idle, walk, run, fly, attack, roar or spin.",
+    inputSchema: z.object({ preset: z.enum(["idle","walk","run","fly","attack","roar","spin"]), speed: z.number().min(.25).max(2.5).optional() })
+  }, args => run("play_animation_preset", args));
+  server.registerTool("stop_animation", {
+    description: "Stop the current animation and restore rig parts to their saved base transforms.",
+    inputSchema: z.object({})
+  }, () => run("stop_animation", {}));
   server.registerTool("get_scene", {
     description: "Read the live scene, including parts, transforms, animation and effects.",
     inputSchema: z.object({})
