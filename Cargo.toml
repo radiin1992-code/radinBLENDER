@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/radinblender-core"]
+members = ["crates/radinblender-core", "crates/radinblender-editor"]
 resolver = "2"
 
 [workspace.package]
