@@ -30,17 +30,9 @@ impl Default for BlenderWorkspace {
 }
 
 impl BlenderWorkspace {
-    pub fn scene(&self) -> &Scene {
-        &self.scene
-    }
-
-    pub fn selected_object(&self) -> Option<u64> {
-        self.selected_object
-    }
-
-    pub fn status(&self) -> &str {
-        &self.status
-    }
+    pub fn scene(&self) -> &Scene { &self.scene }
+    pub fn selected_object(&self) -> Option<u64> { self.selected_object }
+    pub fn status(&self) -> &str { &self.status }
 
     pub fn add_cube(&mut self) {
         match self.scene.add_cube("Cube", 2.0) {
@@ -79,24 +71,25 @@ impl BlenderWorkspace {
         }
     }
 
+    /// Draws touch-friendly floating editor panels. Docking and the real
+    /// renderer viewport are intentionally left for the RUSTUDIO integration.
     pub fn show(&mut self, ctx: &Context) {
-        egui::TopBottomPanel::top("radinblender_toolbar").show(ctx, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.heading("BLENDER STUDIO");
-                if ui.button("+ Add Cube").clicked() {
-                    self.add_cube();
-                }
-                if ui.button("Delete").clicked() {
-                    self.delete_selected();
-                }
-            });
-        });
-
-        egui::SidePanel::left("radinblender_scene")
-            .default_width(180.0)
+        egui::Window::new("BLENDER STUDIO")
+            .default_pos([12.0, 12.0])
+            .default_size([300.0, 72.0])
             .resizable(true)
             .show(ctx, |ui| {
-                ui.heading("Scene");
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button("+ Add Cube").clicked() { self.add_cube(); }
+                    if ui.button("Delete").clicked() { self.delete_selected(); }
+                });
+            });
+
+        egui::Window::new("Scene")
+            .default_pos([12.0, 100.0])
+            .default_size([190.0, 260.0])
+            .resizable(true)
+            .show(ctx, |ui| {
                 let objects: Vec<(u64, String)> = self.scene.objects()
                     .iter()
                     .map(|object| (object.id, object.name.clone()))
@@ -108,26 +101,30 @@ impl BlenderWorkspace {
                 }
             });
 
-        egui::SidePanel::right("radinblender_properties")
-            .default_width(210.0)
+        egui::Window::new("Object Properties")
+            .default_pos([ctx.screen_rect().width() - 250.0, 100.0])
+            .default_size([230.0, 390.0])
             .resizable(true)
             .show(ctx, |ui| {
-                ui.heading("Object Properties");
                 if let Some(id) = self.selected_object {
+                    let mut face_count = 0;
                     if let Some(object) = self.scene.object_mut(id) {
                         ui.label(&object.name);
                         ui.separator();
                         transform_controls(ui, &mut object.transform);
                         ui.separator();
                         ui.label(format!("Vertices: {}", object.mesh.vertices.len()));
-                        ui.label(format!("Faces: {}", object.mesh.faces.len()));
-                        ui.separator();
-                        ui.label("Edit Mode · Face");
-                        ui.add(DragValue::new(&mut self.selected_face).range(0..=object.mesh.faces.len().saturating_sub(1)).prefix("Face "));
-                        ui.add(DragValue::new(&mut self.extrusion_distance).speed(0.05).prefix("Distance "));
+                        face_count = object.mesh.faces.len();
+                        ui.label(format!("Faces: {face_count}"));
                     } else {
                         ui.label("No object selected");
                     }
+                    ui.separator();
+                    ui.label("Edit Mode · Face");
+                    ui.add(DragValue::new(&mut self.selected_face)
+                        .range(0..=face_count.saturating_sub(1)).prefix("Face "));
+                    ui.add(DragValue::new(&mut self.extrusion_distance)
+                        .speed(0.05).prefix("Distance "));
                     if ui.button("Extrude Face").clicked() {
                         self.extrude_selected_face();
                     }
@@ -136,24 +133,32 @@ impl BlenderWorkspace {
                 }
             });
 
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.centered_and_justified(|ui| {
-                ui.vertical_centered(|ui| {
-                    ui.heading("3D Viewport integration");
-                    ui.label("The editable scene model is active.");
-                    ui.label("The real wgpu viewport is the next integration task.");
-                    ui.label("No fake 3D preview is shown here.");
+        egui::Window::new("3D Viewport")
+            .default_pos([220.0, 190.0])
+            .default_size([360.0, 280.0])
+            .resizable(true)
+            .show(ctx, |ui| {
+                ui.centered_and_justified(|ui| {
+                    ui.vertical_centered(|ui| {
+                        ui.heading("Viewport integration pending");
+                        ui.label("The editable scene model is active.");
+                        ui.label("The real wgpu viewport is the next integration task.");
+                        ui.label("No fake 3D preview is shown here.");
+                    });
                 });
             });
-        });
 
-        egui::TopBottomPanel::bottom("radinblender_status").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label("radinBLENDER");
-                ui.separator();
-                ui.label(&self.status);
+        egui::Window::new("Status")
+            .anchor(egui::Align2::LEFT_BOTTOM, [8.0, -8.0])
+            .title_bar(false)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label("radinBLENDER");
+                    ui.separator();
+                    ui.label(&self.status);
+                });
             });
-        });
     }
 }
 
