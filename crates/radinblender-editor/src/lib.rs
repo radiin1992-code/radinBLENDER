@@ -271,7 +271,7 @@ impl BlenderWorkspace {
         let state = json!({
             "objects": objects,
             "selected": selected,
-            "camera": {"yaw": self.camera.yaw, "pitch": self.camera.pitch, "distance": self.camera.distance},
+            "camera": {"yaw":self.camera.yaw,"pitch":self.camera.pitch,"distance":self.camera.distance,"target":[self.camera.target.x,self.camera.target.y,self.camera.target.z],"fov":self.camera.fov},
             "lighting":{"ambient_intensity":self.ambient_intensity,"key_intensity":self.key_intensity,"key_color":format!("#{:02x}{:02x}{:02x}",self.key_color.r(),self.key_color.g(),self.key_color.b()),"key_position":[self.key_position.x,self.key_position.y,self.key_position.z]}
         });
         self.mcp_bridge.publish_state_if_due(state);
@@ -1381,6 +1381,18 @@ mod tests {
         assert!(!workspace.execute_mcp_command(&command).0);
         let after=workspace.object_visuals.get(&workspace.selected_object().unwrap()).copied().unwrap_or_default();
         assert_eq!(before.color,after.color);
+    }
+
+    #[test]
+    fn mcp_camera_command_updates_orbit_view_and_rejects_invalid_fov() {
+        let mut workspace=BlenderWorkspace::default();
+        let command=json!({"type":"scene_command","action":"set_camera","position":[4.0,3.0,5.0],"target":[1.0,0.0,0.0],"fov":65.0});
+        assert!(workspace.execute_mcp_command(&command).0);
+        assert_eq!(workspace.camera.target,Vec3::new(1.0,0.0,0.0));
+        assert!((workspace.camera.fov-65.0).abs()<0.001);
+        assert!(workspace.camera.distance>0.25);
+        let invalid=json!({"type":"scene_command","action":"set_camera","fov":180.0});
+        assert!(!workspace.execute_mcp_command(&invalid).0);
     }
 
 }
