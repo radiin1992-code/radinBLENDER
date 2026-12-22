@@ -12,6 +12,8 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 
 ## Phase 1 — Reproducible RUSTUDIO baseline
 
+- [x] Audit the pinned source entry points for app tabs, viewport, renderer, mesh import, document model, and Android packaging.
+
 - [ ] Build upstream desktop and Android targets from the pinned revision.
 - [ ] Record current Android package ID, app label, signing and build outputs.
 - [ ] Capture baseline screenshots and touch interaction tests.
