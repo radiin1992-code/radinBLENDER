@@ -23,6 +23,8 @@ impl Default for OrbitCamera {
 #[derive(Clone)]
 pub struct BlenderWorkspace {
     scene: Scene,
+    history: Vec<Scene>,
+    history_index: usize,
     selected_object: Option<u64>,
     selected_face: usize,
     selected_vertex: usize,
@@ -38,6 +40,8 @@ impl Default for BlenderWorkspace {
         let mut scene = Scene::default();
         let selected_object = scene.add_cube("Cube", 2.0).ok();
         Self {
+            history: vec![scene.clone()],
+            history_index: 0,
             scene,
             selected_object,
             selected_face: 1,
@@ -56,6 +60,44 @@ impl BlenderWorkspace {
     pub fn selected_object(&self) -> Option<u64> { self.selected_object }
     pub fn status(&self) -> &str { &self.status }
 
+    fn record_history(&mut self) {
+        if self.history.get(self.history_index) == Some(&self.scene) {
+            return;
+        }
+        self.history.truncate(self.history_index + 1);
+        self.history.push(self.scene.clone());
+        if self.history.len() > 100 {
+            self.history.remove(0);
+        }
+        self.history_index = self.history.len().saturating_sub(1);
+    }
+
+    pub fn undo(&mut self) {
+        if self.history_index == 0 {
+            self.status = "Nothing to undo".to_owned();
+            return;
+        }
+        self.history_index -= 1;
+        self.scene = self.history[self.history_index].clone();
+        if self.selected_object.is_none_or(|id| self.scene.object(id).is_none()) {
+            self.selected_object = self.scene.objects().first().map(|object| object.id);
+        }
+        self.status = "Undo".to_owned();
+    }
+
+    pub fn redo(&mut self) {
+        if self.history_index + 1 >= self.history.len() {
+            self.status = "Nothing to redo".to_owned();
+            return;
+        }
+        self.history_index += 1;
+        self.scene = self.history[self.history_index].clone();
+        if self.selected_object.is_none_or(|id| self.scene.object(id).is_none()) {
+            self.selected_object = self.scene.objects().first().map(|object| object.id);
+        }
+        self.status = "Redo".to_owned();
+    }
+
     /// Serialize the editable scene into the versioned native project format.
     pub fn save_project_json(&self) -> Result<String, ProjectError> {
         ProjectFile::new(self.scene.clone()).to_json()
@@ -65,6 +107,8 @@ impl BlenderWorkspace {
     pub fn load_project_json(&mut self, source: &str) -> Result<(), ProjectError> {
         let project = ProjectFile::from_json(source)?;
         self.scene = project.scene;
+        self.history = vec![self.scene.clone()];
+        self.history_index = 0;
         self.selected_object = self.scene.objects().first().map(|object| object.id);
         self.selected_face = 0;
         self.status = "Project loaded".to_owned();
@@ -76,6 +120,7 @@ impl BlenderWorkspace {
             Ok(id) => {
                 self.selected_object = Some(id);
                 self.status = format!("Cube {id} created");
+                self.record_history();
             }
             Err(error) => self.status = error.to_string(),
         }
@@ -85,6 +130,7 @@ impl BlenderWorkspace {
         if let Some(id) = self.selected_object.take() {
             if self.scene.remove_object(id) {
                 self.status = format!("Object {id} deleted");
+                self.record_history();
             }
         }
         if self.selected_object.is_none() {
@@ -103,7 +149,10 @@ impl BlenderWorkspace {
             return;
         };
         match object.mesh.extrude_face(self.selected_face, self.extrusion_distance) {
-            Ok(()) => self.status = format!("Face {} extruded", self.selected_face),
+            Ok(()) => {
+                self.status = format!("Face {} extruded", self.selected_face);
+                self.record_history();
+            },
             Err(error) => self.status = error.to_string(),
         }
     }
@@ -112,6 +161,8 @@ impl BlenderWorkspace {
         ui.vertical(|ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.heading("BLENDER STUDIO");
+                if ui.button("Undo").clicked() { self.undo(); }
+                if ui.button("Redo").clicked() { self.redo(); }
                 if ui.button("+ Cube").clicked() { self.add_cube(); }
                 if ui.button("Delete").clicked() { self.delete_selected(); }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
@@ -385,6 +436,28 @@ mod tests {
         let object = workspace.scene().object(workspace.selected_object().unwrap()).unwrap();
         assert_eq!(object.mesh.vertices.len(), 12);
         assert_eq!(object.mesh.faces.len(), 11);
+    }
+
+
+    #[test]
+    fn undo_and_redo_restore_scene_snapshots() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.add_cube();
+        assert_eq!(workspace.scene().objects().len(), 2);
+        workspace.undo();
+        assert_eq!(workspace.scene().objects().len(), 1);
+        workspace.redo();
+        assert_eq!(workspace.scene().objects().len(), 2);
+    }
+
+    #[test]
+    fn new_edit_after_undo_discards_redo_branch() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.add_cube();
+        workspace.undo();
+        workspace.add_cube();
+        workspace.redo();
+        assert_eq!(workspace.scene().objects().len(), 2);
     }
 
     #[test]
