@@ -138,6 +138,27 @@ impl BlenderWorkspace {
         }
     }
 
+    pub fn set_selected_vertex_position(&mut self, position: Vec3) {
+        let Some(id) = self.selected_object else {
+            self.status = "Select an object first".to_owned();
+            return;
+        };
+        let result = match self.scene.object_mut(id) {
+            Some(object) => object.mesh.set_vertex_position(self.selected_vertex, position),
+            None => {
+                self.status = "Selected object no longer exists".to_owned();
+                return;
+            }
+        };
+        match result {
+            Ok(()) => {
+                self.status = format!("Vertex {} updated", self.selected_vertex);
+                self.record_history();
+            }
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
     pub fn extrude_selected_face(&mut self) {
         let Some(id) = self.selected_object else {
             self.status = "Select an object first".to_owned();
@@ -269,6 +290,7 @@ impl BlenderWorkspace {
                                     ui.label("Edit Mode · Vertex");
                                     ui.add(DragValue::new(&mut self.selected_vertex)
                                         .range(0..=vertex_count.saturating_sub(1)).prefix("Vertex "));
+                                    let mut vertex_edit = None;
                                     if let Some(mut vertex) = object.mesh.vertices.get(self.selected_vertex).copied() {
                                         ui.label("Local Position");
                                         let mut changed = false;
@@ -276,15 +298,14 @@ impl BlenderWorkspace {
                                         changed |= ui.add(DragValue::new(&mut vertex.y).speed(0.05).prefix("Y ")).changed();
                                         changed |= ui.add(DragValue::new(&mut vertex.z).speed(0.05).prefix("Z ")).changed();
                                         if changed {
-                                            if let Err(error) = object.mesh.set_vertex_position(self.selected_vertex, vertex) {
-                                                self.status = error.to_string();
-                                            } else {
-                                                self.status = format!("Vertex {} updated", self.selected_vertex);
-                                            }
+                                            vertex_edit = Some(vertex);
                                         }
                                     }
                                 } else {
                                     ui.label("No object selected");
+                                }
+                                if let Some(position) = vertex_edit {
+                                    self.set_selected_vertex_position(position);
                                 }
                                 ui.separator();
                                 ui.label("Edit Mode · Face");
@@ -479,6 +500,18 @@ mod tests {
         assert_eq!(restored.scene(), workspace.scene());
         assert_eq!(restored.scene().objects()[0].mesh.faces.len(), 11);
         assert!(restored.selected_object().is_some());
+    }
+
+    #[test]
+    fn vertex_edit_is_undoable_and_redoable() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.set_selected_vertex_position(Vec3::new(-2.0, -1.0, -1.0));
+        let id = workspace.selected_object().unwrap();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices[0], Vec3::new(-2.0, -1.0, -1.0));
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices[0], Vec3::new(-1.0, -1.0, -1.0));
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices[0], Vec3::new(-2.0, -1.0, -1.0));
     }
 
     #[test]
