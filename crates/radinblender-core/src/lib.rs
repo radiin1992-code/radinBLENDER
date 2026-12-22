@@ -351,6 +351,36 @@ impl Mesh {
         Ok(())
     }
 
+    /// Translate both endpoints of a canonical mesh edge in local object space.
+    /// The operation is atomic: invalid edits restore the original vertex buffer.
+    pub fn translate_edge(&mut self, edge: (usize, usize), delta: Vec3) -> Result<(), MeshError> {
+        if !delta.is_finite() {
+            return Err(MeshError::InvalidVertexPosition);
+        }
+        let (a, b) = (edge.0.min(edge.1), edge.0.max(edge.1));
+        if a == b || a >= self.vertices.len() || b >= self.vertices.len() {
+            return Err(MeshError::InvalidVertexIndex { vertex: a.max(b) });
+        }
+        let is_real_edge = self.faces.iter().any(|face| {
+            (0..face.len()).any(|i| {
+                let x = face[i];
+                let y = face[(i + 1) % face.len()];
+                (x.min(y), x.max(y)) == (a, b)
+            })
+        });
+        if !is_real_edge {
+            return Err(MeshError::InvalidVertexIndex { vertex: b });
+        }
+        let previous = self.vertices.clone();
+        self.vertices[a] += delta;
+        self.vertices[b] += delta;
+        if let Err(error) = self.validate() {
+            self.vertices = previous;
+            return Err(error);
+        }
+        Ok(())
+    }
+
     /// Extrudes a polygon face along its normal and adds side polygons.
     /// The original face remains as the bottom of the extrusion.
     pub fn extrude_face(
@@ -644,6 +674,20 @@ mod tests {
         assert!(mesh.set_vertex_position(99, Vec3::ZERO).is_err());
         assert!(mesh.set_vertex_position(0, Vec3::new(f32::NAN, 0.0, 0.0)).is_err());
         assert_eq!(mesh, before);
+    }
+
+    #[test]
+    fn edge_translation_moves_both_endpoints_atomically() {
+        let mut mesh = Mesh::cube(2.0).unwrap();
+        let before = mesh.clone();
+        mesh.translate_edge((0, 1), Vec3::new(0.0, 1.0, 0.0)).unwrap();
+        assert_eq!(mesh.vertices[0], before.vertices[0] + Vec3::new(0.0, 1.0, 0.0));
+        assert_eq!(mesh.vertices[1], before.vertices[1] + Vec3::new(0.0, 1.0, 0.0));
+        mesh.validate().unwrap();
+        let after = mesh.clone();
+        assert!(mesh.translate_edge((0, 1), Vec3::new(f32::NAN, 0.0, 0.0)).is_err());
+        assert_eq!(mesh, after);
+        assert!(mesh.translate_edge((0, 7), Vec3::ZERO).is_err());
     }
 
     #[test]

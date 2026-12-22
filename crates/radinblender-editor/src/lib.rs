@@ -216,6 +216,38 @@ impl BlenderWorkspace {
         }
     }
 
+    /// Move the currently selected edge's two vertices together.
+    pub fn translate_selected_edge(&mut self, delta: Vec3) {
+        let Some(id) = self.selected_object else {
+            self.status = "Select an object first".to_owned();
+            return;
+        };
+        let Some(object) = self.scene.object_mut(id) else {
+            self.status = "Selected object no longer exists".to_owned();
+            self.selected_object = None;
+            return;
+        };
+        let mut edges = std::collections::BTreeSet::new();
+        for face in &object.mesh.faces {
+            for i in 0..face.len() {
+                let a = face[i];
+                let b = face[(i + 1) % face.len()];
+                edges.insert((a.min(b), a.max(b)));
+            }
+        }
+        let Some(edge) = edges.into_iter().nth(self.selected_edge) else {
+            self.status = "Selected edge no longer exists".to_owned();
+            return;
+        };
+        match object.mesh.translate_edge(edge, delta) {
+            Ok(()) => {
+                self.status = format!("Edge {} moved", self.selected_edge);
+                self.record_history();
+            }
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
     pub fn extrude_selected_face(&mut self) {
         let Some(id) = self.selected_object else {
             self.status = "Select an object first".to_owned();
@@ -430,6 +462,16 @@ impl BlenderWorkspace {
                                 }
                                 if let Some(position) = vertex_edit {
                                     self.set_selected_vertex_position(position);
+                                }
+                                ui.separator();
+                                ui.label("Edit Mode · Edge");
+                                ui.label(format!("Selected edge: {}", self.selected_edge));
+                                let mut edge_delta = Vec3::ZERO;
+                                ui.add(DragValue::new(&mut edge_delta.x).speed(0.05).prefix("Move X "));
+                                ui.add(DragValue::new(&mut edge_delta.y).speed(0.05).prefix("Move Y "));
+                                ui.add(DragValue::new(&mut edge_delta.z).speed(0.05).prefix("Move Z "));
+                                if ui.button("Move Selected Edge").clicked() {
+                                    self.translate_selected_edge(edge_delta);
                                 }
                                 ui.separator();
                                 ui.label("Edit Mode · Face");
@@ -807,6 +849,20 @@ mod tests {
         assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 8);
         workspace.redo();
         assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 12);
+    }
+
+    #[test]
+    fn selected_edge_translation_is_undoable_and_redoable() {
+        let mut workspace = BlenderWorkspace::default();
+        let id = workspace.selected_object().unwrap();
+        let before = workspace.scene().object(id).unwrap().mesh.vertices.clone();
+        workspace.translate_selected_edge(Vec3::new(0.0, 0.5, 0.0));
+        let moved = workspace.scene().object(id).unwrap().mesh.vertices.clone();
+        assert_ne!(moved, before);
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices, before);
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices, moved);
     }
 
     #[test]
