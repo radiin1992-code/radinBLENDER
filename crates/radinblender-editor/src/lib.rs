@@ -34,6 +34,7 @@ pub struct BlenderWorkspace {
     selected_vertex: usize,
     selected_edge: usize,
     edge_delta: Vec3,
+    vertex_drag: Option<(u64, usize, Pos2, Vec3)>,
     extrusion_distance: f32,
     inset_thickness: f32,
     camera: OrbitCamera,
@@ -58,6 +59,7 @@ impl Default for BlenderWorkspace {
             selected_vertex: 0,
             selected_edge: 0,
             edge_delta: Vec3::ZERO,
+            vertex_drag: None,
             extrusion_distance: 0.5,
             inset_thickness: 0.2,
             camera: OrbitCamera::default(),
@@ -363,10 +365,48 @@ impl BlenderWorkspace {
                         draw_grid(&painter, viewport);
                         self.draw_scene(&painter, viewport);
 
+                        if response.drag_started() && self.selection_mode == SelectionMode::Vertex {
+                            if let Some(position) = response.interact_pointer_pos() {
+                                if let Some((id, vertex)) = self.pick_vertex(viewport, position) {
+                                    if let Some(object) = self.scene.object(id) {
+                                        if let Some(&local_position) = object.mesh.vertices.get(vertex) {
+                                            self.selected_object = Some(id);
+                                            self.selected_vertex = vertex;
+                                            self.vertex_drag = Some((id, vertex, position, local_position));
+                                            self.status = format!("Dragging vertex {vertex} · Front view recommended");
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if response.dragged() {
-                            let delta = ui.ctx().input(|input| input.pointer.delta());
-                            self.camera.yaw += delta.x * 0.008;
-                            self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
+                            if let (Some((id, vertex, start_pointer, start_local)), Some(pointer)) =
+                                (self.vertex_drag, response.interact_pointer_pos())
+                            {
+                                let units_per_pixel = self.camera.distance
+                                    / viewport.height().min(viewport.width()).max(1.0) * 1.8;
+                                let delta = pointer - start_pointer;
+                                let position = start_local + Vec3::new(
+                                    delta.x * units_per_pixel,
+                                    -delta.y * units_per_pixel,
+                                    0.0,
+                                );
+                                if let Some(object) = self.scene.object_mut(id) {
+                                    if object.mesh.set_vertex_position(vertex, position).is_ok() {
+                                        self.status = format!("Moving vertex {vertex}");
+                                    }
+                                }
+                            } else if self.selection_mode != SelectionMode::Vertex {
+                                let delta = ui.ctx().input(|input| input.pointer.delta());
+                                self.camera.yaw += delta.x * 0.008;
+                                self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
+                            }
+                        }
+                        if response.drag_stopped() {
+                            if self.vertex_drag.take().is_some() {
+                                self.record_history();
+                                self.status = "Vertex moved · Undo available".to_owned();
+                            }
                         }
                         if response.clicked() {
                             if let Some(position) = response.interact_pointer_pos() {
