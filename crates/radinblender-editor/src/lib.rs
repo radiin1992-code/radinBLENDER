@@ -298,6 +298,14 @@ impl BlenderWorkspace {
                             self.camera.yaw += delta.x * 0.008;
                             self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
                         }
+                        if response.clicked() {
+                            if let Some(position) = response.interact_pointer_pos() {
+                                if let Some(id) = self.pick_object(viewport, position) {
+                                    self.selected_object = Some(id);
+                                    self.status = format!("Selected object {id}");
+                                }
+                            }
+                        }
                         let scroll = ui.ctx().input(|input| input.smooth_scroll_delta.y);
                         if response.hovered() && scroll.abs() > 0.0 {
                             self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
@@ -406,6 +414,54 @@ impl BlenderWorkspace {
         });
     }
 
+    /// Select the nearest visible mesh under a viewport tap/click.
+    fn pick_object(&self, rect: Rect, cursor: Pos2) -> Option<u64> {
+        let target = Vec3::ZERO;
+        let cp = self.camera.pitch.cos();
+        let camera_offset = Vec3::new(
+            self.camera.yaw.sin() * cp,
+            self.camera.pitch.sin(),
+            self.camera.yaw.cos() * cp,
+        ) * self.camera.distance;
+        let camera_position = target + camera_offset;
+        let forward = (target - camera_position).normalized()
+            .unwrap_or(Vec3::new(0.0, 0.0, -1.0));
+        let right = forward.cross(Vec3::new(0.0, 1.0, 0.0)).normalized()
+            .unwrap_or(Vec3::new(1.0, 0.0, 0.0));
+        let up = right.cross(forward).normalized()
+            .unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+        let focal = rect.height().min(rect.width()) * 0.9;
+        let mut nearest: Option<(u64, f32)> = None;
+
+        for object in self.scene.objects() {
+            let world = object.mesh.transformed_vertices(object.transform);
+            let projected: Vec<Option<(Pos2, f32)>> = world.iter().map(|point| {
+                let relative = *point - camera_position;
+                let x = relative.dot(right);
+                let y = relative.dot(up);
+                let z = relative.dot(forward);
+                if z <= 0.05 { return None; }
+                let scale = focal / z;
+                Some((Pos2::new(rect.center().x + x * scale, rect.center().y - y * scale), z))
+            }).collect();
+
+            for face in &object.mesh.faces {
+                let Some(points) = face.iter()
+                    .map(|&index| projected.get(index).and_then(|point| *point))
+                    .collect::<Option<Vec<_>>>()
+                else { continue; };
+                let polygon: Vec<Pos2> = points.iter().map(|point| point.0).collect();
+                if point_in_polygon(cursor, &polygon) {
+                    let depth = points.iter().map(|point| point.1).sum::<f32>() / points.len() as f32;
+                    if nearest.is_none_or(|(_, current_depth)| depth < current_depth) {
+                        nearest = Some((object.id, depth));
+                    }
+                }
+            }
+        }
+        nearest.map(|(id, _)| id)
+    }
+
     fn draw_scene(&self, painter: &egui::Painter, rect: Rect) {
         let target = Vec3::ZERO;
         let cp = self.camera.pitch.cos();
@@ -464,6 +520,26 @@ impl BlenderWorkspace {
             }
         }
     }
+}
+
+fn point_in_polygon(point: Pos2, polygon: &[Pos2]) -> bool {
+    if polygon.len() < 3 { return false; }
+    let mut inside = false;
+    let mut previous = polygon.len() - 1;
+    for current in 0..polygon.len() {
+        let a = polygon[current];
+        let b = polygon[previous];
+        let crosses = (a.y > point.y) != (b.y > point.y);
+        if crosses {
+            let denominator = b.y - a.y;
+            if denominator.abs() > f32::EPSILON {
+                let intersection_x = (b.x - a.x) * (point.y - a.y) / denominator + a.x;
+                if point.x < intersection_x { inside = !inside; }
+            }
+        }
+        previous = current;
+    }
+    inside
 }
 
 fn draw_grid(painter: &egui::Painter, rect: Rect) {
@@ -566,6 +642,19 @@ mod tests {
         workspace.add_cube();
         workspace.redo();
         assert_eq!(workspace.scene().objects().len(), 2);
+    }
+
+    #[test]
+    fn polygon_hit_test_selects_points_inside_faces() {
+        let polygon = [
+            Pos2::new(0.0, 0.0),
+            Pos2::new(10.0, 0.0),
+            Pos2::new(10.0, 10.0),
+            Pos2::new(0.0, 10.0),
+        ];
+        assert!(point_in_polygon(Pos2::new(5.0, 5.0), &polygon));
+        assert!(!point_in_polygon(Pos2::new(15.0, 5.0), &polygon));
+        assert!(!point_in_polygon(Pos2::new(5.0, 5.0), &[]));
     }
 
     #[test]
