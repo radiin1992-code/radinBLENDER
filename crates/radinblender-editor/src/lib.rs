@@ -364,6 +364,7 @@ impl BlenderWorkspace {
                         painter.rect_filled(viewport, 0.0, Color32::from_rgb(28, 31, 39));
                         draw_grid(&painter, viewport);
                         self.draw_scene(&painter, viewport);
+                        self.draw_vertex_handles(&painter, viewport);
 
                         if response.drag_started() && self.selection_mode == SelectionMode::Vertex {
                             if let Some(position) = response.interact_pointer_pos() {
@@ -698,6 +699,38 @@ impl BlenderWorkspace {
             }
         }
         nearest.map(|(id, _)| id)
+    }
+
+    fn draw_vertex_handles(&self, painter: &egui::Painter, rect: Rect) {
+        if self.selection_mode != SelectionMode::Vertex {
+            return;
+        }
+        let Some(id) = self.selected_object else { return; };
+        let Some(object) = self.scene.object(id) else { return; };
+        let world = object.mesh.transformed_vertices(object.transform);
+        for (index, point) in world.iter().enumerate() {
+            let Some((screen, _depth)) = self.project_point(rect, *point) else { continue; };
+            let selected = index == self.selected_vertex;
+            let radius = if selected { 7.0 } else { 5.0 };
+            let fill = if selected {
+                Color32::from_rgb(255, 170, 45)
+            } else {
+                Color32::from_rgb(235, 242, 255)
+            };
+            painter.circle_filled(screen, radius, fill);
+            painter.circle_stroke(
+                screen,
+                radius,
+                Stroke::new(1.5, Color32::from_rgb(25, 30, 40)),
+            );
+            if selected {
+                painter.circle_stroke(
+                    screen,
+                    radius + 3.0,
+                    Stroke::new(1.5, Color32::from_rgb(255, 210, 105)),
+                );
+            }
+        }
     }
 
     fn draw_scene(&self, painter: &egui::Painter, rect: Rect) {
