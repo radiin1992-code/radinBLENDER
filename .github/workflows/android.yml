@@ -49,7 +49,7 @@ jobs:
         run: |
           chmod +x upstream/rustudio/tools/android/build-apk.sh
           cd upstream/rustudio
-          tools/android/build-apk.sh --arm64
+          tools/android/build-apk.sh --arm64 --unlocked
 
       - name: Verify APK contents and package identity
         run: |

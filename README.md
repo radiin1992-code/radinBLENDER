@@ -2,7 +2,7 @@
 
 **A mobile-first 3D creation studio built on the RUSTUDIO Rust application, with a dedicated Blender-style modeling workspace and a Roblox workflow.**
 
-> **Current status:** source foundation and editor prototype. The official RUSTUDIO source is pinned as a Git submodule. The project-owned crates now include an editable polygon-mesh scene model and an egui workspace prototype with a projected 3D preview, orbit/zoom controls, scene hierarchy, numeric transforms, and face extrusion. The integration script now patches the pinned RUSTUDIO app shell with a Blender Studio dock tab and a dedicated Android application identity. The integrated app-shell compile is under CI verification; the lightweight preview is still not the final wgpu renderer. This is not yet a finished Android app or a Blender replacement.
+> **Current status:** source foundation and editor prototype. The official RUSTUDIO source is pinned as a Git submodule. The project-owned crates include an editable polygon-mesh scene model and an egui workspace prototype with a projected 3D preview, orbit/zoom controls, scene hierarchy, numeric transforms, face/edge/vertex editing, and undo/redo. The pinned RUSTUDIO app shell now compiles with the Blender Studio dock tab and native Android document-picker routing; both project-owned tests and integrated app-shell compile passed in CI. The Android APK workflow is prepared but has not yet been run, and no device installation test has been completed. The lightweight preview is still not the final wgpu renderer, and this is not yet a finished Android app or a Blender replacement.
 
 ## Source foundation
 
@@ -45,7 +45,7 @@ Run the project-owned workspace tests from the repository root:
 cargo test --workspace
 ```
 
-The upstream Android build instructions and required SDK/NDK/JDK versions are documented in the upstream [README](https://github.com/rustudio-org/rustudio#build-from-source). Android packaging and app identity changes will be handled after app-shell integration and a reproducible baseline build.
+The upstream Android build instructions and required SDK/NDK/JDK versions are documented in the upstream [README](https://github.com/rustudio-org/rustudio#build-from-source). Android packaging is the next verification step; the workflow refreshes Cargo's lockfile for the added local editor crate before building, because the upstream lockfile does not contain this project-owned workspace member.
 
 ## Licensing and attribution
 
