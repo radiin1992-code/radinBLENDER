@@ -137,6 +137,16 @@ body:not(.entered) .app{display:none!important}
 .rustudio-fallback{padding:8px;text-align:center;color:#aab8c3;font-size:11px}
 .rustudio-fallback a{color:#73c7ff}
 @media(max-width:520px){.launch-options{grid-template-columns:1fr}.launch-option{min-height:130px}.launch-card{padding:20px}.rustudio-bar{height:44px}}
+
+/* Pro modeling, rig presets, animation dock and universal MCP connectors */
+.ai-chip{display:inline-flex;align-items:center;padding:4px 8px;border:1px solid #485b70;border-radius:20px;color:#a9d2ff;font-size:10px;margin:3px 3px 3px 0}
+.ai-help{font-size:11px;line-height:1.55;color:#b9c3ce;background:#1a222c;border:1px solid #384653;border-radius:9px;padding:10px;margin:8px 0}
+.timeline-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.timeline-row button{flex:1;min-width:60px;font-size:11px;padding:8px 6px}
+.timeline-meter{height:6px;border-radius:6px;background:#333c47;overflow:hidden;margin:10px 0 5px}
+.timeline-meter span{display:block;width:0;height:100%;background:#65b5ff;transition:width .1s}
+.preset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.preset-grid button{font-size:11px;padding:9px 5px}
 </style></head>
 <body>
 <section id="launcher">
@@ -161,7 +171,7 @@ body:not(.entered) .app{display:none!important}
 <div class="studio-ribbon" role="toolbar" aria-label="Modeling tools">
  <div class="ribbon-group"><span class="ribbon-caption">Select & transform</span><button class="ribbon-btn active" data-tool="select">↖ Select</button><button class="ribbon-btn" data-tool="move">✥ Move</button><button class="ribbon-btn" data-tool="rotate">⟳ Rotate</button><button class="ribbon-btn" data-tool="scale">⤢ Scale</button></div>
  <div class="ribbon-group"><span class="ribbon-caption">Insert</span><button class="ribbon-btn" data-add="cube">＋ Cube</button><button class="ribbon-btn" data-add="sphere">◉ Sphere</button><button class="ribbon-btn" data-add="cylinder">Cylinder</button><button class="ribbon-btn" data-add="cone">Cone</button><button class="ribbon-btn" data-add="torus">Torus</button></div>
- <div class="ribbon-group"><span class="ribbon-caption">Workspace</span><button class="ribbon-btn" id="panelRibbon">☷ Explorer</button><button class="ribbon-btn" id="cloudRibbon">☁ Cloud</button><button class="ribbon-btn" id="mcpRibbon">⌁ MCP</button><button class="ribbon-btn" id="saveRibbon">Save</button><button class="ribbon-btn" id="exportRibbon">Export GLB</button></div>
+ <div class="ribbon-group"><span class="ribbon-caption">Animation</span><button class="ribbon-btn" id="animPlayRibbon">▶ Play</button><button class="ribbon-btn" id="animStopRibbon">■ Stop</button></div><div class="ribbon-group"><span class="ribbon-caption">Workspace</span><button class="ribbon-btn" id="panelRibbon">☷ Explorer</button><button class="ribbon-btn" id="cloudRibbon">☁ Cloud</button><button class="ribbon-btn" id="mcpRibbon">⌁ MCP</button><button class="ribbon-btn" id="saveRibbon">Save</button><button class="ribbon-btn" id="exportRibbon">Export GLB</button></div>
 </div>
 <main><nav class="tools">
 <button class="tool active" title="Select" data-tool="select">↖</button><button class="tool" title="Move" data-tool="move">✥</button><button class="tool" title="Rotate" data-tool="rotate">⟳</button><button class="tool" title="Scale" data-tool="scale">⤢</button><div class="tool-sep"></div>
@@ -169,7 +179,7 @@ body:not(.entered) .app{display:none!important}
 <button class="tool" title="Scene panel" id="panelToggle">☷</button><button class="tool" title="MCP connection" id="mcpTool">⌁</button>
 </nav>
 <section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="rotate-tip">برای فضای کاری بهتر، گوشی را افقی بچرخان<br>ابزارها و پنل‌ها خودکار مرتب می‌شوند</div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
-<div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Connect ChatGPT to this live editor. Keep this studio open while ChatGPT uses its tools. Your private link acts as the access key—do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><p>For a custom MCP connection, paste the URL above into your MCP connector. No API key or in-app ChatGPT login is required.</p><div class="config" id="mcpConfig">Transport: Streamable HTTP
+<div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Universal MCP endpoint for compatible AI clients. Keep the studio open while an AI controls the live scene. The private URL is a secret credential; do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><div class="ai-help"><b>Universal AI connector</b><br><span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span><span class="ai-chip">Gemini</span><span class="ai-chip">MCP-compatible clients</span><br>Use the same private MCP URL in each client’s MCP / custom connector settings. Select Streamable HTTP when asked. Some clients require a desktop/CLI MCP host or an administrator to enable remote connectors; provider support varies. This link grants scene-editing access.</div><div class="config">Transport: MCP Streamable HTTP\nAuthentication: secret URL token\nTools: modeling · transforms · materials · animation · VFX · scene export\nClient: any app that supports remote MCP</div><div class="config" id="mcpConfig">Transport: Streamable HTTP
 Status: disabled</div></div><div class="modal-actions"><button class="ghost" id="mcpClose">Close</button></div></div></div>
 <div class="overlay" id="cloudOverlay"><div class="modal">
 <h2>☁ radinBLENDER Cloud</h2>
@@ -192,7 +202,8 @@ Status: disabled</div></div><div class="modal-actions"><button class="ghost" id=
 </div></div><div class="toast" id="toast"></div></section>
 <aside class="side" id="sidePanel"><div class="section"><div class="tree-head"><h3>Scene hierarchy</h3><button class="ghost" id="addMenu" style="padding:5px 8px">＋</button></div><div class="tree" id="sceneTree"></div></div>
 <div class="section"><h3>Transform</h3><div id="noSelection" style="color:var(--muted);font-size:12px">Select an object to edit its transform.</div><div id="inspector" hidden><div class="field"><label>Name</label><input id="objName" maxlength="64"></div><div class="field"><label>Position</label><div class="xyz"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div></div><div class="field"><label>Rotation °</label><div class="xyz"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div></div><div class="field"><label>Scale</label><div class="xyz"><input id="sx" type="number" step=".1" min=".01"><input id="sy" type="number" step=".1" min=".01"><input id="sz" type="number" step=".1" min=".01"></div></div><div class="field"><label>Color</label><input id="objColor" type="color" value="#4de0c1"></div><div class="inspector-actions"><button id="duplicateBtn">Duplicate</button><button class="danger" id="deleteBtn">Delete</button></div></div></div>
-<div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><div style="display:flex;gap:5px;margin-top:7px"><button id="exportObjBtn" style="flex:1;font-size:10px">OBJ</button><button id="exportRbxmxBtn" style="flex:1;font-size:10px">Roblox XML</button><button id="exportLuaBtn" style="flex:1;font-size:10px">Luau</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div></aside></main>
+<div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><div style="display:flex;gap:5px;margin-top:7px"><button id="exportObjBtn" style="flex:1;font-size:10px">OBJ</button><button id="exportRbxmxBtn" style="flex:1;font-size:10px">Roblox XML</button><button id="exportLuaBtn" style="flex:1;font-size:10px">Luau</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div><div class="section"><h3>Model Library · Rigged presets</h3><div class="preset-grid"><button data-model="dragon">Dragon</button><button data-model="warrior">Warrior</button><button data-model="wolf">Wolf</button><button data-model="robot">Mech</button></div><p style="font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0 0">Procedural multi-part models with named rig pieces for animation and AI editing.</p></div>
+<div class="section"><h3>Animation Studio</h3><div class="field"><label>Motion</label><select id="animationPreset"><option value="idle">Idle / breathe</option><option value="walk">Walk cycle</option><option value="run">Run cycle</option><option value="fly">Fly / flap</option><option value="attack">Attack</option><option value="roar">Roar</option><option value="spin">Showcase spin</option></select></div><div class="timeline-row"><button class="primary" id="playAnimation">▶ Play</button><button id="stopAnimation">■ Stop</button></div><div class="timeline-meter"><span id="timelineProgress"></span></div><div style="font-size:10px;color:var(--muted)" id="animationStatus">No animation playing</div><div class="field"><label>Speed</label><input id="animationSpeed" type="range" min=".25" max="2.5" step=".05" value="1"></div></div></aside></main>
 <footer><div class="status"><span id="engineStatus">● Engine ready</span><span id="objectCount">0 objects</span></div><span>radinBLENDER WEB · THREE.JS</span></footer>
 </div>
 <script type="module">
@@ -235,6 +246,89 @@ case"gable":{const s=new THREE.Shape();s.moveTo(-.6,-.6);s.lineTo(.6,-.6);s.line
 default:return new THREE.BoxGeometry(1.2,1.2,1.2)
 }}
 function addObject(type="cube",name){const mat=new THREE.MeshStandardMaterial({...materialDefaults,color:materialDefaults.color});const mesh=new THREE.Mesh(geometry(type),mat);mesh.name=name||type[0].toUpperCase()+type.slice(1)+"_"+(world.children.length+1);mesh.position.set(0,.7,0);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.kind=type;mesh.userData.radinId=crypto.randomUUID();world.add(mesh);select(mesh);refresh();return mesh}
+
+function addRigPart(kind,label,position,scale,color,rotation=[0,0,0]){
+ const o=makePart({kind,label,position,scale,color});o.rotation.set(...rotation.map(v=>THREE.MathUtils.degToRad(v)));return o;
+}
+function createModelPreset(preset,baseName){
+ const before=new Set(world.children), n=baseName||preset[0].toUpperCase()+preset.slice(1);
+ const part=(kind,suffix,pos,scale,color,rot)=>addRigPart(kind,n+"_"+suffix,pos,scale,color,rot);
+ if(preset==="dragon"){
+  const c="#315b66",belly="#a9a27c",wing="#743e57",horn="#d7c6a2",eye="#ffd45c";
+  part("capsule","Body",[0,1.35,0],[1.35,.72,.72],c);
+  part("capsule","Neck",[0,1.9,-.72],[.48,.65,.48],c,[35,0,0]);
+  part("sphere","Head",[0,2.25,-1.25],[.62,.48,.62],c);
+  part("cone","Muzzle",[0,2.08,-1.78],[.34,.62,.34],belly,[90,0,0]);
+  part("sphere","Eye_L",[-.48,2.38,-1.53],[.12,.13,.09],eye);
+  part("sphere","Eye_R",[.48,2.38,-1.53],[.12,.13,.09],eye);
+  part("cone","Horn_L",[-.36,2.75,-1.05],[.16,.65,.16],horn,[-25,0,-22]);
+  part("cone","Horn_R",[.36,2.75,-1.05],[.16,.65,.16],horn,[-25,0,22]);
+  part("capsule","Tail_01",[0,1.35,.85],[.42,.4,.7],c);
+  part("capsule","Tail_02",[0,1.35,1.55],[.28,.3,.62],c);
+  part("cone","Tail_Tip",[0,1.35,2.12],[.2,.6,.2],horn,[90,0,0]);
+  for(const side of [-1,1]){
+   const tag=side<0?"L":"R";
+   part("capsule","Leg_Front_"+tag,[side*.62,.72,-.55],[.28,.72,.3],c,[0,0,side*10]);
+   part("capsule","Leg_Back_"+tag,[side*.62,.72,.62],[.34,.8,.36],c,[0,0,side*8]);
+   part("cone","Claw_F_"+tag,[side*.62,.34,-.75],[.11,.32,.11],horn,[90,0,0]);
+   part("cone","Claw_B_"+tag,[side*.62,.34,.45],[.11,.32,.11],horn,[90,0,0]);
+   part("wedge","Wing_"+tag,[side*1.05,1.9,.05],[1.55,.12,1.05],wing,[0,side*18,side*15]);
+   part("capsule","WingArm_"+tag,[side*1.65,2.12,.15],[.12,.12,1.1],horn,[0,0,side*40]);
+   for(let j=0;j<4;j++)part("cone","Spine_"+tag+"_"+j,[side*.18,2.03-j*.13,.2+j*.37],[.12,.35,.12],horn,[0,0,side*12]);
+  }
+ }else if(preset==="warrior"){
+  const armor="#657b9b",metal="#c6a76c",skin="#d5aa86";
+  part("capsule","Torso",[0,1.5,0],[.68,.9,.42],armor);
+  part("sphere","Head",[0,2.55,0],[.38,.45,.36],skin);
+  part("capsule","Helmet",[0,2.83,0],[.48,.25,.44],metal);
+  part("capsule","Arm_L",[-.85,1.65,0],[.22,.75,.22],armor,[0,0,-22]);
+  part("capsule","Arm_R",[.85,1.65,0],[.22,.75,.22],armor,[0,0,22]);
+  part("capsule","Leg_L",[-.28,.52,0],[.25,.78,.28],armor);
+  part("capsule","Leg_R",[.28,.52,0],[.25,.78,.28],armor);
+  part("capsule","Sword",[1.18,1.8,-.12],[.09,1.1,.09],metal,[0,0,-18]);
+  part("torus","Shield",[-1.12,1.55,-.15],[.5,.65,.12],metal,[90,0,0]);
+  part("cone","Crest",[0,3.2,0],[.14,.5,.14],metal);
+ }else if(preset==="wolf"){
+  const fur="#707b86",dark="#343d49",gold="#e6c46c";
+  part("capsule","Body",[0,1.15,0],[1.15,.58,.52],fur);
+  part("sphere","Head",[0,1.72,-.85],[.48,.43,.48],fur);
+  part("cone","Snout",[0,1.58,-1.35],[.24,.5,.24],dark,[90,0,0]);
+  part("cone","Ear_L",[-.3,2.15,-.75],[.16,.48,.16],dark);
+  part("cone","Ear_R",[.3,2.15,-.75],[.16,.48,.16],dark);
+  part("sphere","Eye_L",[-.38,1.82,-1.12],[.08,.09,.08],gold);
+  part("sphere","Eye_R",[.38,1.82,-1.12],[.08,.09,.08],gold);
+  for(const side of [-1,1]){const tag=side<0?"L":"R";part("capsule","FrontLeg_"+tag,[side*.62,.55,-.5],[.18,.65,.2],fur);part("capsule","BackLeg_"+tag,[side*.62,.55,.55],[.2,.7,.22],fur);part("cone","Claw_"+tag,[side*.62,.22,-.68],[.08,.22,.08],gold,[90,0,0])}
+  part("capsule","Tail",[0,1.35,1.05],[.2,.8,.2],fur,[55,0,0]);
+ }else if(preset==="robot"){
+  const shell="#718ca7",dark="#252f3b",glow="#54e5ff";
+  part("cube","Core",[0,1.65,0],[.95,1.05,.62],shell);
+  part("cube","Head",[0,2.65,-.08],[.65,.55,.55],dark);
+  part("cube","Visor",[0,2.68,-.38],[.48,.18,.06],glow);
+  for(const side of [-1,1]){const tag=side<0?"L":"R";part("capsule","Arm_"+tag,[side*.78,1.68,0],[.2,.72,.2],shell,[0,0,side*15]);part("cube","Hand_"+tag,[side*.8,1.05,0],[.3,.22,.3],dark);part("capsule","Leg_"+tag,[side*.28,.55,0],[.22,.65,.22],dark);part("cube","Foot_"+tag,[side*.28,.18,-.16],[.36,.18,.55],shell)}
+  part("cylinder","Backpack",[0,1.7,.48],[.6,.7,.35],dark);
+ }
+ const created=world.children.filter(o=>!before.has(o));
+ if(!created.length)throw Error("Unknown model preset: "+preset);
+ selected=created[0];refresh();return {ok:true,preset,name:n,parts:created.length,objects:created.map(o=>o.name)};
+}
+function playAnimationPreset(preset,speed=1){
+ const all=world.children;if(!all.length)throw Error("Create or add a model before playing an animation.");
+ const frames=[],duration=["attack","roar"].includes(preset)?1.5:preset==="spin"?3:2.4;
+ const add=(o,time,rotation,position)=>{if(!o)return;frames.push({name:o.name,time,rotation_deg:rotation||o.rotation.toArray().slice(0,3).map(THREE.MathUtils.radToDeg),position:position||o.position.toArray()})};
+ const pairs=all.filter(o=>/Wing_[LR]$/.test(o.name));
+ if(["fly","idle","roar"].includes(preset))for(const o of pairs){const sign=o.name.endsWith("_L")?-1:1;add(o,0,[0,0,sign*18]);add(o,duration/2,[0,0,sign*(preset==="fly"?-55:preset==="roar"?34:8)]);add(o,duration,[0,0,sign*18])}
+ if(["walk","run"].includes(preset))all.filter(o=>/Leg_(Front|Back)_[LR]$|FrontLeg_[LR]$|BackLeg_[LR]$|Arm_[LR]$/.test(o.name)).forEach((o,i)=>{const a=i%2?25:-25;add(o,0,[a,0,0]);add(o,duration/2,[-a,0,0]);add(o,duration,[a,0,0])});
+ if(preset==="attack"){const head=all.find(o=>o.name.endsWith("_Head")),body=all.find(o=>o.name.endsWith("_Torso")||o.name.endsWith("_Body"));add(head,0,[0,0,0]);add(head,.45,[-35,0,0]);add(head,.9,[25,0,0]);add(head,1.5,[0,0,0]);add(body,0,[0,0,0]);add(body,.45,[20,0,0]);add(body,.9,[-10,0,0]);add(body,1.5,[0,0,0])}
+ if(preset==="roar"){const head=all.find(o=>o.name.endsWith("_Head"));add(head,0,[0,0,0]);add(head,.45,[-25,0,0]);add(head,1.1,[-35,0,0]);add(head,duration,[0,0,0])}
+ if(preset==="spin")for(const o of all){const p=o.position.toArray();add(o,0,[0,0,0],p);add(o,duration,[0,360,0],p)}
+ if(preset==="idle"){const body=all.find(o=>o.name.endsWith("_Body")||o.name.endsWith("_Torso")||o.name.endsWith("_Core"));add(body,0,[0,0,0]);add(body,duration/2,[4,0,0]);add(body,duration,[0,0,0])}
+ if(!frames.length)for(const o of all.slice(0,8)){add(o,0,[0,0,0]);add(o,duration/2,[0,20,0]);add(o,duration,[0,0,0])}
+ activeAnimation={duration,loop:!["attack","roar","spin"].includes(preset),keyframes:frames,startedAt:performance.now(),speed:Math.max(.25,Math.min(2.5,speed))};
+ for(const o of all)o.userData.animBase={position:o.position.toArray(),rotation_deg:o.rotation.toArray().slice(0,3).map(THREE.MathUtils.radToDeg),scale:o.scale.toArray()};
+ $("animationStatus").textContent="Playing · "+preset+" · "+speed.toFixed(2)+"×";return {ok:true,preset,duration,loop:activeAnimation.loop,keyframes:frames.length};
+}
+function stopAnimation(){if(activeAnimation){activeAnimation=null;for(const o of world.children){const b=o.userData.animBase;if(b){o.position.fromArray(b.position);o.rotation.set(...b.rotation_deg.map(THREE.MathUtils.degToRad));o.scale.fromArray(b.scale)}}$("animationStatus").textContent="Stopped"}}
+
 function select(obj){selected=obj;refreshTree();syncInspector()}
 function refreshTree(){const tree=$("sceneTree");tree.innerHTML="";world.children.forEach(o=>{const row=document.createElement("div");row.className="tree-item"+(o===selected?" selected":"");row.innerHTML='<span class="tree-icon">◇</span><span></span>';row.lastChild.textContent=o.name;row.onclick=()=>select(o);tree.appendChild(row)});$("objectCount").textContent=world.children.length+" objects"}
 function syncInspector(){const has=!!selected;$("noSelection").hidden=has;$("inspector").hidden=!has;if(!has)return;$("objName").value=selected.name;$("px").value=selected.position.x.toFixed(2);$("py").value=selected.position.y.toFixed(2);$("pz").value=selected.position.z.toFixed(2);$("rx").value=THREE.MathUtils.radToDeg(selected.rotation.x).toFixed(0);$("ry").value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0);$("rz").value=THREE.MathUtils.radToDeg(selected.rotation.z).toFixed(0);$("sx").value=selected.scale.x.toFixed(2);$("sy").value=selected.scale.y.toFixed(2);$("sz").value=selected.scale.z.toFixed(2);$("objColor").value="#"+selected.material.color.getHexString()}
@@ -263,7 +357,7 @@ let activeAnimation=null,cutsceneState=null;
 function applyAnimation(now){
 if(!activeAnimation)return;
 const animation=activeAnimation;
-let t=(now-animation.startedAt)/1000;
+let t=(now-animation.startedAt)/1000*(animation.speed||1);
 const finished=!animation.loop&&t>=animation.duration;
 if(animation.loop)t=((t%animation.duration)+animation.duration)%animation.duration;
 else t=Math.min(t,animation.duration);
@@ -279,7 +373,7 @@ if(left.position||right.position)o.position.fromArray(mix("position",o.position.
 if(left.scale||right.scale)o.scale.fromArray(mix("scale",o.scale.toArray()));
 if(left.rotation_deg||right.rotation_deg)o.rotation.set(...mix("rotation_deg",o.rotation.toArray().slice(0,3),v=>THREE.MathUtils.degToRad(v)));
 }
-if(finished)activeAnimation=null;
+if(finished){activeAnimation=null;const status=document.getElementById("animationStatus");if(status)status.textContent="Animation complete"}const progress=document.getElementById("timelineProgress");if(progress)progress.style.width=(Math.min(1,t/animation.duration)*100)+"%";
 }
 function applyCutscene(now){
 if(!cutsceneState)return;
@@ -399,6 +493,9 @@ case"clear_vfx":{let removed=0;for(const o of world.children){for(const c of [..
 case"set_cutscene":{if(!Array.isArray(args.shots)||args.shots.length>8)throw Error("A cutscene supports up to 8 shots");cutsceneState=args.shots.length?{shots:args.shots.map(s=>({...s})),startedAt:performance.now()}:null;if(cutsceneState){camera.position.fromArray(args.shots[0].position);controls.target.fromArray(args.shots[0].target)}result={ok:true,shots:args.shots.length,playing:Boolean(cutsceneState)};break}
 case"get_scene":result=serialize();break;
 case"check_model":{const names=new Set(),issues=[];for(const o of world.children){if(names.has(o.name))issues.push({type:"duplicate_name",name:o.name});names.add(o.name);if(![...o.position.toArray(),...o.rotation.toArray(),...o.scale.toArray()].every(Number.isFinite))issues.push({type:"invalid_transform",name:o.name});if(o.scale.toArray().some(v=>v<=0))issues.push({type:"non_positive_scale",name:o.name});if(o.position.y<-.01)issues.push({type:"below_origin",name:o.name})}result={ok:issues.length===0,objects:world.children.length,issues,checkedAt:new Date().toISOString()};break}
+case"create_model_preset":{result=createModelPreset(args.preset,args.name);break}
+case"play_animation_preset":{result=playAnimationPreset(args.preset,args.speed||1);break}
+case"stop_animation":{stopAnimation();result={ok:true,stopped:true};break}
 case"get_export":{if(args.format==="obj")result={format:"obj",content:new OBJExporter().parse(world)};else result={format:args.format,content:exportRoblox(args.format)};break}
 default:throw Error("Unknown editor action: "+action)
 }
@@ -463,5 +560,10 @@ $("enterRustudio").onclick=()=>{document.body.classList.remove("entered");$("lau
 $("backFromRustudio").onclick=()=>{$("rustudioMode").hidden=true;$("launcher").hidden=false;};
 $("backToLobby").onclick=()=>{document.body.classList.remove("entered");$("launcher").hidden=false;};
 window.addEventListener("orientationchange",()=>setTimeout(()=>window.dispatchEvent(new Event("resize")),180));
+
+document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{try{const result=createModelPreset(b.dataset.model);toast(result.preset+" created · "+result.parts+" parts")}catch(e){toast(e.message)}});
+function runSelectedAnimation(){try{const speed=Number($("animationSpeed").value||1);const result=playAnimationPreset($("animationPreset").value,speed);$("animationStatus").textContent="Playing · "+result.preset+" · "+speed.toFixed(2)+"×";$("timelineProgress").style.width="0%"}catch(e){toast(e.message)}}
+$("playAnimation").onclick=runSelectedAnimation;$("animPlayRibbon").onclick=runSelectedAnimation;
+$("stopAnimation").onclick=()=>stopAnimation();$("animStopRibbon").onclick=()=>stopAnimation();
 restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();
 </script></body></html>
