@@ -63,3 +63,6 @@ RUSTUDIO is independent of Roblox Corporation and is not endorsed by Roblox.
 ## Online Three.js + MCP implementation
 
 The browser-based implementation is being developed on the `web-threejs-mcp-foundation` branch. It uses HTML and Three.js for the live 3D editor, with the official split MCP TypeScript SDK v2, the 2026-07-28 protocol revision, a stateless compatibility path for 2025-era clients, and a WebSocket bridge into the open scene. It does not require Blender to be installed. See [WEB_STUDIO.md](WEB_STUDIO.md) for setup, deployment, available tools, and current limitations. This web implementation is a separate development track; it has not yet replaced the existing Android/RUSTUDIO build.
+
+
+The web MCP toolset has expanded to batch and custom mesh creation, transforms/materials, mirroring and arrays, animation, particle VFX, camera cutscenes, model validation, and OBJ/RBXMX/Luau export. See [WEB_STUDIO.md](WEB_STUDIO.md) and [SUPABASE_ARCHITECTURE.md](SUPABASE_ARCHITECTURE.md) for current scope and the planned persistence architecture.
