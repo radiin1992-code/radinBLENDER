@@ -1411,4 +1411,25 @@ mod tests {
         assert!(!workspace.execute_mcp_command(&invalid).0);
     }
 
+    #[test]
+    fn camera_target_is_the_viewport_projection_center() {
+        let mut workspace=BlenderWorkspace::default();
+        workspace.camera.target=Vec3::new(3.0,1.0,-2.0);
+        let rect=Rect::from_min_size(Pos2::ZERO,Vec2::new(500.0,400.0));
+        let (screen,depth)=workspace.project_point(rect,workspace.camera.target).unwrap();
+        assert!(screen.distance(rect.center())<0.001);
+        assert!(depth>0.0);
+    }
+
+    #[test]
+    fn hidden_objects_are_not_pickable() {
+        let mut workspace=BlenderWorkspace::default();
+        let id=workspace.selected_object().unwrap();
+        let rect=Rect::from_min_size(Pos2::ZERO,Vec2::new(500.0,500.0));
+        let center=workspace.project_point(rect,Vec3::ZERO).unwrap().0;
+        assert_eq!(workspace.pick_object(rect,center),Some(id));
+        workspace.object_visuals.get_mut(&id).unwrap().visible=false;
+        assert_eq!(workspace.pick_object(rect,center),None);
+    }
+
 }
