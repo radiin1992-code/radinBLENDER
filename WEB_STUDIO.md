@@ -1,0 +1,50 @@
+# radinBLENDER Web Studio (Three.js + MCP)
+
+This is the online-first, browser-based implementation track for radinBLENDER. It is separate from the existing Rust/RUSTUDIO Android integration while the new architecture is validated.
+
+## Run locally
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+npm run check
+npm test
+npm start
+```
+
+Open `http://localhost:3000`. The viewport loads Three.js modules from jsDelivr, so the first launch needs an internet connection.
+
+## Deploy as one web service
+
+Deploy the repository root as a Node web service (for example, on Render):
+
+- Build command: `npm install --no-audit --no-fund`
+- Start command: `npm start`
+- Runtime: Node.js 20+
+- Health check path: `/api/health`
+
+The same service hosts the HTML app, WebSocket editor bridge, and Streamable HTTP MCP endpoint. Do not deploy the MCP endpoint as a static site: it needs a running Node process and WebSocket support.
+
+## How the bridge works
+
+1. The studio creates a random, private session token when MCP is enabled.
+2. The browser opens an authenticated WebSocket to the Node service.
+3. ChatGPT connects to the generated `/mcp/<private-token>` Streamable HTTP endpoint.
+4. MCP tool calls are validated by the server, sent to the active editor over WebSocket, executed against real Three.js objects, and returned to the MCP client.
+5. **New link** revokes the previous token before issuing another. **Revoke** disables the endpoint.
+
+Available tools: `create_object`, `transform_object`, `set_material`, `delete_object`, `get_scene`, and `clear_scene`.
+
+## Current scope and honest limitations
+
+- The editor has a real Three.js scene, orbit camera, primitive creation, selection, transform/material inspector, local `.radin3d` JSON save/open, and GLB export.
+- The MCP bridge uses the official `@modelcontextprotocol/sdk` Streamable HTTP transport. Three.js is the viewport engine; it does not run MCP itself.
+- The editor tab must remain open and connected while ChatGPT issues scene-changing tools.
+- Session tokens are currently held in server memory. A service restart invalidates links; use one server instance. Multi-instance hosting needs shared session storage and message routing before it is enabled.
+- This is a working foundation, not a finished Blender replacement. Sculpting, UV editing, rigging, animation authoring, PBR texture workflows, and full project-cloud persistence are not implemented yet.
+- The web app is not packaged into an Android APK in this branch. Android WebView packaging and device testing are a later verification step.
+
+## Security notes
+
+Treat the generated MCP URL like a password. Anyone who has it can control the open scene. Revoke or rotate it if it is exposed. Do not commit generated session URLs or tokens.
