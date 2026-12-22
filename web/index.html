@@ -285,8 +285,9 @@ function createModelPreset(preset,baseName){
   part("capsule","Arm_R",[.85,1.65,0],[.22,.75,.22],armor,[0,0,22]);
   part("capsule","Leg_L",[-.28,.52,0],[.25,.78,.28],armor);
   part("capsule","Leg_R",[.28,.52,0],[.25,.78,.28],armor);
-  part("capsule","Sword",[1.18,1.8,-.12],[.09,1.1,.09],metal,[0,0,-18]);
-  part("torus","Shield",[-1.12,1.55,-.15],[.5,.65,.12],metal,[90,0,0]);
+  part("capsule","Pauldron_L",[-.78,2.1,0],[.34,.24,.34],metal);
+  part("capsule","Pauldron_R",[.78,2.1,0],[.34,.24,.34],metal);
+  part("cube","Chest_Crest",[0,1.75,-.39],[.28,.32,.08],metal);
   part("cone","Crest",[0,3.2,0],[.14,.5,.14],metal);
  }else if(preset==="wolf"){
   const fur="#707b86",dark="#343d49",gold="#e6c46c";
