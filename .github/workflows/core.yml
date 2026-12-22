@@ -18,3 +18,17 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Test project-owned core
         run: cargo test --workspace
+
+  upstream-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project and pinned RUSTUDIO source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Apply Blender workspace integration
+        run: python3 tools/apply-rustudio-integration.py
+      - name: Compile integrated RUSTUDIO application
+        run: cargo check --manifest-path upstream/rustudio/Cargo.toml -p rustudio
