@@ -32,6 +32,8 @@ pub struct BlenderWorkspace {
     camera: OrbitCamera,
     show_scene_panel: bool,
     show_properties_panel: bool,
+    show_project_panel: bool,
+    project_json_buffer: String,
     status: String,
 }
 
@@ -50,6 +52,8 @@ impl Default for BlenderWorkspace {
             camera: OrbitCamera::default(),
             show_scene_panel: false,
             show_properties_panel: false,
+            show_project_panel: false,
+            project_json_buffer: String::new(),
             status: "Ready · Cube created".to_owned(),
         }
     }
@@ -113,6 +117,26 @@ impl BlenderWorkspace {
         self.selected_face = 0;
         self.status = "Project loaded".to_owned();
         Ok(())
+    }
+
+    /// Copy the current project into the editable JSON transfer buffer.
+    pub fn export_project_to_buffer(&mut self) {
+        match self.save_project_json() {
+            Ok(json) => {
+                self.project_json_buffer = json;
+                self.status = "Project JSON prepared in transfer panel".to_owned();
+            }
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
+    /// Load a project from the JSON transfer buffer after full validation.
+    pub fn import_project_from_buffer(&mut self) {
+        let source = self.project_json_buffer.clone();
+        match self.load_project_json(&source) {
+            Ok(()) => self.status = "Project imported from JSON buffer".to_owned(),
+            Err(error) => self.status = error.to_string(),
+        }
     }
 
     pub fn add_cube(&mut self) {
@@ -214,6 +238,7 @@ impl BlenderWorkspace {
                 if ui.button("Delete").clicked() { self.delete_selected(); }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
                 if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
+                if ui.button("Project JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
                 if ui.button("Front").clicked() {
                     self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera };
                 }
@@ -354,6 +379,24 @@ impl BlenderWorkspace {
                 }
             });
 
+            if self.show_project_panel {
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.heading("Project Transfer");
+                    if ui.button("Export Current Scene").clicked() {
+                        self.export_project_to_buffer();
+                    }
+                    if ui.button("Import JSON").clicked() {
+                        self.import_project_from_buffer();
+                    }
+                });
+                ui.add_sized(
+                    Vec2::new(ui.available_width(), 132.0),
+                    egui::TextEdit::multiline(&mut self.project_json_buffer)
+                        .font(egui::TextStyle::Monospace)
+                        .hint_text("Versioned radinBLENDER project JSON…"),
+                );
+            }
             ui.separator();
             ui.horizontal(|ui| {
                 ui.label("radinBLENDER");
@@ -568,6 +611,29 @@ mod tests {
         assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices[0], Vec3::new(-1.0, -1.0, -1.0));
         workspace.redo();
         assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices[0], Vec3::new(-2.0, -1.0, -1.0));
+    }
+
+    #[test]
+    fn project_transfer_buffer_exports_and_imports_scene() {
+        let mut workspace = BlenderWorkspace::default();
+        workspace.add_sphere();
+        workspace.export_project_to_buffer();
+        assert!(workspace.project_json_buffer.contains("format"));
+        let mut restored = BlenderWorkspace::default();
+        restored.project_json_buffer = workspace.project_json_buffer.clone();
+        restored.import_project_from_buffer();
+        assert_eq!(restored.scene(), workspace.scene());
+        assert_eq!(restored.scene().objects().len(), 2);
+    }
+
+    #[test]
+    fn invalid_transfer_buffer_keeps_current_scene_intact() {
+        let mut workspace = BlenderWorkspace::default();
+        let before = workspace.scene().clone();
+        workspace.project_json_buffer = "{broken".to_owned();
+        workspace.import_project_from_buffer();
+        assert_eq!(workspace.scene(), &before);
+        assert!(workspace.status().contains("JSON") || workspace.status().contains("json"));
     }
 
     #[test]
