@@ -8,7 +8,7 @@ use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use radinblender_core::{Mesh, ProjectError, ProjectFile, Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum SelectionMode { Object, Face }
+enum SelectionMode { Object, Vertex, Edge, Face }
 
 #[derive(Clone, Copy, Debug)]
 struct OrbitCamera {
@@ -32,7 +32,9 @@ pub struct BlenderWorkspace {
     selection_mode: SelectionMode,
     selected_face: usize,
     selected_vertex: usize,
+    selected_edge: usize,
     extrusion_distance: f32,
+    inset_thickness: f32,
     camera: OrbitCamera,
     show_scene_panel: bool,
     show_properties_panel: bool,
@@ -53,7 +55,9 @@ impl Default for BlenderWorkspace {
             selection_mode: SelectionMode::Object,
             selected_face: 1,
             selected_vertex: 0,
+            selected_edge: 0,
             extrusion_distance: 0.5,
+            inset_thickness: 0.2,
             camera: OrbitCamera::default(),
             show_scene_panel: false,
             show_properties_panel: false,
@@ -231,6 +235,28 @@ impl BlenderWorkspace {
         }
     }
 
+    pub fn delete_selected_face(&mut self) {
+        let Some(id) = self.selected_object else { self.status = "Select an object first".to_owned(); return; };
+        let Some(object) = self.scene.object_mut(id) else { self.status = "Selected object no longer exists".to_owned(); self.selected_object = None; return; };
+        match object.mesh.delete_face(self.selected_face) {
+            Ok(()) => {
+                self.selected_face = self.selected_face.min(object.mesh.faces.len().saturating_sub(1));
+                self.status = "Selected face deleted".to_owned();
+                self.record_history();
+            },
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
+    pub fn inset_selected_face(&mut self) {
+        let Some(id) = self.selected_object else { self.status = "Select an object first".to_owned(); return; };
+        let Some(object) = self.scene.object_mut(id) else { self.status = "Selected object no longer exists".to_owned(); self.selected_object = None; return; };
+        match object.mesh.inset_face(self.selected_face, self.inset_thickness) {
+            Ok(()) => { self.status = format!("Face {} inset", self.selected_face); self.record_history(); },
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
     pub fn show(&mut self, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             ui.horizontal_wrapped(|ui| {
@@ -242,8 +268,10 @@ impl BlenderWorkspace {
                 if ui.button("Cylinder").clicked() { self.add_cylinder(); }
                 if ui.button("Sphere").clicked() { self.add_sphere(); }
                 if ui.button("Delete").clicked() { self.delete_selected(); }
-                if ui.selectable_label(self.selection_mode == SelectionMode::Object, "Object Mode").clicked() { self.selection_mode = SelectionMode::Object; }
-                if ui.selectable_label(self.selection_mode == SelectionMode::Face, "Face Mode").clicked() { self.selection_mode = SelectionMode::Face; }
+                if ui.selectable_label(self.selection_mode == SelectionMode::Object, "Object").clicked() { self.selection_mode = SelectionMode::Object; }
+                if ui.selectable_label(self.selection_mode == SelectionMode::Vertex, "Vertex").clicked() { self.selection_mode = SelectionMode::Vertex; }
+                if ui.selectable_label(self.selection_mode == SelectionMode::Edge, "Edge").clicked() { self.selection_mode = SelectionMode::Edge; }
+                if ui.selectable_label(self.selection_mode == SelectionMode::Face, "Face").clicked() { self.selection_mode = SelectionMode::Face; }
                 if ui.button("Scene").clicked() { self.show_scene_panel = !self.show_scene_panel; }
                 if ui.button("Properties").clicked() { self.show_properties_panel = !self.show_properties_panel; }
                 if ui.button("Project JSON").clicked() { self.show_project_panel = !self.show_project_panel; }
@@ -322,6 +350,20 @@ impl BlenderWorkspace {
                                             self.status = format!("Selected face {face} on object {id}");
                                         }
                                     }
+                                    SelectionMode::Vertex => {
+                                        if let Some((id, vertex)) = self.pick_vertex(viewport, position) {
+                                            self.selected_object = Some(id);
+                                            self.selected_vertex = vertex;
+                                            self.status = format!("Selected vertex {vertex} on object {id}");
+                                        }
+                                    }
+                                    SelectionMode::Edge => {
+                                        if let Some((id, edge)) = self.pick_edge(viewport, position) {
+                                            self.selected_object = Some(id);
+                                            self.selected_edge = edge;
+                                            self.status = format!("Selected edge {edge} on object {id}");
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -333,7 +375,7 @@ impl BlenderWorkspace {
                         painter.text(
                             viewport.left_top() + Vec2::new(14.0, 14.0),
                             egui::Align2::LEFT_TOP,
-                            if self.selection_mode == SelectionMode::Object { "OBJECT MODE" } else { "FACE SELECT MODE" },
+                            match self.selection_mode { SelectionMode::Object => "OBJECT MODE", SelectionMode::Vertex => "VERTEX SELECT MODE", SelectionMode::Edge => "EDGE SELECT MODE", SelectionMode::Face => "FACE SELECT MODE" },
                             egui::FontId::proportional(12.0),
                             Color32::from_rgb(190, 197, 211),
                         );
@@ -398,6 +440,13 @@ impl BlenderWorkspace {
                                 if ui.button("Extrude Face").clicked() {
                                     self.extrude_selected_face();
                                 }
+                                ui.add(DragValue::new(&mut self.inset_thickness).range(0.01..=0.95).speed(0.01).prefix("Inset "));
+                                if ui.button("Inset Face").clicked() {
+                                    self.inset_selected_face();
+                                }
+                                if ui.button("Delete Face").clicked() {
+                                    self.delete_selected_face();
+                                }
                             } else {
                                 ui.label("No object selected");
                             }
@@ -431,6 +480,61 @@ impl BlenderWorkspace {
                 ui.label(&self.status);
             });
         });
+    }
+
+    fn project_point(&self, rect: Rect, point: Vec3) -> Option<(Pos2, f32)> {
+        let cp = self.camera.pitch.cos();
+        let offset = Vec3::new(self.camera.yaw.sin() * cp, self.camera.pitch.sin(), self.camera.yaw.cos() * cp) * self.camera.distance;
+        let camera_position = offset;
+        let forward = (Vec3::ZERO - camera_position).normalized().unwrap_or(Vec3::new(0.0, 0.0, -1.0));
+        let right = forward.cross(Vec3::new(0.0, 1.0, 0.0)).normalized().unwrap_or(Vec3::new(1.0, 0.0, 0.0));
+        let up = right.cross(forward).normalized().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+        let relative = point - camera_position;
+        let x = relative.dot(right); let y = relative.dot(up); let z = relative.dot(forward);
+        if z <= 0.05 { return None; }
+        let scale = rect.height().min(rect.width()) * 0.9 / z;
+        Some((Pos2::new(rect.center().x + x * scale, rect.center().y - y * scale), z))
+    }
+
+    fn pick_vertex(&self, rect: Rect, cursor: Pos2) -> Option<(u64, usize)> {
+        let mut nearest: Option<(u64, usize, f32, f32)> = None;
+        for object in self.scene.objects() {
+            for (index, point) in object.mesh.transformed_vertices(object.transform).iter().enumerate() {
+                if let Some((screen, depth)) = self.project_point(rect, *point) {
+                    let distance = screen.distance(cursor);
+                    if distance <= 16.0 && nearest.is_none_or(|(_, _, old_distance, old_depth)| distance < old_distance || (distance == old_distance && depth < old_depth)) {
+                        nearest = Some((object.id, index, distance, depth));
+                    }
+                }
+            }
+        }
+        nearest.map(|(id, index, _, _)| (id, index))
+    }
+
+    fn pick_edge(&self, rect: Rect, cursor: Pos2) -> Option<(u64, usize)> {
+        let mut nearest: Option<(u64, usize, f32, f32)> = None;
+        for object in self.scene.objects() {
+            let world = object.mesh.transformed_vertices(object.transform);
+            let mut edges = std::collections::BTreeSet::new();
+            for face in &object.mesh.faces {
+                for i in 0..face.len() {
+                    let a = face[i]; let b = face[(i + 1) % face.len()];
+                    edges.insert((a.min(b), a.max(b)));
+                }
+            }
+            for (edge_index, (a, b)) in edges.into_iter().enumerate() {
+                let (Some((pa, za)), Some((pb, zb))) = (self.project_point(rect, world[a]), self.project_point(rect, world[b])) else { continue; };
+                let segment = pb - pa;
+                let length_sq = segment.length_sq();
+                let t = if length_sq > 0.0001 { ((cursor - pa).dot(segment) / length_sq).clamp(0.0, 1.0) } else { 0.0 };
+                let distance = cursor.distance(pa + segment * t);
+                let depth = za + (zb - za) * t;
+                if distance <= 12.0 && nearest.is_none_or(|(_, _, old_distance, old_depth)| distance < old_distance || (distance == old_distance && depth < old_depth)) {
+                    nearest = Some((object.id, edge_index, distance, depth));
+                }
+            }
+        }
+        nearest.map(|(id, index, _, _)| (id, index))
     }
 
     /// Select the nearest visible mesh face under a viewport tap/click.
@@ -678,6 +782,32 @@ mod tests {
         assert_eq!(object.mesh.faces.len(), 11);
     }
 
+
+    #[test]
+    fn delete_face_command_is_undoable() {
+        let mut workspace = BlenderWorkspace::default();
+        let id = workspace.selected_object().unwrap();
+        workspace.delete_selected_face();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.faces.len(), 5);
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.faces.len(), 6);
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.faces.len(), 5);
+    }
+
+    #[test]
+    fn inset_command_changes_mesh_and_is_undoable() {
+        let mut workspace = BlenderWorkspace::default();
+        let id = workspace.selected_object().unwrap();
+        workspace.inset_selected_face();
+        let mesh = &workspace.scene().object(id).unwrap().mesh;
+        assert_eq!(mesh.vertices.len(), 12);
+        assert_eq!(mesh.faces.len(), 10);
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 8);
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 12);
+    }
 
     #[test]
     fn undo_and_redo_restore_scene_snapshots() {
