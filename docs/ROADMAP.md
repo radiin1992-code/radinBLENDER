@@ -16,7 +16,8 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 - [ ] Build upstream desktop and Android targets from the pinned revision.
 - [ ] Record the upstream Android package ID, app label, signing and build outputs.
 - [ ] Capture baseline screenshots and touch interaction tests.
-- [ ] Add a reproducible integration patch that mounts the new workspace as a dock tab.
+- [x] Add a reproducible integration script that mounts the new workspace as a dock tab and sets the dedicated Android package ID.
+- [ ] Pass CI compilation of the integrated upstream app shell.
 
 ## Phase 2 — Blender workspace MVP
 
@@ -25,7 +26,7 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 - [x] Add a lightweight projected 3D preview with orbit and zoom input.
 - [ ] Verify the latest editor prototype commit with a passing CI run.
 - [ ] Replace the lightweight preview with RUSTUDIO's actual wgpu viewport/render path.
-- [ ] Mount the Blender workspace as a real tab in the RUSTUDIO application shell.
+- [x] Add the Blender workspace as a dock tab in the integration patch (pending integrated app-shell compile verification).
 - [ ] Add object/vertex/edge/face selection and robust mesh editing.
 - [x] Add a versioned JSON project container and validate meshes/transforms on load.
 - [x] Expose save/load methods from the editor workspace and test round-trip behavior.
