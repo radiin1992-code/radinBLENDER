@@ -17,7 +17,7 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 - [ ] Record the upstream Android package ID, app label, signing and build outputs.
 - [ ] Capture baseline screenshots and touch interaction tests.
 - [x] Add a reproducible integration script that mounts the new workspace as a dock tab and sets the dedicated Android package ID.
-- [ ] Pass CI compilation of the integrated upstream app shell.
+- [ ] Pass CI compilation of the integrated upstream app shell (integration script now applies cleanly; compile job is running).
 
 ## Phase 2 — Blender workspace MVP
 

@@ -2,7 +2,7 @@
 
 **A mobile-first 3D creation studio built on the RUSTUDIO Rust application, with a dedicated Blender-style modeling workspace and a Roblox workflow.**
 
-> **Current status:** source foundation and editor prototype. The official RUSTUDIO source is pinned as a Git submodule. The project-owned crates now include an editable polygon-mesh scene model and an egui workspace prototype with a projected 3D preview, orbit/zoom controls, scene hierarchy, numeric transforms, and face extrusion. The prototype is not yet mounted in the RUSTUDIO app shell, and its preview is not the final wgpu renderer. This is not yet a finished Android app or a Blender replacement.
+> **Current status:** source foundation and editor prototype. The official RUSTUDIO source is pinned as a Git submodule. The project-owned crates now include an editable polygon-mesh scene model and an egui workspace prototype with a projected 3D preview, orbit/zoom controls, scene hierarchy, numeric transforms, and face extrusion. The integration script now patches the pinned RUSTUDIO app shell with a Blender Studio dock tab and a dedicated Android application identity. The integrated app-shell compile is under CI verification; the lightweight preview is still not the final wgpu renderer. This is not yet a finished Android app or a Blender replacement.
 
 ## Source foundation
 
@@ -31,9 +31,9 @@ See [UPSTREAM.md](UPSTREAM.md) for the exact revision and license notes.
 
 ## Implemented prototype scope
 
-- `radinblender-core`: polygon mesh data, cube primitive, transform math, mesh validation, face extrusion, scene/object management, and versioned JSON project serialization with validation on load.
-- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures. The workspace exposes validated project JSON save/load methods; the native file-picker/Android SAF UI is still pending.
-- **Still not integrated:** the editor crate is not yet registered as a RUSTUDIO dock tab. The preview uses egui painter geometry, not RUSTUDIO's wgpu scene renderer. No Android APK has been produced from this repository yet.
+- `radinblender-core`: polygon mesh data, cube primitive, transform math, validated vertex editing, face extrusion, scene/object management, and versioned JSON project serialization with mesh, transform, object-ID, and ID-allocation validation on load.
+- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, editable local-space vertex coordinates, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures. The workspace exposes validated project JSON save/load methods; native file-picker/Android SAF UI is still pending.
+- **Integration verification pending:** `tools/apply-rustudio-integration.py` registers the Blender workspace as a dock tab beside the Roblox viewport and changes the Android package identity to `com.radinblender.studio`. CI is compiling the patched upstream app shell. The preview uses egui painter geometry, not RUSTUDIO's wgpu scene renderer. Native file dialogs, Android APK packaging, and device testing remain pending.
 
 The Blender workspace is intended to become a real modeling workflow, not a decorative screen or a collection of non-functional buttons. Features will be marked complete only after implementation and tests.
 
