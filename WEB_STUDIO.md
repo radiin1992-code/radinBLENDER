@@ -46,12 +46,12 @@ Available tools include `create_object`, `add_part`, `add_objects`, `update_part
 
 ## Current scope and honest limitations
 
-- The editor has a real Three.js scene, orbit camera, primitive and custom-mesh creation (lathe/extrude/tube/raw), selection, transform/material inspector, local `.radin3d` JSON save/open, and GLB export.
+- The editor has a real Three.js scene, orbit camera, primitive and custom-mesh creation (lathe/extrude/tube/raw), selection, transform/material inspector, local `.radin3d` JSON save/open, GLB export, and authenticated Supabase cloud projects with version restore.
 - MCP supports batch part creation, limb construction, mirroring, circular arrays, live keyframe animation, particle VFX, camera cutscenes, model checks, and read-only OBJ/RBXMX/Luau exports.
 - Three.js is the viewport engine; it does not run MCP itself.
 - The editor tab must remain open and connected while ChatGPT issues scene-changing tools.
-- Session tokens and active WebSocket mappings are currently held in server memory. A service restart invalidates links; use one server instance. Multi-instance hosting needs shared session storage and message routing before it is enabled.
-- This is a working foundation, not a finished Blender replacement. Sculpting, UV editing, rigging, animation authoring, PBR texture workflows, and full project-cloud persistence are not implemented yet.
+- MCP session tokens and active WebSocket mappings are currently held in server memory. A service restart invalidates MCP links; use one server instance. Supabase cloud project documents and version history are persistent, but they do not yet persist MCP session routing.
+- This is a working foundation, not a finished Blender replacement. Sculpting, UV editing, rigging, a full animation authoring timeline, PBR texture workflows, binary asset Storage, and multi-user Realtime editing are not implemented yet. Cloud JSON save/load and version recovery are implemented, but require a signed-in user and the deployed app origin must be allowed in Supabase Auth settings.
 - The web app is not packaged into an Android APK in this branch. Android WebView packaging and device testing are a later verification step.
 
 ## Security notes
