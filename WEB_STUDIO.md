@@ -1,6 +1,6 @@
 # radinBLENDER Web Studio (Three.js + MCP)
 
-This is the online-first, browser-based implementation track for radinBLENDER. It is separate from the existing Rust/RUSTUDIO Android integration while the new architecture is validated.
+This is the online-first, browser-based implementation track for radinBLENDER. It is separate from the existing Android/RUSTUDIO source track while the web architecture is validated.
 
 ## Run locally
 
@@ -26,22 +26,30 @@ Deploy the repository root as a Node web service (for example, on Render):
 
 The same service hosts the HTML app, WebSocket editor bridge, and Streamable HTTP MCP endpoint. Do not deploy the MCP endpoint as a static site: it needs a running Node process and WebSocket support.
 
+Optional environment variables:
+
+- `PUBLIC_BASE_URL`: canonical public origin, e.g. `https://your-service.example`. Recommended behind a reverse proxy so generated MCP links never depend on an untrusted Host header.
+- `ALLOWED_HOSTS`: comma-separated allowed Host values, including ports if present.
+- `ALLOWED_ORIGINS`: comma-separated exact browser Origin values. When unset, requests with an Origin are accepted only when its host matches the request Host.
+
 ## How the bridge works
 
 1. The studio creates a random, private session token when MCP is enabled.
 2. The browser opens an authenticated WebSocket to the Node service.
-3. ChatGPT connects to the generated `/mcp/<private-token>` Streamable HTTP endpoint.
+3. ChatGPT connects to the generated `/mcp/<private-token>` endpoint using Streamable HTTP.
 4. MCP tool calls are validated by the server, sent to the active editor over WebSocket, executed against real Three.js objects, and returned to the MCP client.
 5. **New link** revokes the previous token before issuing another. **Revoke** disables the endpoint.
+
+The server uses the official split TypeScript SDK v2 packages and the 2026-07-28 MCP protocol revision. Its handler also retains the SDK's stateless 2025-era compatibility path for older MCP clients. The browser WebSocket is only the private editor bridge; it is not presented as an MCP transport.
 
 Available tools: `create_object`, `transform_object`, `set_material`, `delete_object`, `get_scene`, and `clear_scene`.
 
 ## Current scope and honest limitations
 
 - The editor has a real Three.js scene, orbit camera, primitive creation, selection, transform/material inspector, local `.radin3d` JSON save/open, and GLB export.
-- The MCP bridge uses the official `@modelcontextprotocol/sdk` Streamable HTTP transport. Three.js is the viewport engine; it does not run MCP itself.
+- Three.js is the viewport engine; it does not run MCP itself.
 - The editor tab must remain open and connected while ChatGPT issues scene-changing tools.
-- Session tokens are currently held in server memory. A service restart invalidates links; use one server instance. Multi-instance hosting needs shared session storage and message routing before it is enabled.
+- Session tokens and active WebSocket mappings are currently held in server memory. A service restart invalidates links; use one server instance. Multi-instance hosting needs shared session storage and message routing before it is enabled.
 - This is a working foundation, not a finished Blender replacement. Sculpting, UV editing, rigging, animation authoring, PBR texture workflows, and full project-cloud persistence are not implemented yet.
 - The web app is not packaged into an Android APK in this branch. Android WebView packaging and device testing are a later verification step.
 
