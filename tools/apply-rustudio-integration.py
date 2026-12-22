@@ -24,6 +24,15 @@ def replace_once(source: str, old: str, new: str, label: str) -> str:
     return source.replace(old, new, 1)
 
 
+def replace_all(source: str, old: str, new: str, label: str) -> str:
+    if new in source and old not in source:
+        return source
+    count = source.count(old)
+    if count == 0:
+        raise RuntimeError(f"Missing anchor for {label}. Upstream revision may have changed.")
+    return source.replace(old, new)
+
+
 def main() -> int:
     if not CARGO.is_file() or not APP.is_file() or not MANIFEST.is_file():
         print("RUSTUDIO submodule is missing. Run: git submodule update --init --recursive", file=sys.stderr)
@@ -86,7 +95,7 @@ def main() -> int:
         'package="com.radinblender.studio"',
         "Android application package id",
     )
-    manifest = replace_once(
+    manifest = replace_all(
         manifest,
         'android:label="Rustudio"',
         'android:label="radinBLENDER"',

@@ -28,6 +28,10 @@ jobs:
           submodules: recursive
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libudev-dev libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-x11-dev
       - name: Apply Blender workspace integration
         run: python3 tools/apply-rustudio-integration.py
       - name: Compile integrated RUSTUDIO application
