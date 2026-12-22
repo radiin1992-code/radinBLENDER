@@ -237,7 +237,7 @@ function registerTools(server, session) {
   }, () => run("get_scene", {}));
   server.registerTool("check_model", {
     description: "Check the live model for duplicate names, invalid transforms and below-ground parts.",
-    inputSchema: z.object({ fix: z.boolean().optional() })
+    inputSchema: z.object({})
   }, args => run("check_model", args));
   server.registerTool("get_export", {
     description: "Read-only export of the current scene as OBJ, Roblox Studio XML (RBXMX), or Luau.",
