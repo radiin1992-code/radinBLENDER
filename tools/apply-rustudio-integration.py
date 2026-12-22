@@ -87,8 +87,8 @@ def write_radinblender_icon(path: Path, size: int) -> None:
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", binascii.crc32(kind + data) & 0xffffffff)
 
-    rows = b"".join(b"\\x00" + bytes(pixels[y * size * 4:(y + 1) * size * 4]) for y in range(size))
-    png = (b"\\x89PNG\\r\\n\\x1a\\n"
+    rows = b"".join(b"\x00" + bytes(pixels[y * size * 4:(y + 1) * size * 4]) for y in range(size))
+    png = (b"\x89PNG\r\n\x1a\n"
            + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0))
            + chunk(b"IDAT", zlib.compress(rows, 9))
            + chunk(b"IEND", b""))
