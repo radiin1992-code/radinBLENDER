@@ -33,6 +33,7 @@ pub struct BlenderWorkspace {
     selected_face: usize,
     selected_vertex: usize,
     extrusion_distance: f32,
+    inset_thickness: f32,
     camera: OrbitCamera,
     show_scene_panel: bool,
     show_properties_panel: bool,
@@ -54,6 +55,7 @@ impl Default for BlenderWorkspace {
             selected_face: 1,
             selected_vertex: 0,
             extrusion_distance: 0.5,
+            inset_thickness: 0.2,
             camera: OrbitCamera::default(),
             show_scene_panel: false,
             show_properties_panel: false,
@@ -231,6 +233,15 @@ impl BlenderWorkspace {
         }
     }
 
+    pub fn inset_selected_face(&mut self) {
+        let Some(id) = self.selected_object else { self.status = "Select an object first".to_owned(); return; };
+        let Some(object) = self.scene.object_mut(id) else { self.status = "Selected object no longer exists".to_owned(); self.selected_object = None; return; };
+        match object.mesh.inset_face(self.selected_face, self.inset_thickness) {
+            Ok(()) => { self.status = format!("Face {} inset", self.selected_face); self.record_history(); },
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
     pub fn show(&mut self, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             ui.horizontal_wrapped(|ui| {
@@ -397,6 +408,10 @@ impl BlenderWorkspace {
                                     .speed(0.05).prefix("Distance "));
                                 if ui.button("Extrude Face").clicked() {
                                     self.extrude_selected_face();
+                                }
+                                ui.add(DragValue::new(&mut self.inset_thickness).range(0.01..=0.95).speed(0.01).prefix("Inset "));
+                                if ui.button("Inset Face").clicked() {
+                                    self.inset_selected_face();
                                 }
                             } else {
                                 ui.label("No object selected");
@@ -678,6 +693,20 @@ mod tests {
         assert_eq!(object.mesh.faces.len(), 11);
     }
 
+
+    #[test]
+    fn inset_command_changes_mesh_and_is_undoable() {
+        let mut workspace = BlenderWorkspace::default();
+        let id = workspace.selected_object().unwrap();
+        workspace.inset_selected_face();
+        let mesh = &workspace.scene().object(id).unwrap().mesh;
+        assert_eq!(mesh.vertices.len(), 12);
+        assert_eq!(mesh.faces.len(), 11);
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 8);
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.vertices.len(), 12);
+    }
 
     #[test]
     fn undo_and_redo_restore_scene_snapshots() {

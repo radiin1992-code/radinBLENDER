@@ -140,6 +140,7 @@ pub enum MeshError {
     InvalidVertexIndex { vertex: usize },
     InvalidVertexPosition,
     InvalidExtrusionDistance,
+    InvalidInsetThickness,
 }
 
 impl fmt::Display for MeshError {
@@ -160,6 +161,7 @@ impl fmt::Display for MeshError {
             Self::InvalidExtrusionDistance => {
                 write!(f, "extrusion distance must be finite and non-zero")
             }
+            Self::InvalidInsetThickness => write!(f, "inset thickness must be greater than zero and less than one"),
         }
     }
 }
@@ -387,6 +389,38 @@ impl Mesh {
 
         self.validate()
     }
+
+    /// Inset a polygon face toward its centroid, creating a surrounding ring.
+    /// Thickness is a normalized fraction in the open interval (0, 1).
+    pub fn inset_face(&mut self, face_index: usize, thickness: f32) -> Result<(), MeshError> {
+        if !thickness.is_finite() || thickness <= 0.0 || thickness >= 1.0 {
+            return Err(MeshError::InvalidInsetThickness);
+        }
+        self.validate()?;
+        let original = self.faces.get(face_index).cloned()
+            .ok_or(MeshError::InvalidFaceIndex { face: face_index })?;
+        let mut center = Vec3::ZERO;
+        for &index in &original { center += self.vertices[index]; }
+        center = center * (1.0 / original.len() as f32);
+        let first_new = self.vertices.len();
+        for &index in &original {
+            let point = self.vertices[index];
+            self.vertices.push(point + (center - point) * thickness);
+        }
+        let inner: Vec<usize> = (first_new..first_new + original.len()).collect();
+        self.faces[face_index] = inner.clone();
+        for i in 0..original.len() {
+            let next = (i + 1) % original.len();
+            self.faces.push(vec![original[i], original[next], inner[next], inner[i]]);
+        }
+        if let Err(error) = self.validate() {
+            self.vertices.truncate(first_new);
+            self.faces.truncate(face_index + 1);
+            self.faces[face_index] = original;
+            return Err(error);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -588,6 +622,25 @@ mod tests {
         assert_eq!(cube.vertices.len(), 12);
         assert_eq!(cube.faces.len(), 11);
         cube.validate().unwrap();
+    }
+
+    #[test]
+    fn face_inset_creates_inner_face_and_ring() {
+        let mut cube = Mesh::cube(2.0).unwrap();
+        cube.inset_face(1, 0.2).unwrap();
+        assert_eq!(cube.vertices.len(), 12);
+        assert_eq!(cube.faces.len(), 11);
+        assert_eq!(cube.faces[1].len(), 4);
+        cube.validate().unwrap();
+    }
+
+    #[test]
+    fn invalid_face_inset_is_rejected_without_mutation() {
+        let mut cube = Mesh::cube(2.0).unwrap();
+        let before = cube.clone();
+        assert_eq!(cube.inset_face(1, 0.0), Err(MeshError::InvalidInsetThickness));
+        assert_eq!(cube.inset_face(1, 1.0), Err(MeshError::InvalidInsetThickness));
+        assert_eq!(cube, before);
     }
 
     #[test]
