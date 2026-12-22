@@ -129,6 +129,25 @@ impl McpBridge {
         events
     }
 
+
+    pub fn upload_glb(&self, bytes: Vec<u8>) -> Result<Value, String> {
+        if bytes.len() < 20 || &bytes[0..4] != b"glTF" {
+            return Err("Exporter did not produce a valid GLB header".to_owned());
+        }
+        let (base, client_id) = {
+            let state = self.inner.lock().map_err(|_| "MCP state unavailable")?;
+            if !state.paired { return Err("Pair this workspace with ChatGPT before exporting".to_owned()); }
+            (state.api_url.trim().trim_end_matches('/').to_owned(), state.client_id.clone())
+        };
+        let response = ureq::post(&format!("{base}/api/studio/export"))
+            .header("X-Monsteria-Owner", &client_id)
+            .header("Content-Type", "model/gltf-binary")
+            .send(bytes.as_slice())
+            .map_err(|error| error.to_string())?;
+        let body = response.into_body().read_to_string().map_err(|error| error.to_string())?;
+        serde_json::from_str(&body).map_err(|error| format!("Invalid export response: {error}"))
+    }
+
     pub fn publish_state_if_due(&self, state_json: Value) {
         let (base, client_id) = {
             let Ok(mut state) = self.inner.lock() else { return; };

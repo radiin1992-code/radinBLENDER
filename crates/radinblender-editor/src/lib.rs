@@ -5,6 +5,7 @@
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
 mod mcp_bridge;
+mod glb_export;
 
 use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use serde_json::{json, Value};
@@ -59,6 +60,7 @@ pub struct BlenderWorkspace {
     key_intensity: f32,
     key_color: Color32,
     key_position: Vec3,
+    last_export: Option<Value>,
     show_scene_panel: bool,
     show_properties_panel: bool,
     show_project_panel: bool,
@@ -88,7 +90,7 @@ impl Default for BlenderWorkspace {
             inset_thickness: 0.2,
             camera: OrbitCamera::default(),
             object_visuals:HashMap::new(), ambient_intensity:0.45, key_intensity:1.0,
-            key_color:Color32::WHITE, key_position:Vec3::new(0.35,0.8,0.45),
+            key_color:Color32::WHITE, key_position:Vec3::new(0.35,0.8,0.45), last_export:None,
             show_scene_panel: false,
             show_properties_panel: false,
             show_project_panel: false,
@@ -249,7 +251,19 @@ impl BlenderWorkspace {
                 if let Some(p)=command.get("key_position").and_then(json_vec3) { self.key_position=p; }
                 (true,"Native viewport lighting updated.".to_owned())
             },
-            "export_scene" => (false, "Native GLB scene export is not yet implemented.".to_owned()),
+            "export_scene" => {
+                let Some(command_id)=command.get("command_id").and_then(Value::as_str) else { return (false,"Export command is missing command_id".to_owned()); };
+                let bytes=match glb_export::export_scene(&self.scene,&self.object_visuals) { Ok(data)=>data,Err(error)=>return (false,error) };
+                match self.mcp_bridge.upload_glb(bytes) {
+                    Ok(response) => {
+                        let job_id=response.get("job_id").and_then(Value::as_str).unwrap_or("").to_owned();
+                        if job_id.is_empty() { return (false,"Backend returned no job_id for GLB export".to_owned()); }
+                        self.last_export=Some(json!({"command_id":command_id,"job_id":job_id,"asset":response.get("asset").cloned().unwrap_or(Value::Null)}));
+                        (true,format!("Exported live scene as GLB ({job_id})."))
+                    }
+                    Err(error)=>(false,format!("GLB upload failed: {error}"))
+                }
+            },
             _ => (false, format!("Unsupported MCP action '{action}'")),
         }
     }
@@ -272,6 +286,7 @@ impl BlenderWorkspace {
             "objects": objects,
             "selected": selected,
             "camera": {"yaw":self.camera.yaw,"pitch":self.camera.pitch,"distance":self.camera.distance,"target":[self.camera.target.x,self.camera.target.y,self.camera.target.z],"fov":self.camera.fov},
+            "last_export": self.last_export.clone(),
             "lighting":{"ambient_intensity":self.ambient_intensity,"key_intensity":self.key_intensity,"key_color":format!("#{:02x}{:02x}{:02x}",self.key_color.r(),self.key_color.g(),self.key_color.b()),"key_position":[self.key_position.x,self.key_position.y,self.key_position.z]}
         });
         self.mcp_bridge.publish_state_if_due(state);
