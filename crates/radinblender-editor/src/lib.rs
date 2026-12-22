@@ -218,11 +218,19 @@ impl BlenderWorkspace {
                                     ui.label("Edit Mode · Vertex");
                                     ui.add(DragValue::new(&mut self.selected_vertex)
                                         .range(0..=vertex_count.saturating_sub(1)).prefix("Vertex "));
-                                    if let Some(vertex) = object.mesh.vertices.get_mut(self.selected_vertex) {
+                                    if let Some(mut vertex) = object.mesh.vertices.get(self.selected_vertex).copied() {
                                         ui.label("Local Position");
-                                        ui.add(DragValue::new(&mut vertex.x).speed(0.05).prefix("X "));
-                                        ui.add(DragValue::new(&mut vertex.y).speed(0.05).prefix("Y "));
-                                        ui.add(DragValue::new(&mut vertex.z).speed(0.05).prefix("Z "));
+                                        let mut changed = false;
+                                        changed |= ui.add(DragValue::new(&mut vertex.x).speed(0.05).prefix("X ")).changed();
+                                        changed |= ui.add(DragValue::new(&mut vertex.y).speed(0.05).prefix("Y ")).changed();
+                                        changed |= ui.add(DragValue::new(&mut vertex.z).speed(0.05).prefix("Z ")).changed();
+                                        if changed {
+                                            if let Err(error) = object.mesh.set_vertex_position(self.selected_vertex, vertex) {
+                                                self.status = error.to_string();
+                                            } else {
+                                                self.status = format!("Vertex {} updated", self.selected_vertex);
+                                            }
+                                        }
                                     }
                                 } else {
                                     ui.label("No object selected");
