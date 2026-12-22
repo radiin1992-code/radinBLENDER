@@ -1,17 +1,31 @@
-//! First interactive Blender-workspace panel layer.
+//! First interactive Blender-style workspace.
 //!
-//! This crate edits the shared scene model through the same validated commands
-//! that future viewport tools and automation will use. It is not yet wired into
-//! the RUSTUDIO application shell and does not claim to render a 3D viewport.
+//! The viewport in this crate is an egui painter-based 3D preview with an
+//! orbit camera. It is intentionally a lightweight editor preview; integration
+//! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
-use egui::{Context, DragValue};
-use radinblender_core::{Scene, Transform};
+use egui::{Color32, Context, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use radinblender_core::{Scene, Transform, Vec3};
+
+#[derive(Clone, Copy, Debug)]
+struct OrbitCamera {
+    yaw: f32,
+    pitch: f32,
+    distance: f32,
+}
+
+impl Default for OrbitCamera {
+    fn default() -> Self {
+        Self { yaw: 0.72, pitch: 0.48, distance: 7.0 }
+    }
+}
 
 pub struct BlenderWorkspace {
     scene: Scene,
     selected_object: Option<u64>,
     selected_face: usize,
     extrusion_distance: f32,
+    camera: OrbitCamera,
     status: String,
 }
 
@@ -24,7 +38,8 @@ impl Default for BlenderWorkspace {
             selected_object,
             selected_face: 1,
             extrusion_distance: 0.5,
-            status: "Ready".to_owned(),
+            camera: OrbitCamera::default(),
+            status: "Ready · Cube created".to_owned(),
         }
     }
 }
@@ -71,23 +86,58 @@ impl BlenderWorkspace {
         }
     }
 
-    /// Draws touch-friendly floating editor panels. Docking and the real
-    /// renderer viewport are intentionally left for the RUSTUDIO integration.
     pub fn show(&mut self, ctx: &Context) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            let available = ui.available_rect_before_wrap();
+            let response = ui.allocate_rect(available, Sense::drag());
+            let painter = ui.painter_at(available);
+            painter.rect_filled(available, 0.0, Color32::from_rgb(28, 31, 39));
+            draw_grid(&painter, available);
+            self.draw_scene(&painter, available);
+
+            if response.dragged() {
+                let delta = response.drag_delta();
+                self.camera.yaw += delta.x * 0.008;
+                self.camera.pitch = (self.camera.pitch + delta.y * 0.008).clamp(-1.45, 1.45);
+            }
+            let scroll = ctx.input(|input| input.raw_scroll_delta.y);
+            if response.hovered() && scroll.abs() > 0.0 {
+                self.camera.distance = (self.camera.distance * (-scroll * 0.001).exp()).clamp(2.0, 80.0);
+            }
+
+            painter.text(
+                available.left_top() + Vec2::new(14.0, 14.0),
+                egui::Align2::LEFT_TOP,
+                "BLENDER STUDIO  /  OBJECT MODE",
+                egui::FontId::proportional(12.0),
+                Color32::from_rgb(190, 197, 211),
+            );
+            painter.text(
+                available.left_bottom() + Vec2::new(14.0, -14.0),
+                egui::Align2::LEFT_BOTTOM,
+                "Drag: Orbit  ·  Scroll: Zoom",
+                egui::FontId::proportional(11.0),
+                Color32::from_rgb(145, 153, 170),
+            );
+        });
+
         egui::Window::new("BLENDER STUDIO")
             .default_pos([12.0, 12.0])
-            .default_size([300.0, 72.0])
-            .resizable(true)
+            .default_size([260.0, 70.0])
+            .resizable(false)
             .show(ctx, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("+ Add Cube").clicked() { self.add_cube(); }
+                    if ui.button("+ Cube").clicked() { self.add_cube(); }
                     if ui.button("Delete").clicked() { self.delete_selected(); }
+                    if ui.button("Front").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 0.0, ..self.camera }; }
+                    if ui.button("Top").clicked() { self.camera = OrbitCamera { yaw: 0.0, pitch: 1.45, ..self.camera }; }
+                    if ui.button("Reset").clicked() { self.camera = OrbitCamera::default(); }
                 });
             });
 
         egui::Window::new("Scene")
             .default_pos([12.0, 100.0])
-            .default_size([190.0, 260.0])
+            .default_size([180.0, 230.0])
             .resizable(true)
             .show(ctx, |ui| {
                 let objects: Vec<(u64, String)> = self.scene.objects()
@@ -103,7 +153,7 @@ impl BlenderWorkspace {
 
         egui::Window::new("Object Properties")
             .anchor(egui::Align2::RIGHT_TOP, [-12.0, 100.0])
-            .default_size([230.0, 390.0])
+            .default_size([220.0, 370.0])
             .resizable(true)
             .show(ctx, |ui| {
                 if let Some(id) = self.selected_object {
@@ -133,21 +183,6 @@ impl BlenderWorkspace {
                 }
             });
 
-        egui::Window::new("3D Viewport")
-            .default_pos([220.0, 190.0])
-            .default_size([360.0, 280.0])
-            .resizable(true)
-            .show(ctx, |ui| {
-                ui.centered_and_justified(|ui| {
-                    ui.vertical_centered(|ui| {
-                        ui.heading("Viewport integration pending");
-                        ui.label("The editable scene model is active.");
-                        ui.label("The real wgpu viewport is the next integration task.");
-                        ui.label("No fake 3D preview is shown here.");
-                    });
-                });
-            });
-
         egui::Window::new("Status")
             .anchor(egui::Align2::LEFT_BOTTOM, [8.0, -8.0])
             .title_bar(false)
@@ -160,6 +195,78 @@ impl BlenderWorkspace {
                 });
             });
     }
+
+    fn draw_scene(&self, painter: &egui::Painter, rect: Rect) {
+        let target = Vec3::ZERO;
+        let cp = self.camera.pitch.cos();
+        let camera_offset = Vec3::new(
+            self.camera.yaw.sin() * cp,
+            self.camera.pitch.sin(),
+            self.camera.yaw.cos() * cp,
+        ) * self.camera.distance;
+        let camera_position = target + camera_offset;
+        let forward = (target - camera_position).normalized().unwrap_or(Vec3::new(0.0, 0.0, -1.0));
+        let right = forward.cross(Vec3::new(0.0, 1.0, 0.0)).normalized().unwrap_or(Vec3::new(1.0, 0.0, 0.0));
+        let up = right.cross(forward).normalized().unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+        let focal = rect.height().min(rect.width()) * 0.9;
+
+        for object in self.scene.objects() {
+            let world = object.mesh.transformed_vertices(object.transform);
+            let projected: Vec<Option<(Pos2, f32)>> = world.iter().map(|point| {
+                let relative = *point - camera_position;
+                let x = relative.dot(right);
+                let y = relative.dot(up);
+                let z = relative.dot(forward);
+                if z <= 0.05 { return None; }
+                let scale = focal / z;
+                Some((Pos2::new(rect.center().x + x * scale, rect.center().y - y * scale), z))
+            }).collect();
+
+            let mut faces: Vec<(f32, Vec<Pos2>, Vec3)> = Vec::new();
+            for (face_index, face) in object.mesh.faces.iter().enumerate() {
+                let points: Option<Vec<Pos2>> = face.iter().map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.0)).collect();
+                let Some(points) = points else { continue; };
+                let depth = face.iter().filter_map(|&index| projected.get(index).and_then(|v| *v).map(|v| v.1)).sum::<f32>() / face.len() as f32;
+                let normal = object.mesh.face_normal(face_index).unwrap_or(Vec3::new(0.0, 1.0, 0.0));
+                faces.push((depth, points, normal));
+            }
+            faces.sort_by(|a, b| b.0.total_cmp(&a.0));
+            for (_depth, points, normal) in faces {
+                let light = normal.dot(Vec3::new(0.35, 0.8, 0.45).normalized().unwrap());
+                let shade = (70.0 + (light.max(0.0) * 100.0)).clamp(55.0, 175.0) as u8;
+                let selected = self.selected_object == Some(object.id);
+                let fill = if selected {
+                    Color32::from_rgb(shade.saturating_add(12), shade.saturating_add(18), shade.saturating_add(34))
+                } else {
+                    Color32::from_gray(shade)
+                };
+                let stroke = if selected {
+                    Stroke::new(1.8, Color32::from_rgb(100, 175, 255))
+                } else {
+                    Stroke::new(1.0, Color32::from_rgb(35, 40, 50))
+                };
+                painter.add(Shape::convex_polygon(points, fill, stroke));
+            }
+        }
+    }
+}
+
+fn draw_grid(painter: &egui::Painter, rect: Rect) {
+    let center = rect.center();
+    let spacing = 32.0;
+    let stroke = Stroke::new(1.0, Color32::from_gray(43));
+    let mut x = center.x % spacing;
+    while x < rect.right() {
+        painter.line_segment([Pos2::new(x, rect.top()), Pos2::new(x, rect.bottom())], stroke);
+        x += spacing;
+    }
+    let mut y = center.y % spacing;
+    while y < rect.bottom() {
+        painter.line_segment([Pos2::new(rect.left(), y), Pos2::new(rect.right(), y)], stroke);
+        y += spacing;
+    }
+    painter.line_segment([Pos2::new(rect.left(), center.y), Pos2::new(rect.right(), center.y)], Stroke::new(1.2, Color32::from_rgb(95, 55, 55)));
+    painter.line_segment([Pos2::new(center.x, rect.top()), Pos2::new(center.x, rect.bottom())], Stroke::new(1.2, Color32::from_rgb(55, 90, 65)));
 }
 
 fn transform_controls(ui: &mut egui::Ui, transform: &mut Transform) {
@@ -208,5 +315,12 @@ mod tests {
         let object = workspace.scene().object(workspace.selected_object().unwrap()).unwrap();
         assert_eq!(object.mesh.vertices.len(), 12);
         assert_eq!(object.mesh.faces.len(), 11);
+    }
+
+    #[test]
+    fn camera_zoom_is_initialized_to_a_safe_distance() {
+        let camera = OrbitCamera::default();
+        assert!(camera.distance >= 2.0);
+        assert!(camera.pitch.abs() < 1.5);
     }
 }
