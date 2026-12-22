@@ -204,7 +204,15 @@ httpServer.on("upgrade", (req, socket, head) => {
         else pending.resolve(message.result ?? { ok: true });
       }
     });
-    ws.on("close", () => {\n      if (session.socket === ws) session.socket = null;\n      for (const item of session.pending.values()) {\n        clearTimeout(item.timer);\n        item.reject(new Error("Editor disconnected before the command completed."));\n      }\n      session.pending.clear();\n    });\n    ws.on("error", error => console.error("Editor WebSocket error:", error.message));
+    ws.on("close", () => {
+      if (session.socket === ws) session.socket = null;
+      for (const item of session.pending.values()) {
+        clearTimeout(item.timer);
+        item.reject(new Error("Editor disconnected before the command completed."));
+      }
+      session.pending.clear();
+    });
+    ws.on("error", error => console.error("Editor WebSocket error:", error.message));
     ws.send(JSON.stringify({ type: "connected", service: "radinBLENDER" }));
   });
 });
