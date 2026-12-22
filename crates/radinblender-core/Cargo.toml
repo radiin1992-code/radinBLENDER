@@ -1,0 +1,10 @@
+[package]
+name = "radinblender-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core editable mesh and scene data types for radinBLENDER"
+
+[lib]
+name = "radinblender_core"
+path = "src/lib.rs"

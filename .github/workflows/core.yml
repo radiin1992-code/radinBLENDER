@@ -1,0 +1,20 @@
+name: Core checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project and upstream source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Test project-owned core
+        run: cargo test --workspace

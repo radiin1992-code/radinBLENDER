@@ -1,0 +1,3 @@
+[submodule "upstream/rustudio"]
+	path = upstream/rustudio
+	url = https://github.com/rustudio-org/rustudio.git

@@ -1,0 +1,381 @@
+//! Project-owned 3D data foundation for radinBLENDER.
+//!
+//! This crate is deliberately independent of the UI. The editor will call these
+//! operations through commands so that viewport tools, undo/redo, automation,
+//! and file import/export can share one source of truth.
+
+use std::fmt;
+use std::ops::{Add, AddAssign, Mul, Sub};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Vec3 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+}
+
+impl Vec3 {
+    pub const ZERO: Self = Self::new(0.0, 0.0, 0.0);
+    pub const ONE: Self = Self::new(1.0, 1.0, 1.0);
+
+    pub const fn new(x: f32, y: f32, z: f32) -> Self {
+        Self { x, y, z }
+    }
+
+    pub fn dot(self, rhs: Self) -> f32 {
+        self.x * rhs.x + self.y * rhs.y + self.z * rhs.z
+    }
+
+    pub fn cross(self, rhs: Self) -> Self {
+        Self::new(
+            self.y * rhs.z - self.z * rhs.y,
+            self.z * rhs.x - self.x * rhs.z,
+            self.x * rhs.y - self.y * rhs.x,
+        )
+    }
+
+    pub fn length(self) -> f32 {
+        self.dot(self).sqrt()
+    }
+
+    pub fn normalized(self) -> Option<Self> {
+        let length = self.length();
+        if !length.is_finite() || length <= f32::EPSILON {
+            None
+        } else {
+            Some(self * (1.0 / length))
+        }
+    }
+
+    pub fn is_finite(self) -> bool {
+        self.x.is_finite() && self.y.is_finite() && self.z.is_finite()
+    }
+}
+
+impl Add for Vec3 {
+    type Output = Self;
+    fn add(self, rhs: Self) -> Self::Output {
+        Self::new(self.x + rhs.x, self.y + rhs.y, self.z + rhs.z)
+    }
+}
+
+impl AddAssign for Vec3 {
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs;
+    }
+}
+
+impl Sub for Vec3 {
+    type Output = Self;
+    fn sub(self, rhs: Self) -> Self::Output {
+        Self::new(self.x - rhs.x, self.y - rhs.y, self.z - rhs.z)
+    }
+}
+
+impl Mul<f32> for Vec3 {
+    type Output = Self;
+    fn mul(self, rhs: f32) -> Self::Output {
+        Self::new(self.x * rhs, self.y * rhs, self.z * rhs)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Transform {
+    pub translation: Vec3,
+    /// Euler rotation in radians, applied X then Y then Z.
+    pub rotation_euler: Vec3,
+    pub scale: Vec3,
+}
+
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            translation: Vec3::ZERO,
+            rotation_euler: Vec3::ZERO,
+            scale: Vec3::ONE,
+        }
+    }
+}
+
+impl Transform {
+    pub fn transform_point(self, point: Vec3) -> Vec3 {
+        let mut p = Vec3::new(
+            point.x * self.scale.x,
+            point.y * self.scale.y,
+            point.z * self.scale.z,
+        );
+
+        let (sx, cx) = self.rotation_euler.x.sin_cos();
+        p = Vec3::new(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx);
+
+        let (sy, cy) = self.rotation_euler.y.sin_cos();
+        p = Vec3::new(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+
+        let (sz, cz) = self.rotation_euler.z.sin_cos();
+        p = Vec3::new(p.x * cz - p.y * sz, p.x * sz + p.y * cz, p.z);
+
+        p + self.translation
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mesh {
+    pub vertices: Vec<Vec3>,
+    /// Each face is an ordered loop of vertex indices.
+    pub faces: Vec<Vec<usize>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MeshError {
+    InvalidSize,
+    EmptyMesh,
+    FaceTooSmall { face: usize },
+    IndexOutOfBounds { face: usize, vertex: usize },
+    NonFiniteVertex { vertex: usize },
+    DegenerateFace { face: usize },
+    InvalidFaceIndex { face: usize },
+    InvalidExtrusionDistance,
+}
+
+impl fmt::Display for MeshError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidSize => write!(f, "size must be finite and greater than zero"),
+            Self::EmptyMesh => write!(f, "mesh must contain vertices and faces"),
+            Self::FaceTooSmall { face } => write!(f, "face {face} has fewer than three vertices"),
+            Self::IndexOutOfBounds { face, vertex } => {
+                write!(f, "face {face} references missing vertex {vertex}")
+            }
+            Self::NonFiniteVertex { vertex } => write!(f, "vertex {vertex} is not finite"),
+            Self::DegenerateFace { face } => write!(f, "face {face} has no stable normal"),
+            Self::InvalidFaceIndex { face } => write!(f, "face index {face} does not exist"),
+            Self::InvalidExtrusionDistance => {
+                write!(f, "extrusion distance must be finite and non-zero")
+            }
+        }
+    }
+}
+
+impl std::error::Error for MeshError {}
+
+impl Mesh {
+    pub fn cube(size: f32) -> Result<Self, MeshError> {
+        if !size.is_finite() || size <= 0.0 {
+            return Err(MeshError::InvalidSize);
+        }
+        let h = size * 0.5;
+        let mesh = Self {
+            vertices: vec![
+                Vec3::new(-h, -h, -h),
+                Vec3::new(h, -h, -h),
+                Vec3::new(h, h, -h),
+                Vec3::new(-h, h, -h),
+                Vec3::new(-h, -h, h),
+                Vec3::new(h, -h, h),
+                Vec3::new(h, h, h),
+                Vec3::new(-h, h, h),
+            ],
+            faces: vec![
+                vec![0, 3, 2, 1],
+                vec![4, 5, 6, 7],
+                vec![0, 1, 5, 4],
+                vec![1, 2, 6, 5],
+                vec![2, 3, 7, 6],
+                vec![3, 0, 4, 7],
+            ],
+        };
+        mesh.validate()?;
+        Ok(mesh)
+    }
+
+    pub fn validate(&self) -> Result<(), MeshError> {
+        if self.vertices.is_empty() || self.faces.is_empty() {
+            return Err(MeshError::EmptyMesh);
+        }
+        for (index, vertex) in self.vertices.iter().enumerate() {
+            if !vertex.is_finite() {
+                return Err(MeshError::NonFiniteVertex { vertex: index });
+            }
+        }
+        for (face_index, face) in self.faces.iter().enumerate() {
+            if face.len() < 3 {
+                return Err(MeshError::FaceTooSmall { face: face_index });
+            }
+            for &vertex_index in face {
+                if vertex_index >= self.vertices.len() {
+                    return Err(MeshError::IndexOutOfBounds {
+                        face: face_index,
+                        vertex: vertex_index,
+                    });
+                }
+            }
+            self.face_normal(face_index)?;
+        }
+        Ok(())
+    }
+
+    pub fn face_normal(&self, face_index: usize) -> Result<Vec3, MeshError> {
+        let face = self
+            .faces
+            .get(face_index)
+            .ok_or(MeshError::InvalidFaceIndex { face: face_index })?;
+        if face.len() < 3 {
+            return Err(MeshError::FaceTooSmall { face: face_index });
+        }
+        let a = self.vertices[face[0]];
+        let b = self.vertices[face[1]];
+        let c = self.vertices[face[2]];
+        (b - a)
+            .cross(c - a)
+            .normalized()
+            .ok_or(MeshError::DegenerateFace { face: face_index })
+    }
+
+    pub fn transformed_vertices(&self, transform: Transform) -> Vec<Vec3> {
+        self.vertices
+            .iter()
+            .copied()
+            .map(|point| transform.transform_point(point))
+            .collect()
+    }
+
+    /// Extrudes a polygon face along its normal and adds side polygons.
+    /// The original face remains as the bottom of the extrusion.
+    pub fn extrude_face(
+        &mut self,
+        face_index: usize,
+        distance: f32,
+    ) -> Result<(), MeshError> {
+        if !distance.is_finite() || distance.abs() <= f32::EPSILON {
+            return Err(MeshError::InvalidExtrusionDistance);
+        }
+        self.validate()?;
+        let original = self
+            .faces
+            .get(face_index)
+            .cloned()
+            .ok_or(MeshError::InvalidFaceIndex { face: face_index })?;
+        let normal = self.face_normal(face_index)?;
+        let first_new = self.vertices.len();
+
+        for &index in &original {
+            self.vertices.push(self.vertices[index] + normal * distance);
+        }
+
+        let top: Vec<usize> = (first_new..first_new + original.len()).collect();
+        self.faces.push(top.clone());
+
+        for i in 0..original.len() {
+            let next = (i + 1) % original.len();
+            self.faces.push(vec![
+                original[i],
+                original[next],
+                top[next],
+                top[i],
+            ]);
+        }
+
+        self.validate()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Object3D {
+    pub id: u64,
+    pub name: String,
+    pub mesh: Mesh,
+    pub transform: Transform,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Scene {
+    objects: Vec<Object3D>,
+    next_id: u64,
+}
+
+impl Scene {
+    pub fn objects(&self) -> &[Object3D] {
+        &self.objects
+    }
+
+    pub fn object(&self, id: u64) -> Option<&Object3D> {
+        self.objects.iter().find(|object| object.id == id)
+    }
+
+    pub fn object_mut(&mut self, id: u64) -> Option<&mut Object3D> {
+        self.objects.iter_mut().find(|object| object.id == id)
+    }
+
+    pub fn add_mesh(&mut self, name: impl Into<String>, mesh: Mesh) -> Result<u64, MeshError> {
+        mesh.validate()?;
+        let id = self.next_id;
+        self.next_id = self.next_id.saturating_add(1);
+        self.objects.push(Object3D {
+            id,
+            name: name.into(),
+            mesh,
+            transform: Transform::default(),
+        });
+        Ok(id)
+    }
+
+    pub fn add_cube(&mut self, name: impl Into<String>, size: f32) -> Result<u64, MeshError> {
+        self.add_mesh(name, Mesh::cube(size)?)
+    }
+
+    pub fn remove_object(&mut self, id: u64) -> bool {
+        let before = self.objects.len();
+        self.objects.retain(|object| object.id != id);
+        self.objects.len() != before
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cube_has_valid_closed_box_topology() {
+        let cube = Mesh::cube(2.0).unwrap();
+        assert_eq!(cube.vertices.len(), 8);
+        assert_eq!(cube.faces.len(), 6);
+        cube.validate().unwrap();
+    }
+
+    #[test]
+    fn cube_rejects_invalid_size() {
+        assert_eq!(Mesh::cube(0.0), Err(MeshError::InvalidSize));
+        assert_eq!(Mesh::cube(f32::NAN), Err(MeshError::InvalidSize));
+    }
+
+    #[test]
+    fn transform_scales_then_translates() {
+        let transform = Transform {
+            translation: Vec3::new(3.0, 0.0, 0.0),
+            rotation_euler: Vec3::ZERO,
+            scale: Vec3::new(2.0, 1.0, 1.0),
+        };
+        assert_eq!(
+            transform.transform_point(Vec3::new(1.0, 2.0, 3.0)),
+            Vec3::new(5.0, 2.0, 3.0)
+        );
+    }
+
+    #[test]
+    fn face_extrusion_adds_cap_and_sides() {
+        let mut cube = Mesh::cube(2.0).unwrap();
+        cube.extrude_face(1, 1.5).unwrap();
+        assert_eq!(cube.vertices.len(), 12);
+        assert_eq!(cube.faces.len(), 11);
+        cube.validate().unwrap();
+    }
+
+    #[test]
+    fn scene_adds_and_removes_objects() {
+        let mut scene = Scene::default();
+        let id = scene.add_cube("Cube", 1.0).unwrap();
+        assert_eq!(scene.object(id).unwrap().name, "Cube");
+        assert!(scene.remove_object(id));
+        assert!(scene.object(id).is_none());
+    }
+}

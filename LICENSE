@@ -1,0 +1,6 @@
+radinBLENDER is distributed under the GNU General Public License, version 3 only (GPL-3.0-only), as a derivative work based on RUSTUDIO.
+
+The complete license text is included in upstream/rustudio/LICENSE after initializing the Git submodule, and is available at:
+https://www.gnu.org/licenses/gpl-3.0.txt
+
+Keep all upstream copyright and license notices intact. See UPSTREAM.md for attribution and the pinned source revision.
