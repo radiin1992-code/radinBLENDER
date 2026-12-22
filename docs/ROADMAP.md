@@ -27,7 +27,9 @@ Status labels: **Done**, **In progress**, **Planned**, **Blocked**. A feature is
 - [ ] Replace the lightweight preview with RUSTUDIO's actual wgpu viewport/render path.
 - [ ] Mount the Blender workspace as a real tab in the RUSTUDIO application shell.
 - [ ] Add object/vertex/edge/face selection and robust mesh editing.
-- [ ] Add undo/redo and save/load for a native project format.
+- [x] Add a versioned JSON project container and validate meshes/transforms on load.
+- [x] Expose save/load methods from the editor workspace and test round-trip behavior.
+- [ ] Add undo/redo and native file save/open UI (Android Storage Access Framework).
 
 ## Phase 3 — Modeling and asset pipeline
 

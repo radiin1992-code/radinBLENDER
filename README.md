@@ -31,8 +31,8 @@ See [UPSTREAM.md](UPSTREAM.md) for the exact revision and license notes.
 
 ## Implemented prototype scope
 
-- `radinblender-core`: polygon mesh data, cube primitive, transform math, mesh validation, face extrusion, and scene/object management.
-- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures.
+- `radinblender-core`: polygon mesh data, cube primitive, transform math, mesh validation, face extrusion, scene/object management, and versioned JSON project serialization with validation on load.
+- `radinblender-editor`: egui workspace panels for scene hierarchy, object properties, numeric transforms, cube creation/deletion, and face extrusion. Its lightweight preview projects mesh faces into the viewport and supports orbit and zoom gestures. The workspace exposes validated project JSON save/load methods; the native file-picker/Android SAF UI is still pending.
 - **Still not integrated:** the editor crate is not yet registered as a RUSTUDIO dock tab. The preview uses egui painter geometry, not RUSTUDIO's wgpu scene renderer. No Android APK has been produced from this repository yet.
 
 The Blender workspace is intended to become a real modeling workflow, not a decorative screen or a collection of non-functional buttons. Features will be marked complete only after implementation and tests.
