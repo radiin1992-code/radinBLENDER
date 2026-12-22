@@ -73,29 +73,63 @@ function sendToEditor(session, action, args = {}) {
   });
 }
 function registerTools(server, session) {
+  const vector = z.array(z.number().finite()).length(3);
+  const part = z.object({
+    kind: z.enum(["cube","sphere","cylinder","cone","plane","torus","lowsphere","prism","frustum","pyramid","hemisphere","capsule","wedge","gable"]),
+    label: z.string().min(1).max(64).optional(),
+    position: vector.optional(),
+    rotation_deg: vector.optional(),
+    scale: vector.optional(),
+    color: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+    metalness: z.number().min(0).max(1).optional(),
+    roughness: z.number().min(0).max(1).optional()
+  });
   const run = async (action, args) => {
     try {
       const result = await sendToEditor(session, action, args);
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return { content: [{ type: "text", text: typeof result === "string" ? result : JSON.stringify(result) }] };
     } catch (error) {
       return { isError: true, content: [{ type: "text", text: error.message }] };
     }
   };
+  const addOne = z.object({
+    type: part.shape.kind,
+    name: z.string().min(1).max(64).optional(),
+    position: vector.optional()
+  });
   server.registerTool("create_object", {
-    description: "Create a real Three.js mesh in the open radinBLENDER scene.",
-    inputSchema: z.object({
-      type: z.enum(["cube", "sphere", "cylinder", "cone", "torus", "plane"]),
-      name: z.string().min(1).max(64).optional(),
-      position: z.array(z.number()).length(3).optional()
-    })
-  }, ({ type, name, position }) => run("create_object", { type, name, position }));
-  server.registerTool("transform_object", {
-    description: "Set an object's position, rotation in degrees, and/or scale. Identify it by name.",
+    description: "Create one real Three.js object in the live radinBLENDER scene.",
+    inputSchema: addOne
+  }, args => run("create_object", args));
+  server.registerTool("add_part", {
+    description: "Add one named 3D part. Supports primitives and custom low-poly primitive forms.",
+    inputSchema: part
+  }, args => run("add_part", args));
+  server.registerTool("add_objects", {
+    description: "Add up to 150 parts in one batch. Use for building complete models efficiently.",
+    inputSchema: z.object({ objects: z.array(part).min(1).max(150) })
+  }, args => run("add_objects", args));
+  server.registerTool("update_part", {
+    description: "Update a part's name, shape, transform, color, roughness or metalness.",
     inputSchema: z.object({
       name: z.string().min(1).max(64),
-      position: z.array(z.number()).length(3).optional(),
-      rotation: z.array(z.number()).length(3).optional(),
-      scale: z.array(z.number()).length(3).optional()
+      label: z.string().min(1).max(64).optional(),
+      kind: part.shape.kind.optional(),
+      position: vector.optional(),
+      rotation_deg: vector.optional(),
+      scale: vector.optional(),
+      color: part.shape.color,
+      metalness: part.shape.metalness,
+      roughness: part.shape.roughness
+    })
+  }, args => run("update_part", args));
+  server.registerTool("transform_object", {
+    description: "Set an object's position, rotation in degrees, and/or scale by name.",
+    inputSchema: z.object({
+      name: z.string().min(1).max(64),
+      position: vector.optional(),
+      rotation: vector.optional(),
+      scale: vector.optional()
     })
   }, args => run("transform_object", args));
   server.registerTool("set_material", {
@@ -107,20 +141,92 @@ function registerTools(server, session) {
       metalness: z.number().min(0).max(1).optional()
     })
   }, args => run("set_material", args));
+  server.registerTool("delete_part", {
+    description: "Delete one named part from the live scene.",
+    inputSchema: z.object({ name: z.string().min(1).max(64) })
+  }, args => run("delete_part", args));
   server.registerTool("delete_object", {
-    description: "Delete an object from the active Three.js scene by name.",
+    description: "Delete one named object from the live scene.",
     inputSchema: z.object({ name: z.string().min(1).max(64) })
   }, args => run("delete_object", args));
-  server.registerTool("get_scene", {
-    description: "Return the current scene hierarchy and object transforms.",
+  server.registerTool("clear", {
+    description: "Clear all editable parts, animations and visual effects from the scene.",
     inputSchema: z.object({})
-  }, () => run("get_scene"));
+  }, () => run("clear", {}));
   server.registerTool("clear_scene", {
-    description: "Remove all editable meshes from the current scene.",
+    description: "Clear all editable parts from the scene.",
     inputSchema: z.object({})
-  }, () => run("clear_scene"));
+  }, () => run("clear_scene", {}));
+  server.registerTool("set_scene", {
+    description: "Replace the live scene with a validated list of up to 200 parts.",
+    inputSchema: z.object({ objects: z.array(part).max(200) })
+  }, args => run("set_scene", args));
+  server.registerTool("add_limb", {
+    description: "Create a connected limb between two 3D points.",
+    inputSchema: z.object({
+      from: vector, to: vector, radius: z.number().positive().max(20),
+      shape: z.enum(["capsule","cylinder","cone","frustum"]).optional(),
+      color: part.shape.color, label: z.string().min(1).max(64).optional()
+    })
+  }, args => run("add_limb", args));
+  server.registerTool("mirror_parts", {
+    description: "Duplicate named parts across the X=0 plane.",
+    inputSchema: z.object({ names: z.array(z.string().min(1).max(64)).min(1).max(150) })
+  }, args => run("mirror_parts", args));
+  server.registerTool("ring_array", {
+    description: "Place up to 128 copies of a primitive around a circular ring.",
+    inputSchema: z.object({
+      kind: part.shape.kind, count: z.number().int().min(2).max(128),
+      radius: z.number().positive().max(500), center: vector, scale: vector,
+      color: part.shape.color, label: z.string().min(1).max(64).optional()
+    })
+  }, args => run("ring_array", args));
+  server.registerTool("set_animation", {
+    description: "Create a looping or one-shot animation from named part keyframes.",
+    inputSchema: z.object({
+      duration: z.number().positive().max(600),
+      loop: z.boolean().optional(),
+      keyframes: z.array(z.object({
+        name: z.string().min(1).max(64), time: z.number().min(0),
+        position: vector.optional(), rotation_deg: vector.optional(), scale: vector.optional()
+      })).min(1).max(500)
+    })
+  }, args => run("set_animation", args));
+  server.registerTool("add_vfx", {
+    description: "Attach a realtime particle effect to a named part.",
+    inputSchema: z.object({
+      preset: z.enum(["fire","smoke","sparks","magic","heal","impact","explosion"]),
+      attach_to: z.string().min(1).max(64),
+      offset: vector.optional(), color: part.shape.color, color2: part.shape.color
+    })
+  }, args => run("add_vfx", args));
+  server.registerTool("clear_vfx", {
+    description: "Remove all particle effects from the scene.",
+    inputSchema: z.object({})
+  }, () => run("clear_vfx", {}));
+  server.registerTool("set_cutscene", {
+    description: "Set and play a camera cutscene with 1 to 8 camera shots.",
+    inputSchema: z.object({
+      shots: z.array(z.object({
+        label: z.string().max(64).optional(), position: vector, target: vector,
+        end_position: vector.optional(), end_target: vector.optional(),
+        fov: z.number().min(10).max(120).optional(), duration: z.number().positive().max(120)
+      })).max(8)
+    })
+  }, args => run("set_cutscene", args));
+  server.registerTool("get_scene", {
+    description: "Read the live scene, including parts, transforms, animation and effects.",
+    inputSchema: z.object({})
+  }, () => run("get_scene", {}));
+  server.registerTool("check_model", {
+    description: "Check the live model for duplicate names, invalid transforms and below-ground parts.",
+    inputSchema: z.object({ fix: z.boolean().optional() })
+  }, args => run("check_model", args));
+  server.registerTool("get_export", {
+    description: "Read-only export of the current scene as OBJ, Roblox Studio XML (RBXMX), or Luau.",
+    inputSchema: z.object({ format: z.enum(["obj","rbxmx","lua"]) })
+  }, args => run("get_export", args));
 }
-
 function createSession() {
   const token = makeToken();
   const session = { token, socket: null, pending: new Map(), createdAt: Date.now(), mcpHandler: null, nodeHandler: null };
