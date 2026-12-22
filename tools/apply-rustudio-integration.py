@@ -89,7 +89,7 @@ def main() -> int:
         '                context.data_mut(|data| {\n'
         '                    let mut workspace = data.get_temp::<BlenderWorkspace>(state_id).unwrap_or_default();\n'
         '                    match workspace.load_project_json(&source) {\n'
-        '                        Ok(()) => data.insert_temp(state_id, workspace),\n'
+        '                        Ok(()) => { data.insert_temp(state_id, workspace); },\n'
         '                        Err(error) => load_error = Some(error.to_string()),\n'
         '                    }\n'
         '                });\n'
