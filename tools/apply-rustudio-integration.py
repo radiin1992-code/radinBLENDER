@@ -240,10 +240,11 @@ def main() -> int:
         '        // Ensure older saved layouts also expose the Blender workspace.\n'
         '        if dock.find_tab(&Tab::Blender).is_none() {\n'
         '            dock.push_to_focused_leaf(Tab::Blender);\n'
+        '        }\n'
         '        // Make Blender Studio the initially visible workspace, not merely a hidden tab.\n'
         '        if let Some(location) = dock.find_tab(&Tab::Blender) {\n'
         '            let _ = dock.set_active_tab(location);\n'
-        }\n        '        }\n'
+        }\n'
         '        strip_disabled_native_tabs(&mut dock, &mut panels, &ed);\n',
         "migrate saved layouts to include Blender Studio",
     )
