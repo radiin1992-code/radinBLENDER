@@ -407,9 +407,7 @@ impl BlenderWorkspace {
                                         match (self.project_point(viewport, origin), self.project_point(viewport, endpoint)) {
                                             (Some((screen_origin, _)), Some((screen_endpoint, _))) => {
                                                 let screen_axis = screen_endpoint - screen_origin;
-                                                let length_sq = screen_axis.length_sq();
-                                                if length_sq > 0.0001 {
-                                                    let amount = delta.dot(screen_axis) / length_sq;
+                                                if let Some(amount) = projected_axis_amount(screen_axis, delta) {
                                                     start_local + axis * amount
                                                 } else { start_local }
                                             }
@@ -827,6 +825,23 @@ impl BlenderWorkspace {
     }
 }
 
+/// Convert a pointer delta into a scalar movement along a projected 3D axis.
+/// Returns None for a degenerate projection or non-finite input.
+fn projected_axis_amount(screen_axis: Vec2, pointer_delta: Vec2) -> Option<f32> {
+    let length_sq = screen_axis.length_sq();
+    if !length_sq.is_finite()
+        || length_sq <= 0.0001
+        || !screen_axis.x.is_finite()
+        || !screen_axis.y.is_finite()
+        || !pointer_delta.x.is_finite()
+        || !pointer_delta.y.is_finite()
+    {
+        return None;
+    }
+    let amount = pointer_delta.dot(screen_axis) / length_sq;
+    amount.is_finite().then_some(amount)
+}
+
 fn point_in_polygon(point: Pos2, polygon: &[Pos2]) -> bool {
     if polygon.len() < 3 { return false; }
     let mut inside = false;
@@ -888,6 +903,21 @@ fn transform_controls(ui: &mut egui::Ui, transform: &mut Transform) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn projected_axis_drag_uses_pointer_component_along_axis() {
+        let axis = Vec2::new(0.0, 20.0);
+        assert!((projected_axis_amount(axis, Vec2::new(7.0, 10.0)).unwrap() - 0.5).abs() < 1e-6);
+        assert!(projected_axis_amount(axis, Vec2::new(7.0, 0.0)).unwrap().abs() < 1e-6);
+        assert!((projected_axis_amount(Vec2::new(10.0, 0.0), Vec2::new(-5.0, 8.0)).unwrap() + 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn projected_axis_drag_rejects_degenerate_and_non_finite_inputs() {
+        assert!(projected_axis_amount(Vec2::ZERO, Vec2::ONE).is_none());
+        assert!(projected_axis_amount(Vec2::new(f32::NAN, 1.0), Vec2::ONE).is_none());
+        assert!(projected_axis_amount(Vec2::ONE, Vec2::new(1.0, f32::INFINITY)).is_none());
+    }
 
     #[test]
     fn workspace_starts_with_an_editable_cube() {
