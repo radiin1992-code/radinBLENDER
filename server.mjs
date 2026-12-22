@@ -169,6 +169,23 @@ function registerTools(server, session) {
       color: part.shape.color, label: z.string().min(1).max(64).optional()
     })
   }, args => run("add_limb", args));
+  server.registerTool("make_mesh", {
+    description: "Create a real custom mesh from a lathe profile, extruded outline, tube path, or indexed vertices/faces.",
+    inputSchema: z.object({
+      type: z.enum(["lathe","extrude","tube","raw"]),
+      profile: z.array(z.array(z.number().finite()).length(2)).min(2).max(200).optional(),
+      outline: z.array(z.array(z.number().finite()).length(2)).min(3).max(200).optional(),
+      path: z.array(vector).min(2).max(500).optional(),
+      radius: z.number().positive().max(100).optional(),
+      depth: z.number().positive().max(1000).optional(),
+      sides: z.number().int().min(3).max(64).optional(),
+      vertices: z.array(vector).min(3).max(4000).optional(),
+      faces: z.array(z.array(z.number().int().nonnegative()).min(3).max(20)).min(1).max(8000).optional(),
+      position: vector.optional(),
+      color: part.shape.color,
+      label: z.string().min(1).max(64).optional()
+    })
+  }, args => run("make_mesh", args));
   server.registerTool("mirror_parts", {
     description: "Duplicate named parts across the X=0 plane.",
     inputSchema: z.object({ names: z.array(z.string().min(1).max(64)).min(1).max(150) })
