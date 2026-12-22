@@ -210,21 +210,22 @@ impl BlenderWorkspace {
                                     ui.label(&object.name);
                                     transform_controls(ui, &mut object.transform);
                                     ui.separator();
-                                    ui.label(format!("Vertices: {}", object.mesh.vertices.len()));
+                                    let vertex_count = object.mesh.vertices.len();
+                                    ui.label(format!("Vertices: {vertex_count}"));
                                     face_count = object.mesh.faces.len();
                                     ui.label(format!("Faces: {face_count}"));
+                                    ui.separator();
+                                    ui.label("Edit Mode · Vertex");
+                                    ui.add(DragValue::new(&mut self.selected_vertex)
+                                        .range(0..=vertex_count.saturating_sub(1)).prefix("Vertex "));
+                                    if let Some(vertex) = object.mesh.vertices.get_mut(self.selected_vertex) {
+                                        ui.label("Local Position");
+                                        ui.add(DragValue::new(&mut vertex.x).speed(0.05).prefix("X "));
+                                        ui.add(DragValue::new(&mut vertex.y).speed(0.05).prefix("Y "));
+                                        ui.add(DragValue::new(&mut vertex.z).speed(0.05).prefix("Z "));
+                                    }
                                 } else {
                                     ui.label("No object selected");
-                                }
-                                ui.separator();
-                                ui.label("Edit Mode · Vertex");
-                                ui.add(DragValue::new(&mut self.selected_vertex)
-                                    .range(0..=object.mesh.vertices.len().saturating_sub(1)).prefix("Vertex "));
-                                if let Some(vertex) = object.mesh.vertices.get_mut(self.selected_vertex) {
-                                    ui.label("Local Position");
-                                    ui.add(DragValue::new(&mut vertex.x).speed(0.05).prefix("X "));
-                                    ui.add(DragValue::new(&mut vertex.y).speed(0.05).prefix("Y "));
-                                    ui.add(DragValue::new(&mut vertex.z).speed(0.05).prefix("Z "));
                                 }
                                 ui.separator();
                                 ui.label("Edit Mode · Face");
