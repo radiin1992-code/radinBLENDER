@@ -390,6 +390,37 @@ impl Mesh {
         self.validate()
     }
 
+    /// Remove one polygon face and compact vertices that are no longer referenced.
+    pub fn delete_face(&mut self, face_index: usize) -> Result<(), MeshError> {
+        self.validate()?;
+        if face_index >= self.faces.len() {
+            return Err(MeshError::InvalidFaceIndex { face: face_index });
+        }
+        if self.faces.len() == 1 {
+            return Err(MeshError::EmptyMesh);
+        }
+        self.faces.remove(face_index);
+        let mut remap = vec![None; self.vertices.len()];
+        let mut compact_vertices = Vec::new();
+        for face in &mut self.faces {
+            for index in face.iter_mut() {
+                let old = *index;
+                let new = match remap[old] {
+                    Some(mapped) => mapped,
+                    None => {
+                        let mapped = compact_vertices.len();
+                        compact_vertices.push(self.vertices[old]);
+                        remap[old] = Some(mapped);
+                        mapped
+                    }
+                };
+                *index = new;
+            }
+        }
+        self.vertices = compact_vertices;
+        self.validate()
+    }
+
     /// Inset a polygon face toward its centroid, creating a surrounding ring.
     /// Thickness is a normalized fraction in the open interval (0, 1).
     pub fn inset_face(&mut self, face_index: usize, thickness: f32) -> Result<(), MeshError> {
@@ -622,6 +653,22 @@ mod tests {
         assert_eq!(cube.vertices.len(), 12);
         assert_eq!(cube.faces.len(), 11);
         cube.validate().unwrap();
+    }
+
+    #[test]
+    fn deleting_face_compacts_unreferenced_vertices() {
+        let mut cube = Mesh::cube(2.0).unwrap();
+        cube.delete_face(1).unwrap();
+        assert_eq!(cube.faces.len(), 5);
+        assert_eq!(cube.vertices.len(), 8);
+        cube.validate().unwrap();
+    }
+
+    #[test]
+    fn deleting_only_face_is_rejected_without_invalid_mesh() {
+        let mut mesh = Mesh { vertices: vec![Vec3::ZERO, Vec3::ONE, Vec3::new(1.0, 0.0, 0.0)], faces: vec![vec![0, 1, 2]] };
+        assert_eq!(mesh.delete_face(0), Err(MeshError::EmptyMesh));
+        assert_eq!(mesh.faces.len(), 1);
     }
 
     #[test]

@@ -233,6 +233,19 @@ impl BlenderWorkspace {
         }
     }
 
+    pub fn delete_selected_face(&mut self) {
+        let Some(id) = self.selected_object else { self.status = "Select an object first".to_owned(); return; };
+        let Some(object) = self.scene.object_mut(id) else { self.status = "Selected object no longer exists".to_owned(); self.selected_object = None; return; };
+        match object.mesh.delete_face(self.selected_face) {
+            Ok(()) => {
+                self.selected_face = self.selected_face.min(object.mesh.faces.len().saturating_sub(1));
+                self.status = "Selected face deleted".to_owned();
+                self.record_history();
+            },
+            Err(error) => self.status = error.to_string(),
+        }
+    }
+
     pub fn inset_selected_face(&mut self) {
         let Some(id) = self.selected_object else { self.status = "Select an object first".to_owned(); return; };
         let Some(object) = self.scene.object_mut(id) else { self.status = "Selected object no longer exists".to_owned(); self.selected_object = None; return; };
@@ -412,6 +425,9 @@ impl BlenderWorkspace {
                                 ui.add(DragValue::new(&mut self.inset_thickness).range(0.01..=0.95).speed(0.01).prefix("Inset "));
                                 if ui.button("Inset Face").clicked() {
                                     self.inset_selected_face();
+                                }
+                                if ui.button("Delete Face").clicked() {
+                                    self.delete_selected_face();
                                 }
                             } else {
                                 ui.label("No object selected");
@@ -693,6 +709,18 @@ mod tests {
         assert_eq!(object.mesh.faces.len(), 11);
     }
 
+
+    #[test]
+    fn delete_face_command_is_undoable() {
+        let mut workspace = BlenderWorkspace::default();
+        let id = workspace.selected_object().unwrap();
+        workspace.delete_selected_face();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.faces.len(), 5);
+        workspace.undo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.faces.len(), 6);
+        workspace.redo();
+        assert_eq!(workspace.scene().object(id).unwrap().mesh.faces.len(), 5);
+    }
 
     #[test]
     fn inset_command_changes_mesh_and_is_undoable() {
