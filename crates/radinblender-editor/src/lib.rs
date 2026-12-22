@@ -4,7 +4,7 @@
 //! orbit camera. It is intentionally a lightweight editor preview; integration
 //! with RUSTUDIO's wgpu scene renderer remains a separate next step.
 
-use egui::{Color32, Context, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
+use egui::{Color32, DragValue, Pos2, Rect, Sense, Shape, Stroke, Vec2};
 use radinblender_core::{Scene, Transform, Vec3};
 
 #[derive(Clone, Copy, Debug)]
