@@ -267,6 +267,17 @@ test("persistent MCP token can be rehydrated after a server restart", async t =>
 });
 
 
+test("studio UI exposes adjustable lighting, compact controls and triangle modeling", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  for (const id of ["lightingToggle","lightingPanel","lightingClose","keyLightPower","fillLightPower","ambientPower","rimLightPower","sceneExposure","shadowToggle","meshDrawToggle","walkJoystick","meshEditPanel"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing feature: " + id);
+  }
+  assert.match(html, /ACESFilmicToneMapping/);
+  assert.match(html, /PCFSoftShadowMap/);
+  assert.match(html, /function addDrawPoint\(\)/);
+  assert.match(html, /meshDrawPoints\.length===3/);
+  assert.match(html, /Compact control system/);
+});
 test("studio UI exposes MCP, mesh editing and always-on movement", async () => {
   const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
   for (const id of ["mcpLedHeader","mcpLedRibbon","mcpLedTool","walkJoystick","walkKnob","meshEditPanel","meshEditToggle","meshEditClose","meshExtrude","meshInset","meshSubdivide","meshBevel","exportOverlay","exportClose","projectExportOpen"]) {
