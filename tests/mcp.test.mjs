@@ -338,3 +338,17 @@ test("RadinMeshCore maintains shared indexed topology and mesh operations", asyn
   assert.ok(mesh.vertexFaces.every(Array.isArray));
   assert.ok(mesh.vertexEdges.every(Array.isArray));
 });
+
+test("mobile New Project dialog does not auto-open the keyboard and Cloud stays accessible", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /setTimeout\(\(\)=>\$\("homeNewName"\)\.focus\(\),80\)/,
+    "opening New Project must not autofocus the name field");
+  assert.match(html, /homeNewName"\)\.blur\(\);\$\("homeNewDialog"\)\.classList\.add\("show"\)/,
+    "the dialog should open without focusing the text field");
+  assert.match(html, /const button=\$\("homeNewCreate"\);if\(button\.disabled\)return/,
+    "project creation must prevent duplicate submissions");
+  assert.match(html, /homeDialog\?\.classList\.contains\("show"\)/,
+    "Escape should close the project dialog before leaving the workspace");
+  assert.match(html, /\.top-actions #cloudOpen\{display:inline-flex!important/,
+    "Cloud must remain reachable in the mobile header");
+});
