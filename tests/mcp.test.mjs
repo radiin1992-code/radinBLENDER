@@ -43,7 +43,7 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   assert.ok((await clientStatus.json()).clients.length >= 1, "MCP clients should be reported after a request");
   const names = listed.tools.map(tool => tool.name);
   const requiredTools = [
-    "create_object","add_part","add_objects","update_part","transform_object","set_material","create_fur",
+    "create_object","add_part","add_objects","update_part","transform_object","set_material","create_fur","edit_mesh",
     "delete_part","delete_object","clear","clear_scene","set_scene","add_limb","mirror_parts",
     "ring_array","make_mesh","set_animation","create_model_preset","play_animation_preset","stop_animation","add_vfx","clear_vfx","set_cutscene","get_scene","check_model","get_export"
   ];
