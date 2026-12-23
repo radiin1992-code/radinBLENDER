@@ -695,7 +695,7 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
 <p id="cloudNotice">Each save creates a recoverable version. The latest 20 versions are kept per project.</p>
 </div>
 </div></div>
-<div class="overlay" id="projectOverlay"><div class="modal"><div class="modal-head"><h2>▣ PROJECT MANAGER</h2><button class="modal-x" id="projectClose" type="button" aria-label="Close">×</button></div><div class="field"><label>Project name</label><input id="projectNameInput" maxlength="80" placeholder="My First Project"></div><div class="modal-actions"><button class="primary" id="projectSave">SAVE NOW</button><button id="projectNew">＋ NEW PROJECT</button></div><div class="modal-actions"><button id="changeTheme" type="button">CHANGE COLOR THEME</button></div><div class="project-list-title">SAVED ON THIS DEVICE</div><div id="localProjectList" class="tree"></div><p class="project-autosave-note">AUTO-SAVE IS ON · changes are saved on this device automatically. Cloud sync starts when you sign in.</p></div></div><div class="overlay" id="exportOverlay"><div class="modal"><div class="modal-head"><h2>⇩ EXPORT SCENE</h2><button class="modal-x" id="exportClose" type="button" aria-label="Close" onclick="var p=document.getElementById('exportOverlay');if(p){p.classList.remove('show');p.style.display='none';document.querySelector('main')?.appendChild(p)}">×</button></div><p>Choose the format you want to export. The file will use your current project name.</p><div class="export-format-grid"><button type="button" data-export-format="glb" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('glb')}else{alert('Export engine is still loading')}"><b>GLB</b><small>Binary glTF · single file</small></button><button type="button" data-export-format="gltf" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('gltf')}else{alert('Export engine is still loading')}"><b>GLTF</b><small>JSON glTF · scene data</small></button><button type="button" data-export-format="obj" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('obj')}else{alert('Export engine is still loading')}"><b>OBJ</b><small>Wavefront geometry</small></button><button type="button" data-export-format="rbxm" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('rbxm')}else{alert('Export engine is still loading')}"><b>RBXM</b><small>Roblox binary model</small></button><button type="button" data-export-format="rbxl" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('rbxl')}else{alert('Export engine is still loading')}"><b>RBXL</b><small>Roblox binary place</small></button><button type="button" data-export-format="lua" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('lua')}else{alert('Export engine is still loading')}"><b>LUAU</b><small>Roblox script</small></button></div><p class="export-note">RBXM and RBXL are binary Roblox formats. XML export is disabled. Binary serialization is not available in this build yet.</p></div></div><div class="toast" id="toast"></div></section>
+<div class="overlay" id="projectOverlay"><div class="modal"><div class="modal-head"><h2>▣ PROJECT MANAGER</h2><button class="modal-x" id="projectClose" type="button" aria-label="Close">×</button></div><div class="field"><label>Project name</label><input id="projectNameInput" maxlength="80" placeholder="My First Project"></div><div class="modal-actions"><button class="primary" id="projectSave">SAVE NOW</button><button id="projectNew">＋ NEW PROJECT</button></div><div class="modal-actions"><button id="changeTheme" type="button">CHANGE COLOR THEME</button></div><div class="project-list-title">SAVED ON THIS DEVICE</div><div id="localProjectList" class="tree"></div><p class="project-autosave-note">AUTO-SAVE IS ON · changes are saved on this device automatically. Cloud sync starts when you sign in.</p></div></div><div class="overlay" id="exportOverlay"><div class="modal"><div class="modal-head"><h2>⇩ EXPORT SCENE</h2><button class="modal-x" id="exportClose" type="button" aria-label="Close" onclick="var p=document.getElementById('exportOverlay');if(p){p.classList.remove('show');p.style.display='none';document.querySelector('main')?.appendChild(p)}">×</button></div><p>Choose the format you want to export. The file will use your current project name.</p><div class="export-format-grid"><button type="button" data-export-format="glb" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('glb')}else{alert('Export engine is still loading')}"><b>GLB</b><small>Binary glTF · single file</small></button><button type="button" data-export-format="gltf" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('gltf')}else{alert('Export engine is still loading')}"><b>GLTF</b><small>JSON glTF · scene data</small></button><button type="button" data-export-format="obj" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('obj')}else{alert('Export engine is still loading')}"><b>OBJ</b><small>Wavefront geometry</small></button><button type="button" data-export-format="rbxm" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('rbxm')}else{alert('Export engine is still loading')}"><b>RBXM</b><small>Roblox binary model</small></button><button type="button" data-export-format="rbxl" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('rbxl')}else{alert('Export engine is still loading')}"><b>RBXL</b><small>Roblox binary place</small></button><button type="button" data-export-format="lua" onclick="if(window.radinBLENDERExport){window.radinBLENDERExport('lua')}else{alert('Export engine is still loading')}"><b>LUAU</b><small>Roblox script</small></button></div><p class="export-note">RBXM exports a binary model. RBXL exports a binary place with Workspace. Both are validated before saving; XML export is disabled.</p></div></div><div class="toast" id="toast"></div></section>
 <aside class="side" id="sidePanel"><div class="section"><div class="tree-head"><h3>Scene hierarchy</h3><div style="display:flex;gap:5px"><button class="ghost" id="sidePanelClose" type="button" aria-label="Close panel" style="padding:3px 8px">×</button><button class="ghost" id="addMenu" style="padding:5px 8px">＋</button></div></div><div class="tree" id="sceneTree"></div></div>
 <div class="section"><h3>Transform</h3><div id="noSelection" style="color:var(--muted);font-size:12px">Select an object to edit its transform.</div><div id="inspector" hidden><div class="field"><label>Name</label><input id="objName" maxlength="64"></div><div class="field"><label>Position</label><div class="xyz"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div></div><div class="field"><label>Rotation °</label><div class="xyz"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div></div><div class="field"><label>Scale</label><div class="xyz"><input id="sx" type="number" step=".1" min=".01"><input id="sy" type="number" step=".1" min=".01"><input id="sz" type="number" step=".1" min=".01"></div></div><div class="field"><label>Base color</label><input id="objColor" type="color" value="#4de0c1"></div><div class="field"><label>Surface texture</label><select id="objSurface"><option value="none">None</option><option value="scales">Scales</option><option value="fur">Fur</option><option value="wood">Wood</option><option value="stone">Stone</option><option value="metal">Metal</option><option value="membrane">Membrane</option><option value="skin">Skin</option></select></div><div class="field"><label>Roughness <span id="roughnessValue">0.55</span></label><input id="objRoughness" type="range" min="0" max="1" step="0.01" value="0.55"></div><div class="field"><label>Metalness <span id="metalnessValue">0.08</span></label><input id="objMetalness" type="range" min="0" max="1" step="0.01" value="0.08"></div><div class="field"><label>Texture scale</label><input id="objTextureScale" type="range" min="0.1" max="8" step="0.1" value="1"></div><div class="field"><label>Bump strength</label><input id="objBumpScale" type="range" min="0" max="4" step="0.05" value="1.15"></div><div class="field"><label>Emission</label><div style="display:flex;gap:8px;align-items:center"><input id="objEmissive" type="color" value="#000000"><input id="objEmissiveIntensity" type="range" min="0" max="5" step="0.05" value="0" style="flex:1"></div></div><div class="inspector-actions"><button id="duplicateBtn">Duplicate</button><button class="danger" id="deleteBtn">Delete</button></div></div></div>
 <div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><div class="project-export"><button class="primary" id="projectExportOpen" type="button">⇩ Choose export format</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div><div class="section"><h3>Model Library · Rigged presets</h3><div class="preset-grid"><button data-model="dragon">Dragon</button><button data-model="warrior">Warrior</button><button data-model="wolf">Wolf</button><button data-model="robot">Mech</button></div><p style="font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0 0">Procedural multi-part models with named rig pieces for animation and AI editing.</p></div>
@@ -1321,6 +1321,117 @@ return `local part = Instance.new("Part")\npart.Name = "${o.name.replace(/[^A-Za
 if(format==="rbxm"||format==="rbxl")throw Error("Binary Roblox export (.rbxm/.rbxl) is not implemented yet. No XML file will be created.");
 throw Error("Unsupported export format")
 }
+
+function buildRobloxBinary(format){
+ const te=new TextEncoder();
+ const cat=(...chunks)=>{const size=chunks.reduce((n,a)=>n+a.length,0),out=new Uint8Array(size);let p=0;for(const a of chunks){out.set(a,p);p+=a.length}return out};
+ const u8=n=>Uint8Array.of(n&255);
+ const u16=n=>{const b=new Uint8Array(2);new DataView(b.buffer).setUint16(0,n,true);return b};
+ const u32=n=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n>>>0,true);return b};
+ const str=v=>{const b=te.encode(String(v));return cat(u32(b.length),b)};
+ const f32le=n=>{const b=new Uint8Array(4);new DataView(b.buffer).setFloat32(0,Number.isFinite(n)?n:0,true);return b};
+ const rbxF32=n=>{const b=new ArrayBuffer(4),d=new DataView(b);d.setFloat32(0,Number.isFinite(n)?n:0,false);const bits=d.getUint32(0,false),rot=((bits<<1)|(bits>>>31))>>>0;return Uint8Array.of(rot>>>24,(rot>>>16)&255,(rot>>>8)&255,rot&255)};
+ const interleave=rows=>{if(!rows.length)return new Uint8Array();const out=new Uint8Array(rows.length*rows[0].length);let p=0;for(let j=0;j<rows[0].length;j++)for(let i=0;i<rows.length;i++)out[p++]=rows[i][j];return out};
+ const floatArray=nums=>interleave(nums.map(rbxF32));
+ const uintArray=nums=>interleave(nums.map(n=>Uint8Array.of((n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255)));
+ const intArray=nums=>uintArray(nums.map(n=>((n<<1)^(n>>31))>>>0));
+ const referents=nums=>{if(!nums.length)return new Uint8Array();const delta=[nums[0]];for(let i=1;i<nums.length;i++)delta.push(nums[i]-nums[i-1]);return intArray(delta)};
+ const chunk=(type,data)=>cat(te.encode(type),u32(0),u32(data.length),new Uint8Array(4),data);
+ const prop=(classId,name,type,data)=>chunk("PROP",cat(u32(classId),str(name),u8(type),data));
+ const addString=(values)=>cat(...values.map(str));
+ const addBool=(values)=>Uint8Array.from(values.map(v=>v?1:0));
+ const addColor=values=>cat(Uint8Array.from(values.map(v=>v.r)),Uint8Array.from(values.map(v=>v.g)),Uint8Array.from(values.map(v=>v.b)));
+ const addVector3=values=>cat(floatArray(values.map(v=>v.x)),floatArray(values.map(v=>v.y)),floatArray(values.map(v=>v.z)));
+ const addCFrame=values=>{
+  const orient=[],positions=[];
+  for(const v of values){orient.push(u8(0));for(const n of v.r)orient.push(f32le(n));positions.push(v.p)}
+  return cat(...orient,floatArray(positions.map(v=>v.x)),floatArray(positions.map(v=>v.y)),floatArray(positions.map(v=>v.z)));
+ };
+ const addShape=values=>uintArray(values);
+ if(!world)throw Error("3D scene is not ready.");
+ world.updateMatrixWorld(true);
+ const meshes=[];
+ world.traverse(o=>{if(o.isMesh&&o.geometry&&o.visible!==false&&!o.userData.exportIgnore)meshes.push(o)});
+ if(!meshes.length)throw Error("There are no mesh objects to export.");
+ if(meshes.length>4000)throw Error("Roblox export is limited to 4,000 mesh objects per file.");
+ const rootClass=format==="rbxl"?"Workspace":"Model";
+ const root={className:rootClass,isService:format==="rbxl",name:format==="rbxl"?"Workspace":(currentProjectName||"RadinModel"),parent:-1};
+ const parts=meshes.map((o,index)=>{
+  const geometry=o.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
+  const localSize=geometry.boundingBox?geometry.boundingBox.getSize(new THREE.Vector3()):new THREE.Vector3(1,1,1);
+  const position=o.getWorldPosition(new THREE.Vector3()),quaternion=o.getWorldQuaternion(new THREE.Quaternion()),scale=o.getWorldScale(new THREE.Vector3());
+  const size=localSize.multiply(scale).set(Math.max(.05,Math.abs(localSize.x*scale.x)),Math.max(.05,Math.abs(localSize.y*scale.y)),Math.max(.05,Math.abs(localSize.z*scale.z)));
+  const rot=new THREE.Matrix4().makeRotationFromQuaternion(quaternion).elements;
+  const orientation=[rot[0],rot[4],rot[8],rot[1],rot[5],rot[9],rot[2],rot[6],rot[10]];
+  const mats=Array.isArray(o.material)?o.material:[o.material],mat=mats[0]||{};
+  const col=mat.color||new THREE.Color(0x999999);
+  const kind=String(o.userData.kind||"").toLowerCase();
+  const shape=kind==="sphere"||geometry.type==="SphereGeometry"?0:(kind==="cylinder"||geometry.type==="CylinderGeometry"?2:1);
+  return{className:"Part",isService:false,name:String(o.name||("Part_"+(index+1))).slice(0,100),parent:0,
+   anchored:true,canCollide:true,size:{x:size.x,y:size.y,z:size.z},cframe:{p:position,r:orientation},
+   color:{r:Math.round(THREE.MathUtils.clamp(col.r,0,1)*255),g:Math.round(THREE.MathUtils.clamp(col.g,0,1)*255),b:Math.round(THREE.MathUtils.clamp(col.b,0,1)*255)},
+   transparency:THREE.MathUtils.clamp(1-(mat.opacity===undefined?1:mat.opacity),0,1),shape};
+ });
+ const instances=[root,...parts],classNames=Array.from(new Set(instances.map(x=>x.className))).sort();
+ const classIds=new Map(classNames.map((name,i)=>[name,i]));
+ const ids=new Map(instances.map((x,i)=>[x,i]));
+ const chunks=[];
+ for(const className of classNames){
+  const group=instances.filter(x=>x.className===className),classId=classIds.get(className);
+  const instData=cat(u32(classId),str(className),u8(group[0].isService?1:0),u32(group.length),referents(group.map(x=>ids.get(x))),...(group[0].isService?[new Uint8Array(group.length).fill(1)]:[]));
+  chunks.push(chunk("INST",instData));
+ }
+ for(const className of classNames){
+  const group=instances.filter(x=>x.className===className),classId=classIds.get(className);
+  const names=group.map(x=>x.name);
+  chunks.push(prop(classId,"Name",0x01,addString(names)));
+  if(className==="Part"){
+   chunks.push(prop(classId,"Anchored",0x02,addBool(group.map(x=>x.anchored))));
+   chunks.push(prop(classId,"CFrame",0x10,addCFrame(group.map(x=>x.cframe))));
+   chunks.push(prop(classId,"CanCollide",0x02,addBool(group.map(x=>x.canCollide))));
+   chunks.push(prop(classId,"Color3uint8",0x1a,addColor(group.map(x=>x.color))));
+   chunks.push(prop(classId,"shape",0x12,addShape(group.map(x=>x.shape))));
+   chunks.push(prop(classId,"Size",0x0e,addVector3(group.map(x=>x.size))));
+   chunks.push(prop(classId,"Transparency",0x04,floatArray(group.map(x=>x.transparency))));
+  }
+ }
+ const childRefs=instances.map((x,i)=>i),parentRefs=instances.map(x=>x.parent);
+ const prnt=cat(u8(0),u32(instances.length),referents(childRefs),referents(parentRefs));
+ chunks.push(chunk("PRNT",prnt));
+ chunks.push(chunk("END\0",te.encode("</roblox>")));
+ const header=cat(te.encode("<roblox!"),Uint8Array.of(0x89,0xff,0x0d,0x0a,0x1a,0x0a),u16(0),u32(classNames.length),u32(instances.length),new Uint8Array(8));
+ const output=cat(header,...chunks);
+ validateRobloxBinary(output,classNames.length,instances.length);
+ return output;
+}
+function validateRobloxBinary(bytes,expectedClasses,expectedInstances){
+ const fail=message=>{throw Error("Binary validation failed: "+message)};
+ if(!(bytes instanceof Uint8Array)||bytes.length<32)fail("file is too short");
+ const magic=String.fromCharCode(...bytes.slice(0,8));if(magic!=="<roblox!")fail("invalid Roblox binary header");
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ if(view.getUint16(14,true)!==0)fail("unsupported binary version");
+ if(view.getUint32(16,true)!==expectedClasses||view.getUint32(20,true)!==expectedInstances)fail("header counts do not match");
+ let p=32,instCount=0,seenParent=false,seenEnd=false,instChunks=0;
+ while(p<bytes.length){
+  if(p+16>bytes.length)fail("truncated chunk header");
+  const type=String.fromCharCode(bytes[p],bytes[p+1],bytes[p+2],bytes[p+3]);p+=4;
+  const compressed=view.getUint32(p,true),uncompressed=view.getUint32(p+4,true);p+=12;
+  const length=compressed===0?uncompressed:compressed;
+  if(p+length>bytes.length)fail("truncated "+type+" chunk");
+  if(compressed!==0)fail("unexpected compressed chunk");
+  if(type==="INST"){
+   instChunks++;let q=p+4;const nameLength=view.getUint32(q,true);q+=4+nameLength+1;const count=view.getUint32(q,true);instCount+=count;
+  }else if(type==="PRNT"){seenParent=true;if(uncompressed<5)fail("invalid parent chunk");}
+  else if(type==="END\0"){seenEnd=true;if(String.fromCharCode(...bytes.slice(p,p+9))!=="</roblox>")fail("invalid end marker");}
+  p+=length;
+  if(seenEnd)break;
+ }
+ if(p!==bytes.length)fail("unexpected trailing bytes");
+ if(instChunks!==expectedClasses||instCount!==expectedInstances)fail("instance chunks do not match header");
+ if(!seenParent||!seenEnd)fail("required PRNT/END chunk is missing");
+ return{bytes:bytes.length,classes:instChunks,instances:instCount};
+}
+
 window.radinBLENDERExport=async function(format){
  const base=safeFileName(currentProjectName);
  if(!world||!world.children.length)throw Error("There are no objects in the scene to export.");
@@ -1328,9 +1439,10 @@ window.radinBLENDERExport=async function(format){
   glb:{ext:"glb",mime:"model/gltf-binary",description:"GLB 3D model"},
   gltf:{ext:"gltf",mime:"model/gltf+json",description:"glTF JSON model"},
   obj:{ext:"obj",mime:"text/plain",description:"Wavefront OBJ model"},
-  lua:{ext:"lua",mime:"text/plain",description:"Roblox Lua script"}
+  lua:{ext:"lua",mime:"text/plain",description:"Roblox Lua script"},
+  rbxm:{ext:"rbxm",mime:"application/octet-stream",description:"Roblox binary model"},
+  rbxl:{ext:"rbxl",mime:"application/octet-stream",description:"Roblox binary place"}
  };
- if(format==="rbxm"||format==="rbxl")throw Error("Binary Roblox export (.rbxm/.rbxl) is not implemented yet. No XML file will be created.");
  const spec=specs[format];if(!spec)throw Error("Unsupported export format: "+format);
  const suggestedName=base+"."+spec.ext;
  // Request the native save dialog immediately during this tap, before any async export work.
@@ -1340,7 +1452,12 @@ window.radinBLENDERExport=async function(format){
   catch(error){console.warn("Save picker could not start:",error)}
  }
  let blob;
- if(format==="glb"||format==="gltf"){
+ if(format==="rbxm"||format==="rbxl"){
+  const result=buildRobloxBinary(format);
+  blob=new Blob([result],{type:spec.mime});
+  const checked=validateRobloxBinary(result,format==="rbxl"?1:2,meshesForExportCount());
+  toast("Binary structure verified · "+checked.instances+" instances");
+ }else if(format==="glb"||format==="gltf"){
   const result=await new Promise((resolve,reject)=>{try{new GLTFExporter().parse(world,resolve,reject,{binary:format==="glb"})}catch(error){reject(error)}});
   if(format==="glb"){
    if(!(result instanceof ArrayBuffer))throw Error("GLB exporter did not return binary data.");
@@ -1363,9 +1480,10 @@ window.radinBLENDERExport=async function(format){
  await download(blob,suggestedName);
  toast(spec.ext.toUpperCase()+" file is ready");
 };
+function meshesForExportCount(){let count=0;world.traverse(o=>{if(o.isMesh&&o.geometry&&o.visible!==false&&!o.userData.exportIgnore)count++});return count+1}
 async function exportSelectedFormat(format){return window.radinBLENDERExport(format)}
 async function runExportFromButton(button){const format=button.dataset.exportFormat;button.disabled=true;toast("Preparing "+String(format).toUpperCase()+" export…");try{await exportSelectedFormat(format)}catch(error){console.error("radinBLENDER export failed:",error);toast("Export failed: "+(error?.message||String(error)))}finally{button.disabled=false}}
-document.querySelectorAll("[data-export-format]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();runExportFromButton(button)}));
+document.querySelectorAll("[data-export-format]").forEach(button=>{button.removeAttribute("onclick");button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();runExportFromButton(button)})});
 $("exportClose").onclick=event=>{event.preventDefault();event.stopPropagation();const panel=$("exportOverlay");panel.classList.remove("show");panel.style.display="none";document.querySelector("main")?.appendChild(panel)};
 $("exportOverlay").addEventListener("click",event=>{if(event.target===$("exportOverlay"))$("exportClose").click()});
 async function executeAction(action,args){
