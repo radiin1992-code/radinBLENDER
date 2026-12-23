@@ -622,6 +622,7 @@ button{font-size:10px!important;padding:5px 7px!important;min-height:24px!import
 .quick-add button{min-height:23px!important;padding:4px 6px!important}
 .mesh-edit-panel button,.lighting-panel button{font-size:9px!important;padding:5px 6px!important}
 @media(max-width:760px){.tool{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important}.quick-add{gap:4px}.quick-add button{font-size:9px!important}}
+@media(max-width:760px){.top-actions #cloudOpen{display:inline-flex!important;flex:0 0 auto}}
 </style></head>
 <body>
 <div id="startupDiagnostic" hidden style="position:fixed;z-index:200000;left:8px;right:8px;bottom:8px;max-height:35vh;overflow:auto;padding:12px;background:#520f19;color:#fff;border:2px solid #ff6475;border-radius:8px;font:12px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere"></div>
@@ -750,7 +751,7 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
  byId("enterRustudio").addEventListener("click",showRuStudio);
  byId("backFromRustudio").addEventListener("click",showLobby);
  byId("backToLobby").addEventListener("click",showLobby);
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&byId("launcher").hidden)showLobby()});
+ document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const homeDialog=byId("homeNewDialog");if(homeDialog?.classList.contains("show")){homeDialog.classList.remove("show");return}const openOverlay=document.querySelector(".overlay.show");if(openOverlay){openOverlay.classList.remove("show");return}if(byId("launcher").hidden)showLobby()});
 })();
 </script>
 
@@ -1066,7 +1067,9 @@ async function openSavedProject(id){
  }catch(e){toast("Could not open project: "+e.message)}
 }
 async function createHomeProject(){
+ const button=$("homeNewCreate");if(button.disabled)return;
  const name=$("homeNewName").value.trim();if(!name){$("homeNewName").focus();toast("Enter a project name first.");return}
+ button.disabled=true;
  try{
   if(currentProjectId&&projectReady)await saveLocalProject(false);
   currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName(name);
@@ -1074,7 +1077,7 @@ async function createHomeProject(){
   await saveLocalProject(false);await renderLocalProjects();await renderHomeProjects();
   $("homeNewDialog").classList.remove("show");$("homeNewName").value="";
   $("radinHome").hidden=true;document.body.classList.add("entered");setTimeout(()=>window.dispatchEvent(new Event("resize")),120);toast("Created project · "+name);
- }catch(e){toast("Project creation failed: "+e.message)}
+ }catch(e){toast("Project creation failed: "+e.message)}finally{button.disabled=false}
 }
 function enterEditorFromHome(openConnector=false){
  $("radinHome").hidden=true;document.body.classList.add("entered");
@@ -1084,7 +1087,8 @@ window.addEventListener("radin-home-open",()=>renderHomeProjects().catch(e=>cons
 $("homeBack").onclick=()=>window.radinShowLobby?.();
 $("homeOpenEditor").onclick=()=>enterEditorFromHome(false);
 $("homeOpenConnector").onclick=$("homeConnector").onclick=()=>enterEditorFromHome(true);
-$("homeNewProject").onclick=()=>{$("homeNewName").value="";$("homeNewDialog").classList.add("show");setTimeout(()=>$("homeNewName").focus(),80)};
+$("homeNewProject").onclick=()=>{$("homeNewName").value="";$("homeNewName").blur();$("homeNewDialog").classList.add("show")};
+$("homeNewDialog").addEventListener("click",e=>{if(e.target===$("homeNewDialog"))$("homeNewDialog").classList.remove("show")});
 $("homeNewClose").onclick=$("homeNewCancel").onclick=()=>$("homeNewDialog").classList.remove("show");
 $("homeNewCreate").onclick=createHomeProject;
 $("homeNewName").addEventListener("keydown",e=>{if(e.key==="Enter")createHomeProject()});
