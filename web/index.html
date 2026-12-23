@@ -663,7 +663,7 @@ button{font-size:10px!important;padding:5px 7px!important;min-height:24px!import
  <div class="rustudio-fallback">IF THE EDITOR DOES NOT LOAD HERE, USE “OPEN IN BROWSER”.</div>
 </section>
 <div class="app">
-<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← BACK TO LAUNCHER</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="projectOpen">▣ <span id="projectNameBadge">My First Project</span></button><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost icon-btn" id="mcpOpen"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V4h3v3M13 7V4h3v3M7 7h10v5a5 5 0 0 1-10 0V7ZM12 17v3m-3 0h6"/></svg>MCP CONNECT <span class="mcp-led" id="mcpLedHeader" aria-label="MCP disabled"></span></button><button class="orientation-action" id="orientationBtn" title="Try landscape mode">↻ Landscape</button><button id="saveBtn">Save</button><button class="primary icon-btn" id="exportBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/></svg>Export</button></div></header>
+<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← BACK TO LAUNCHER</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="projectOpen">▣ <span id="projectNameBadge">My First Project</span></button><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost icon-btn" id="mcpOpen"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V4h3v3M13 7V4h3v3M7 7h10v5a5 5 0 0 1-10 0V7ZM12 17v3m-3 0h6"/></svg>MCP CONNECT <span class="mcp-led" id="mcpLedHeader" aria-label="MCP disabled"></span></button><button class="orientation-action" id="orientationBtn" title="Try landscape mode">↻ Landscape</button><button id="saveBtn">Save</button><button type="button" class="primary icon-btn" id="exportBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/></svg>Export</button></div></header>
 <div class="studio-ribbon" role="toolbar" aria-label="Modeling tools">
  <div class="ribbon-group"><span class="ribbon-caption">Select & transform</span><button class="ribbon-btn active" data-tool="select">↖ Select</button><button class="ribbon-btn" data-tool="move">✥ Move</button><button class="ribbon-btn" data-tool="rotate">⟳ Rotate</button><button class="ribbon-btn" data-tool="scale">⤢ Scale</button></div>
  <div class="ribbon-group"><span class="ribbon-caption">Insert</span><button class="ribbon-btn" data-add="cube">＋ Cube</button><button class="ribbon-btn" data-add="sphere">◉ Sphere</button><button class="ribbon-btn" data-add="cylinder">Cylinder</button><button class="ribbon-btn" data-add="cone">Cone</button><button class="ribbon-btn" data-add="torus">Torus</button></div>
@@ -1331,22 +1331,52 @@ throw Error("Unsupported export format")
 }
 async function exportSelectedFormat(format){
  const base=safeFileName(currentProjectName);
+ if(!world||!world.children.length)throw Error("There are no objects in the scene to export.");
  if(format==="glb"||format==="gltf"){
-  new GLTFExporter().parse(world,async result=>{
-   if(format==="glb"){const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf-binary"});await download(blob,base+".glb")}
-   else await download(new Blob([JSON.stringify(result,null,2)],{type:"model/gltf+json"}),base+".gltf");
-   $("exportOverlay").classList.remove("show");toast(format.toUpperCase()+" export ready");
-  },error=>toast("Export failed: "+error.message),{binary:format==="glb"});
+  const result=await new Promise((resolve,reject)=>{
+   try{new GLTFExporter().parse(world,resolve,reject,{binary:format==="glb"})}
+   catch(error){reject(error)}
+  });
+  if(format==="glb"){
+   if(!(result instanceof ArrayBuffer))throw Error("GLB exporter did not return binary data.");
+   await download(new Blob([result],{type:"model/gltf-binary"}),base+".glb");
+  }else{
+   await download(new Blob([JSON.stringify(result,null,2)],{type:"model/gltf+json"}),base+".gltf");
+  }
+ }else if(format==="obj"){
+  await download(new Blob([new OBJExporter().parse(world)],{type:"text/plain;charset=utf-8"}),base+".obj");
+ }else if(format==="rbxmx"){
+  await download(new Blob([exportRoblox("rbxmx")],{type:"application/xml;charset=utf-8"}),base+".rbxmx");
+ }else if(format==="rbxlx"){
+  await download(new Blob([exportRoblox("rbxlx")],{type:"application/xml;charset=utf-8"}),base+".rbxlx");
+ }else if(format==="lua"){
+  await download(new Blob([exportRoblox("lua")],{type:"text/plain;charset=utf-8"}),base+".lua");
+ }else{
+  throw Error("Unsupported export format: "+format);
+ }
+ $("exportOverlay").classList.remove("show");
+ toast(format.toUpperCase()+" export ready");
+}
+document.addEventListener("click",async event=>{
+ const exportButton=event.target.closest("#exportBtn");
+ if(exportButton){
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  const panel=$("exportOverlay");
+  if(panel){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));panel.classList.add("show");}
+  else toast("Export panel is missing from this page.");
   return;
  }
- if(format==="obj")await download(new Blob([new OBJExporter().parse(world)],{type:"text/plain"}),base+".obj");
- else if(format==="rbxmx")await download(new Blob([exportRoblox("rbxmx")],{type:"application/xml"}),base+".rbxmx");
- else if(format==="rbxlx")await download(new Blob([exportRoblox("rbxlx")],{type:"application/xml"}),base+".rbxlx");
- else if(format==="lua")await download(new Blob([exportRoblox("lua")],{type:"text/plain"}),base+".lua");
- else {toast("Unsupported export format");return}
- $("exportOverlay").classList.remove("show");toast(format.toUpperCase()+" export ready");
-}
-document.querySelectorAll("[data-export-format]").forEach(button=>button.addEventListener("click",()=>exportSelectedFormat(button.dataset.exportFormat).catch(e=>toast("Export failed: "+e.message))));
+ const formatButton=event.target.closest("[data-export-format]");
+ if(formatButton){
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  const format=formatButton.dataset.exportFormat;
+  formatButton.disabled=true;
+  toast("Preparing "+String(format).toUpperCase()+" export…");
+  try{await exportSelectedFormat(format)}
+  catch(error){console.error("radinBLENDER export failed:",error);toast("Export failed: "+(error?.message||String(error)))}
+  finally{formatButton.disabled=false}
+ }
+},true);
 $("exportClose").onclick=()=>$("exportOverlay").classList.remove("show");
 $("exportOverlay").addEventListener("click",event=>{if(event.target===$("exportOverlay"))$("exportOverlay").classList.remove("show")});
 async function executeAction(action,args){
