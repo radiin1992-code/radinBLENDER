@@ -1052,7 +1052,7 @@ const del=document.createElement("button");del.className="danger";del.textConten
 row.append(open,history,del);box.appendChild(row)
 }
 }
-$("cloudOpen").onclick=()=>{$("cloudOverlay").classList.add("show");supabase.auth.getSession().then(({data})=>setCloudUi(data.session))};
+$("cloudOpen").onclick=()=>{$("cloudOverlay").classList.add("show");$("cloudAuthHint").textContent="Checking secure cloud connection…";supabase.auth.getSession().then(({data,error})=>{if(error)throw error;setCloudUi(data.session);$("cloudAuthHint").textContent="Use your email and password to access your projects."}).catch(e=>{$("cloudAuthHint").textContent="Cloud connection failed: "+e.message})};
 $("cloudClose").onclick=()=>$("cloudOverlay").classList.remove("show");
 $("cloudSignIn").onclick=async()=>{try{const {data,error}=await supabase.auth.signInWithPassword({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;setCloudUi(data.session);toast("Signed in to radinBLENDER Cloud")}catch(e){$("cloudAuthHint").textContent=e.message}};
 $("cloudSignUp").onclick=async()=>{try{const {data,error}=await supabase.auth.signUp({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;if(data.session){setCloudUi(data.session);toast("Cloud account created")}else{$("cloudAuthHint").textContent="Account created. Check your email to confirm, then sign in."}}catch(e){$("cloudAuthHint").textContent=e.message}};
@@ -1060,7 +1060,7 @@ $("cloudSignOut").onclick=async()=>{await supabase.auth.signOut();setCloudUi(nul
 $("cloudRefresh").onclick=()=>refreshCloudProjects().catch(e=>toast(e.message));
 $("cloudSave").onclick=async()=>{try{$("cloudState").textContent="Saving project…";const result=await cloudCall("save",{id:currentCloudProjectId,name:currentProjectName||$("cloudProjectName").value.trim()||"Untitled Project",scene:serialize()});currentCloudProjectId=result.project.id;appStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudProjectName").value=result.project.name;$("cloudState").textContent="Saved · "+new Date(result.project.updated_at).toLocaleTimeString();await refreshCloudProjects();toast(result.warning||"Project saved securely to Cloud")}catch(e){$("cloudState").textContent="Save failed";toast(e.message)}};
 supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>setCloudUi(session),0)});
-supabase.auth.getSession().then(({data})=>setCloudUi(data.session));
+supabase.auth.getSession().then(({data,error})=>{if(error)throw error;setCloudUi(data.session)}).catch(e=>{const hint=$("cloudAuthHint");if(hint)hint.textContent="Cloud connection failed: "+e.message});
 $("panelRibbon").onclick=()=>$("sidePanel").classList.toggle("open");
 $("cloudRibbon").onclick=()=>$("cloudOpen").click();
 $("mcpRibbon").onclick=()=>$("mcpOpen").click();
