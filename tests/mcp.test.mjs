@@ -366,4 +366,8 @@ test("procedural surface materials are available to MCP and persist in project f
   assert.match(html, /uv\.array\[i\]=baseUV\[i\]\*scale/);
   assert.match(server, /texture: z\.enum\(\["none","scales","fur","wood","stone","metal","membrane","skin"\]\)\.optional\(\)/);
   assert.match(server, /emissiveIntensity: z\.number\(\)\.min\(0\)\.max\(10\)\.optional\(\)/);
+  for (const id of ["objSurface","objRoughness","objMetalness","objTextureScale","objBumpScale","objEmissive","objEmissiveIntensity"]) {
+    assert.match(html, new RegExp('id="' + id + '"\\b'), "missing material inspector control: " + id);
+  }
+  assert.match(html, /function applyInspector\(\)[\s\S]*applyRadinSurface\(selected,surface/);
 });
