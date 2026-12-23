@@ -32,3 +32,24 @@ test("browser cloud client uses only a publishable key and supports project reco
   assert.match(html, /cloudCall\("restore"/);
   assert.doesNotMatch(html, /sb_secret_|service_role/i);
 });
+
+test("Android WebView cloud requests use the same-origin Render gateway and safe storage adapter", async () => {
+  const html = await read("../web/index.html");
+  const server = await read("../server.mjs");
+  assert.match(html, /api\/cloud\/functions\/v1\/radinblender-cloud/);
+  assert.match(html, /api\/cloud\/auth\/v1\//);
+  assert.match(html, /storage:appStorage/);
+  assert.match(html, /\["file:","data:","blob:"\]/);
+  assert.match(server, /app\.all\("\/api\/cloud\/auth\/v1\/\*"/);
+  assert.match(server, /app\.all\("\/api\/cloud\/functions\/v1\/radinblender-cloud"/);
+  assert.match(server, /Access-Control-Allow-Headers.*Authorization, apikey/);
+});
+
+test("project and Roblox exports preserve the selected project name", async () => {
+  const html = await read("../web/index.html");
+  assert.match(html, /projectName:currentProjectName/);
+  assert.match(html, /safeFileName\(currentProjectName\)\+"\.radin3d"/);
+  assert.match(html, /safeFileName\(currentProjectName\)\+"\.rbxmx"/);
+  assert.match(html, /safeFileName\(currentProjectName\)\+"\.rbxlx"/);
+  assert.match(html, /format==="rbxlx"/);
+});
