@@ -171,13 +171,18 @@ function registerTools(server, session) {
     })
   }, args => run("transform_object", args));
   server.registerTool("set_material", {
-    description: "Change a mesh material color and optional roughness/metalness.",
+    description: "Edit a live mesh material: base color, roughness, metalness, emissive glow, or procedural surface texture (scales, fur, wood, stone, metal, membrane, skin).",
     inputSchema: z.object({
       name: z.string().min(1).max(64),
-      color: z.string().regex(/^#?[0-9a-fA-F]{6}$/),
+      color: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
       roughness: z.number().min(0).max(1).optional(),
-      metalness: z.number().min(0).max(1).optional()
-    })
+      metalness: z.number().min(0).max(1).optional(),
+      texture: z.enum(["none","scales","fur","wood","stone","metal","membrane","skin"]).optional(),
+      textureScale: z.number().min(0.1).max(16).optional(),
+      bumpScale: z.number().min(0).max(8).optional(),
+      emissive: z.string().regex(/^#?[0-9a-fA-F]{6}$/).optional(),
+      emissiveIntensity: z.number().min(0).max(10).optional()
+    }).refine(value => ["color","roughness","metalness","texture","textureScale","bumpScale","emissive","emissiveIntensity"].some(key => value[key] !== undefined), "Provide at least one material property to change.")
   }, args => run("set_material", args));
   server.registerTool("delete_part", {
     description: "Delete one named part from the live scene.",
