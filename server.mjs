@@ -224,6 +224,17 @@ function registerTools(server, session) {
       label: z.string().min(1).max(64).optional()
     })
   }, args => run("make_mesh", args));
+  server.registerTool("create_fur", {
+    description: "Generate fine tapered hair or fur strands over a target mesh. Creates a real mesh that saves and exports with the project. Up to 500 strands per call; use multiple calls for layered grooming.",
+    inputSchema: z.object({
+      target: z.string().min(1).max(64),
+      strands: z.number().int().min(1).max(500).optional(),
+      length: z.number().positive().max(2).optional(),
+      radius: z.number().positive().max(0.08).optional(),
+      color: part.shape.color.optional(),
+      seed: z.number().int().optional()
+    })
+  }, args => run("create_fur", args));
   server.registerTool("mirror_parts", {
     description: "Duplicate named parts across the X=0 plane.",
     inputSchema: z.object({ names: z.array(z.string().min(1).max(64)).min(1).max(150) })
