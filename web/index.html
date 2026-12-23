@@ -1185,7 +1185,8 @@ async function saveProject(){const filename=safeFileName(currentProjectName)+".r
 $("saveBtn").onclick=()=>{const button=$("saveBtn");button.disabled=true;const fileTask=saveProject();saveLocalProject(true).catch(e=>toast("Local save failed: "+e.message));Promise.resolve(fileTask).catch(e=>toast("Save failed: "+e.message)).finally(()=>{button.disabled=false})};$("saveAsBtn").onclick=()=>saveProject().catch(e=>toast("Save As failed: "+e.message));
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
-$("exportBtn").onclick=()=>$("exportOverlay").classList.add("show");$("projectExportOpen").onclick=()=>$("exportOverlay").classList.add("show");
+function openExportPanel(){const panel=$("exportOverlay");if(!panel){toast("Export panel is missing.");return}document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));if(panel.parentElement!==document.body)document.body.appendChild(panel);Object.assign(panel.style,{position:"fixed",inset:"0",zIndex:"99999",display:"flex",alignItems:"center",justifyContent:"center",overflowY:"auto"});panel.classList.add("show")}
+ $("exportBtn").onclick=event=>{event.preventDefault();openExportPanel()};$("projectExportOpen").onclick=event=>{event.preventDefault();openExportPanel()};
 function cloneMaterialSafe(material){const copy=material.clone();for(const key of ["map","bumpMap"]){if(copy[key]?.userData?.radinOwned){copy[key]=copy[key].clone();copy[key].userData.radinOwned=true}}return copy}
 function cloneObjectDeep(source){const copy=source.clone(true);copy.traverse(o=>{if(o.geometry)o.geometry=o.geometry.clone();if(o.material)o.material=Array.isArray(o.material)?o.material.map(cloneMaterialSafe):cloneMaterialSafe(o.material)});return copy}
 function disposeMaterialSafe(material){disposeRadinOwnedMaps(material);material.dispose()}
@@ -1374,28 +1375,10 @@ window.radinBLENDERExport=async function(format){
  toast(spec.ext.toUpperCase()+" file is ready");
 };
 async function exportSelectedFormat(format){return window.radinBLENDERExport(format)}
-document.addEventListener("click",async event=>{
- const exportButton=event.target.closest("#exportBtn");
- if(exportButton){
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-  const panel=$("exportOverlay");
-  if(panel){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));document.body.appendChild(panel);panel.style.position="fixed";panel.style.inset="0";panel.style.zIndex="99999";panel.style.display="flex";panel.classList.add("show");}
-  else toast("Export panel is missing from this page.");
-  return;
- }
- const formatButton=event.target.closest("[data-export-format]");
- if(formatButton){
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-  const format=formatButton.dataset.exportFormat;
-  formatButton.disabled=true;
-  toast("Preparing "+String(format).toUpperCase()+" export…");
-  try{await exportSelectedFormat(format)}
-  catch(error){console.error("radinBLENDER export failed:",error);toast("Export failed: "+(error?.message||String(error)))}
-  finally{formatButton.disabled=false}
- }
-},true);
-$("exportClose").onclick=event=>{event.preventDefault();event.stopPropagation();$("exportOverlay").classList.remove("show")};
-$("exportOverlay").addEventListener("click",event=>{if(event.target===$("exportOverlay"))$("exportOverlay").classList.remove("show")});
+async function runExportFromButton(button){const format=button.dataset.exportFormat;button.disabled=true;toast("Preparing "+String(format).toUpperCase()+" export…");try{await exportSelectedFormat(format)}catch(error){console.error("radinBLENDER export failed:",error);toast("Export failed: "+(error?.message||String(error)))}finally{button.disabled=false}}
+document.querySelectorAll("[data-export-format]").forEach(button=>button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();runExportFromButton(button)}));
+$("exportClose").onclick=event=>{event.preventDefault();event.stopPropagation();const panel=$("exportOverlay");panel.classList.remove("show");panel.style.display="none";document.querySelector("main")?.appendChild(panel)};
+$("exportOverlay").addEventListener("click",event=>{if(event.target===$("exportOverlay"))$("exportClose").click()});
 async function executeAction(action,args){
 let result={ok:true};
 switch(action){
