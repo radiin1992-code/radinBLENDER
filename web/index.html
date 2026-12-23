@@ -892,7 +892,7 @@ function saveProject(){const filename=safeFileName(currentProjectName)+".radin3d
 $("saveBtn").onclick=()=>saveLocalProject(true).catch(e=>toast(e.message));$("saveAsBtn").onclick=saveProject;
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
-$("exportBtn").onclick=()=>new GLTFExporter().parse(world,result=>{const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf+json"});download(blob,"radin-scene.glb");toast("GLB export ready")},err=>toast("Export failed: "+err.message),{binary:true});
+$("exportBtn").onclick=()=>new GLTFExporter().parse(world,result=>{const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf+json"});download(blob,safeFileName(currentProjectName)+".glb");toast("GLB export ready")},err=>toast("Export failed: "+err.message),{binary:true});
 function cloneObjectDeep(source){const copy=source.clone(true);copy.traverse(o=>{if(o.geometry)o.geometry=o.geometry.clone();if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()});return copy}
 function disposeObject(root){root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
 function clearWorld(){for(const o of [...world.children]){world.remove(o);disposeObject(o)}}
@@ -940,7 +940,7 @@ if(format==="lua")return world.children.map(o=>{
 const p=o.position,r=o.rotation,s=o.scale,c=o.material.color;
 return `local part = Instance.new("Part")\npart.Name = "${o.name.replace(/[^A-Za-z0-9_]/g,"_")}"\npart.Size = Vector3.new(${(s.x*1.2).toFixed(4)}, ${(s.y*1.2).toFixed(4)}, ${(s.z*1.2).toFixed(4)})\npart.CFrame = CFrame.new(${p.x.toFixed(4)}, ${p.y.toFixed(4)}, ${p.z.toFixed(4)}) * CFrame.Angles(${r.x.toFixed(5)}, ${r.y.toFixed(5)}, ${r.z.toFixed(5)})\npart.Color = Color3.fromRGB(${c.r*255|0}, ${c.g*255|0}, ${c.b*255|0})\npart.Anchored = true\npart.Parent = workspace\n`
 }).join("\n");
-if(format==="rbxmx"){
+if(format==="rbxmx"||format==="rbxlx"){
 const items=world.children.map((o,i)=>{
 const p=o.position,r=o.rotation,s=o.scale,c=o.material.color;
 const cr=Math.cos(r.x),sr=Math.sin(r.x),cy=Math.cos(r.y),sy=Math.sin(r.y),cz=Math.cos(r.z),sz=Math.sin(r.z);
@@ -952,7 +952,7 @@ const model=`<Item class="Model" referent="RBXROOT"><Properties><string name="Na
 }
 throw Error("Unsupported export format")
 }
-$("exportObjBtn").onclick=()=>download(new Blob([new OBJExporter().parse(world)],{type:"text/plain"}),"radin-scene.obj");
+$("exportObjBtn").onclick=()=>download(new Blob([new OBJExporter().parse(world)],{type:"text/plain"}),safeFileName(currentProjectName)+".obj");
 $("exportRbxmxBtn").onclick=()=>download(new Blob([exportRoblox("rbxmx")],{type:"application/xml"}),safeFileName(currentProjectName)+".rbxmx");
 $("exportRbxllxBtn").onclick=()=>download(new Blob([exportRoblox("rbxlx")],{type:"application/xml"}),safeFileName(currentProjectName)+".rbxlx");
 $("exportLuaBtn").onclick=()=>download(new Blob([exportRoblox("lua")],{type:"text/plain"}),safeFileName(currentProjectName)+".lua");
