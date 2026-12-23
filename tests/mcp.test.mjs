@@ -210,6 +210,10 @@ test("browser editor module has valid JavaScript syntax", async () => {
   assert.match(html, /function makePersistentToken/);
   assert.match(html, /function scheduleAutosave/);
   assert.match(html, /function initProjectSystem/);
+  assert.match(html, /\$\("mcpClose"\)\.onclick=/, "MCP close button must be wired");
+  assert.match(html, /keydown.*Escape/s, "Escape should close an open dialog");
+  assert.match(html, /visualViewport\?\.addEventListener\("resize"/, "viewport resize should handle Android visual viewport");
+  assert.match(html, /grid-template-columns:34px minmax\(0,1fr\)!important/, "landscape mobile layout should use constrained columns");
   assert.match(html, /data-theme-choice="red"/);
   assert.match(html, /data-theme-choice="green"/);
   assert.match(html, /@media\(max-width:760px\) and \(orientation:landscape\)/);
