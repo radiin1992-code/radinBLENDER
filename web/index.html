@@ -1379,7 +1379,7 @@ document.addEventListener("click",async event=>{
  if(exportButton){
   event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
   const panel=$("exportOverlay");
-  if(panel){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));panel.classList.add("show");}
+  if(panel){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));document.body.appendChild(panel);panel.style.position="fixed";panel.style.inset="0";panel.style.zIndex="99999";panel.style.display="flex";panel.classList.add("show");}
   else toast("Export panel is missing from this page.");
   return;
  }
