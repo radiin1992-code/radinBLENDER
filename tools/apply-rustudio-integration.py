@@ -128,6 +128,8 @@ def main() -> int:
         '    RadinBlenderOpen,\n'
         '    /// Save a native radinBLENDER project file.\n'
         '    RadinBlenderSave,\n'
+        '    /// Export a native Blender scene as GLB.\n'
+        '    RadinBlenderExport,\n'
         '}',
         "radinBLENDER project file dialog purposes",
     )
@@ -180,6 +182,18 @@ def main() -> int:
         '                    Err(error) => self.error(format!("Could not serialize radinBLENDER project: {error}")),\n'
         '                }\n'
         '            }\n'
+        '            Purpose::RadinBlenderExport => {\n'
+        '                let Some(context) = self.dialogs.ctx.clone() else { self.error("Project workspace is unavailable"); return; };\n'
+        '                let state_id = egui::Id::new("radinblender.blender_workspace");\n'
+        '                let workspace = context.data(|data| data.get_temp::<BlenderWorkspace>(state_id)).unwrap_or_default();\n'
+        '                match workspace.export_glb_bytes() {\n'
+        '                    Ok(bytes) => match std::fs::write(&path, bytes) {\n'
+        '                        Ok(()) => self.info(format!("Exported GLB: {}", path.display())),\n'
+        '                        Err(error) => self.error(format!("Could not write GLB export: {error}")),\n'
+        '                    },\n'
+        '                    Err(error) => self.error(format!("Could not export GLB: {error}")),\n'
+        '                }\n'
+        '            }\n'
         '            Purpose::OpenPlace => {\n',
         "native Blender project open/save handling",
     )
@@ -225,6 +239,13 @@ def main() -> int:
         '                                .set_file_name("Untitled.radin3d")\n'
         '                                .add_filter("radinBLENDER project", &["radin3d"]);\n'
         '                            self.ed.dialogs.start(Purpose::RadinBlenderSave, dialog, Kind::SaveFile);\n'
+        '                        }\n'
+        '                        radinblender_editor::ProjectFileAction::ExportGlb => {\n'
+        '                            let dialog = rfd::AsyncFileDialog::new()\n'
+        '                                .set_title("Export GLB scene")\n'
+        '                                .set_file_name("Untitled.glb")\n'
+        '                                .add_filter("glTF Binary", &["glb"]);\n'
+        '                            self.ed.dialogs.start(Purpose::RadinBlenderExport, dialog, Kind::SaveFile);\n'
         '                        }\n'
         '                    }\n'
         '                }\n'
