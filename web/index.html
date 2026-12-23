@@ -624,6 +624,7 @@ button{font-size:10px!important;padding:5px 7px!important;min-height:24px!import
 @media(max-width:760px){.tool{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important}.quick-add{gap:4px}.quick-add button{font-size:9px!important}}
 </style></head>
 <body>
+<div id="startupDiagnostic" hidden style="position:fixed;z-index:200000;left:8px;right:8px;bottom:8px;max-height:35vh;overflow:auto;padding:12px;background:#520f19;color:#fff;border:2px solid #ff6475;border-radius:8px;font:12px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere"></div>
 <section id="launcher" aria-label="Workspace selector">
  <div class="launch-card">
   <div class="launch-brand"><span class="launch-mark">R</span> RADIN LABS <span class="launch-version">WORKSPACE SELECT</span></div>
@@ -722,6 +723,29 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
   setTimeout(()=>window.dispatchEvent(new Event("resize")),100);
  }
  window.radinShowLobby=showLobby;
+ /* Independent launcher controls: work even if the 3D module fails. */
+ const themeNames=["cyan","red","green","purple","orange","blue"];
+ let selectedTheme="cyan";
+ try{selectedTheme=localStorage.getItem("radinblender.theme")||"cyan"}catch{}
+ const themePicker=byId("themePicker"),workspacePicker=byId("workspacePicker");
+ function applyLauncherTheme(name){
+  selectedTheme=themeNames.includes(name)?name:"cyan";
+  document.documentElement.dataset.theme=selectedTheme;
+  document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===selectedTheme));
+ }
+ applyLauncherTheme(selectedTheme);
+ if(themePicker&&workspacePicker){
+  let saved=null;try{saved=localStorage.getItem("radinblender.theme")}catch{}
+  themePicker.hidden=!!saved;workspacePicker.hidden=!saved;
+  document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyLauncherTheme(b.dataset.themeChoice)));
+  byId("themeContinue").addEventListener("click",()=>{try{localStorage.setItem("radinblender.theme",selectedTheme)}catch{}themePicker.hidden=true;workspacePicker.hidden=false});
+ }
+ window.addEventListener("error",e=>{
+  const box=byId("startupDiagnostic");if(box){box.hidden=false;box.textContent="EDITOR STARTUP ERROR: "+(e.message||"Unknown JavaScript error")+" · "+(e.filename||"")+" : "+(e.lineno||"");}
+ });
+ window.addEventListener("unhandledrejection",e=>{
+  const box=byId("startupDiagnostic");if(box){box.hidden=false;box.textContent="EDITOR STARTUP ERROR: "+(e.reason?.stack||e.reason?.message||String(e.reason));}
+ });
  byId("enterRadin").addEventListener("click",showRadin);
  byId("enterRustudio").addEventListener("click",showRuStudio);
  byId("backFromRustudio").addEventListener("click",showLobby);
@@ -1355,5 +1379,5 @@ document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{try{const re
 function runSelectedAnimation(){try{const speed=Number($("animationSpeed").value||1);const result=playAnimationPreset($("animationPreset").value,speed);$("animationStatus").textContent="Playing · "+result.preset+" · "+speed.toFixed(2)+"×";$("timelineProgress").style.width="0%";scheduleAutosave()}catch(e){toast(e.message)}}
 $("playAnimation").onclick=runSelectedAnimation;$("animPlayRibbon").onclick=runSelectedAnimation;
 $("stopAnimation").onclick=$("animStopRibbon").onclick=()=>{stopAnimation();scheduleAutosave()};
-initThemePicker();restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();initProjectSystem();
+window.radinEditorReady=true;initThemePicker();restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();initProjectSystem();
 </script></body></html>
