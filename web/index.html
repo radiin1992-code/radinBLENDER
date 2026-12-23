@@ -1380,4 +1380,90 @@ function runSelectedAnimation(){try{const speed=Number($("animationSpeed").value
 $("playAnimation").onclick=runSelectedAnimation;$("animPlayRibbon").onclick=runSelectedAnimation;
 $("stopAnimation").onclick=$("animStopRibbon").onclick=()=>{stopAnimation();scheduleAutosave()};
 window.radinEditorReady=true;initThemePicker();restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();initProjectSystem();
+
+/* ===== RADIN BLENDER-MODE UPGRADE ===== */
+{
+const css=document.createElement("style");
+css.textContent=\`#bx{position:absolute;z-index:8;left:136px;right:6px;bottom:8px;display:flex;gap:4px;overflow-x:auto;padding:5px;background:#303030f2;border:1px solid #1a1a1a;border-radius:8px;max-width:calc(100% - 148px);box-sizing:border-box}
+#bx button{flex:none;min-width:38px;min-height:36px!important;background:#545454!important;color:#eee!important;border:0}
+#bx button.on{background:#4772b3!important}.view-hint{display:none}\`;
+document.head.append(css);
+const bar=document.createElement("div");bar.id="bx";viewport.parentElement.append(bar);
+const btn=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=()=>{try{fn(b)}catch(e){toast(e.message)}};bar.append(b);return b};
+
+/* Undo / redo */
+let past=[],future=[],now=null,owner=null,timer=0;
+const snap=()=>{const s=serialize();return JSON.stringify({format:s.format,version:2,projectName:s.projectName,objects:s.objects,visualEffects:s.visualEffects})};
+function record(){if(activeAnimation||modal)return;const s=snap();if(owner!==currentProjectId){owner=currentProjectId;past=[];future=[];now=s;return}if(s===now)return;past.push(now);if(past.length>60)past.shift();now=s;future=[]}
+const autosave0=scheduleAutosave;
+scheduleAutosave=function(){autosave0();clearTimeout(timer);timer=setTimeout(record,350)};
+function travel(from,to){if(!from.length)return toast("Nothing left");const name=selected?.name;const currentSnap=snap();to.push(currentSnap);now=from.pop();loadProject(JSON.parse(now));select(findObject(name)||null)}
+setTimeout(record,1500);
+
+/* Move / rotate / scale with axis lock */
+let modal=null,axis=null,drag=null;
+const axes={x:new THREE.Vector3(1,0,0),y:new THREE.Vector3(0,1,0),z:new THREE.Vector3(0,0,1)};
+let snapping=false;const step=(v,s)=>snapping?Math.round(v/s)*s:v;
+const modeBtns={},axisBtns={};
+function paint(){for(const k in modeBtns)modeBtns[k].classList.toggle("on",modal?.mode===k);for(const k in axisBtns)axisBtns[k].classList.toggle("on",axis===k)}
+function begin(mode){if(!selected)return toast("Select an object first");if(modal)finish(true);stopAnimation();modal={mode,o:selected,p:selected.position.clone(),q:selected.quaternion.clone(),s:selected.scale.clone()};axis=null;controls.enabled=false;paint();toast("Drag to "+mode+" · ✓ confirm · ✕ cancel")}
+function finish(ok){if(!modal)return;if(!ok){modal.o.position.copy(modal.p);modal.o.quaternion.copy(modal.q);modal.o.scale.copy(modal.s)}modal=null;drag=null;axis=null;controls.enabled=true;paint();refresh();scheduleAutosave()}
+function move(e){if(!modal||!drag)return;e.stopPropagation();const{o,mode,p,q,s}=modal,dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(mode==="move"){const k=2*camera.position.distanceTo(p)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,viewport.clientHeight);
+  const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+  const d=right.clone().multiplyScalar(dx*k).addScaledVector(up,-dy*k);
+  if(axis){const a=axes[axis],sx=a.dot(right),sy=-a.dot(up);d.copy(a).multiplyScalar((dx*sx+dy*sy)/Math.max(.15,sx*sx+sy*sy)*k)}
+  o.position.copy(p).add(d);for(const c of axis?[axis]:["x","y","z"])o.position[c]=step(o.position[c],.25)}
+ if(mode==="rotate"){const a=axis?axes[axis]:camera.getWorldDirection(new THREE.Vector3()).negate();o.quaternion.copy(q);o.rotateOnWorldAxis(a,step(dx*.01,Math.PI/12))}
+ if(mode==="scale"){const f=Math.max(.05,step(Math.exp((dx-dy)*.006),.1));o.scale.copy(s);if(axis)o.scale[axis]*=f;else o.scale.multiplyScalar(f)}
+ syncInspector()}
+viewport.addEventListener("pointerdown",e=>{if(!modal)return;e.stopPropagation();e.preventDefault();drag={x:e.clientX,y:e.clientY};try{viewport.setPointerCapture(e.pointerId)}catch{}},true);
+viewport.addEventListener("pointermove",move,true);
+const endDrag=e=>{if(!drag)return;try{if(viewport.hasPointerCapture(e.pointerId))viewport.releasePointerCapture(e.pointerId)}catch{}drag=null};
+viewport.addEventListener("pointerup",endDrag,true);
+viewport.addEventListener("pointercancel",endDrag,true);
+viewport.addEventListener("click",e=>{if(modal)e.stopPropagation()},true);
+
+btn("↶",()=>{finish(true);travel(past,future)});
+btn("↷",()=>{finish(true);travel(future,past)});
+for(const[m,l]of[["move","G Move"],["rotate","R Rotate"],["scale","S Scale"]])modeBtns[m]=btn(l,()=>begin(m));
+for(const a of"xyz")axisBtns[a]=btn(a.toUpperCase(),()=>{axis=axis===a?null:a;paint()});
+btn("✓",()=>finish(true));btn("✕",()=>finish(false));
+btn("Snap",b=>{snapping=!snapping;b.classList.toggle("on",snapping)});
+btn("Wire",b=>{const on=b.classList.toggle("on");world.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m)m.wireframe=on})}})});
+btn("Smooth/Flat",()=>{if(!selected||!selected.material)return;const mats=Array.isArray(selected.material)?selected.material:[selected.material];mats.forEach(m=>{m.flatShading=!m.flatShading;m.needsUpdate=true})});
+btn("Mirror X",()=>selected&&executeAction("mirror_parts",{names:[selected.name]}));
+btn("Plane",()=>{addObject("plane").rotation.x=-Math.PI/2;refresh()});
+const view=(x,y,z)=>{const t=controls.target,d=camera.position.distanceTo(t);camera.position.set(x,y,z).normalize().multiplyScalar(d).add(t);camera.lookAt(t);controls.update()};
+btn("Front",()=>view(0,0,1));btn("Right",()=>view(1,0,0));btn("Top",()=>view(0,1,.001));
+document.addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();let hit=true;
+ if((e.ctrlKey||e.metaKey)&&k==="z")e.shiftKey?travel(future,past):travel(past,future);
+ else if(selected&&!e.ctrlKey&&{g:1,r:1,s:1}[k])begin({g:"move",r:"rotate",s:"scale"}[k]);
+ else if(modal&&axes[k]){axis=k;paint()}
+ else if(modal&&(k==="enter"||k==="escape"))finish(k==="enter");
+ else hit=false;
+ if(hit){e.preventDefault();e.stopPropagation()}},true);
+
+/* Download fallback for Android WebViews */
+const download0=download;
+download=async function(blob,name){await download0(blob,name);if(/\.(glb)$/i.test(name))return;const card=$("fileReadyOverlay")?.firstElementChild;if(!card)return;const b=document.createElement("button");b.textContent="COPY FILE TEXT";b.onclick=async()=>{const value=await blob.text();try{await navigator.clipboard.writeText(value);toast("Copied")}catch{const t=document.createElement("textarea");t.value=value;t.style.cssText="width:100%;height:120px";card.append(t);t.select();toast("Select and copy the file text")}};card.append(b)};
+
+/* Roblox export with world-space dimensions and rotation */
+const roblox0=exportRoblox;
+exportRoblox=function(format){const x=v=>String(v).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+ const parts=world.children.filter(o=>o.isMesh&&o.geometry&&o.material).map(o=>{o.geometry.computeBoundingBox();const z=o.geometry.boundingBox.getSize(new THREE.Vector3()).multiply(o.scale),e=new THREE.Matrix4().makeRotationFromQuaternion(o.quaternion).elements;
+  return{n:o.name,z:z.toArray().map(v=>+Math.max(.05,Math.abs(v)).toFixed(4)),cf:[...o.position.toArray(),e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]].map(v=>+v.toFixed(6)),c:o.material.color?.getHex()??0x999999,ball:o.userData.kind==="sphere"}});
+ if(format==="lua")return parts.map(p=>\`do local p=Instance.new("Part") p.Name=\${JSON.stringify(p.n)} \${p.ball?"p.Shape=Enum.PartType.Ball ":""}p.Size=Vector3.new(\${p.z}) p.CFrame=CFrame.new(\${p.cf}) p.Color=Color3.fromHex("\${p.c.toString(16).padStart(6,"0")}") p.Anchored=true p.Parent=workspace end\`).join("\\n");
+ if(format!=="rbxmx"&&format!=="rbxlx")return roblox0(format);
+ const keys="X Y Z R00 R01 R02 R10 R11 R12 R20 R21 R22".split(" ");
+ const items=parts.map((p,i)=>\`<Item class="Part" referent="P\${i}"><Properties><string name="Name">\${x(p.n)}</string><bool name="Anchored">true</bool><token name="shape">\${p.ball?0:1}</token><Vector3 name="size"><X>\${p.z[0]}</X><Y>\${p.z[1]}</Y><Z>\${p.z[2]}</Z></Vector3><CoordinateFrame name="CFrame">\${keys.map((k,j)=>\`<\${k}>\${p.cf[j]}</\${k}>\`).join("")}</CoordinateFrame><Color3uint8 name="Color3uint8">\${(0xff000000|p.c)>>>0}</Color3uint8></Properties></Item>\`).join("");
+ const model=\`<Item class="Model" referent="M"><Properties><string name="Name">\${x(currentProjectName)}</string></Properties>\${items}</Item>\`;
+ return \`<roblox version="4">\${format==="rbxlx"?\`<Item class="Workspace" referent="W"><Properties><string name="Name">Workspace</string></Properties>\${model}</Item>\`:model}</roblox>\`};
+
+/* Reconnect when returning from another Android app */
+let joining=false;
+async function rejoin(){if(joining||document.hidden||!appStorage.getItem("radinblender.mcpToken"))return;if(typeof ws!=="undefined"&&ws&&ws.readyState<2)return;joining=true;try{await restoreMcp()}catch(e){console.warn("MCP reconnect:",e)}finally{joining=false}}
+document.addEventListener("visibilitychange",rejoin);window.addEventListener("online",rejoin);setInterval(rejoin,8000);
+}
+/* ===== END RADIN BLENDER-MODE UPGRADE ===== */
 </script></body></html>
