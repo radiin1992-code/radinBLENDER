@@ -868,7 +868,7 @@ function updateSelectionActions(){
  bar.style.left=Math.max(80,Math.min(innerWidth-80,x))+"px";
  bar.style.top=Math.max(55,y-12)+"px";bar.classList.add("show");
 }
-function select(obj){selected=obj||null;updateSelectionOutline();updateSelectionActions();refreshTree();syncInspector()}
+function select(obj){selected=obj||null;if(meshEditMode&&selected)ensureEditableMesh(selected);updateSelectionOutline();updateSelectionActions();refreshTree();syncInspector()}
 function refreshTree(){const tree=$("sceneTree");tree.innerHTML="";world.children.forEach(o=>{const row=document.createElement("div");row.className="tree-item"+(o===selected?" selected":"");row.innerHTML='<span class="tree-icon">◇</span><span></span>';row.lastChild.textContent=o.name;row.onclick=()=>select(o);tree.appendChild(row)});$("objectCount").textContent=world.children.length+" objects"}
 function syncInspector(){const has=!!selected;$("noSelection").hidden=has;$("inspector").hidden=!has;if(!has)return;$("objName").value=selected.name;$("px").value=selected.position.x.toFixed(2);$("py").value=selected.position.y.toFixed(2);$("pz").value=selected.position.z.toFixed(2);$("rx").value=THREE.MathUtils.radToDeg(selected.rotation.x).toFixed(0);$("ry").value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0);$("rz").value=THREE.MathUtils.radToDeg(selected.rotation.z).toFixed(0);$("sx").value=selected.scale.x.toFixed(2);$("sy").value=selected.scale.y.toFixed(2);$("sz").value=selected.scale.z.toFixed(2);$("objColor").value="#"+selected.material.color.getHexString()}
 function refresh(){refreshTree();syncInspector();scheduleAutosave()}
@@ -917,7 +917,7 @@ function hitAt(e){const r=renderer.domElement.getBoundingClientRect();pointer.se
 renderer.domElement.addEventListener("pointerdown",e=>{if(meshEditMode){const hit=hitAt(e);if(hit&&hit.object===selected){pickMeshComponent(hit);e.preventDefault();e.stopImmediatePropagation()}return}if(tool==="select"||!selected)return;const hit=hitAt(e);if(!hit)return;if(hit.object!==selected)select(hit.object);dragState={id:e.pointerId,obj:selected,x:e.clientX,y:e.clientY,pos:selected.position.toArray(),rot:[selected.rotation.x,selected.rotation.y,selected.rotation.z],scale:selected.scale.toArray()};controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener("pointermove",e=>{if(!dragState||dragState.id!==e.pointerId)return;const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y,o=dragState.obj;if(tool==="move")o.position.set(dragState.pos[0]+dx*.012,dragState.pos[1]-dy*.012,dragState.pos[2]);if(tool==="rotate")o.rotation.set(dragState.rot[0]+dy*.01,dragState.rot[1]+dx*.01,dragState.rot[2]);if(tool==="scale"){const factor=Math.max(.05,Math.exp(-dy*.01));o.scale.set(...dragState.scale.map(v=>Math.max(.01,v*factor)))}syncInspector()});
 renderer.domElement.addEventListener("pointerup",e=>{if(dragState&&dragState.id===e.pointerId){dragState=null;controls.enabled=true;refresh();return}});
-renderer.domElement.addEventListener("click",e=>{if(tool!=="select")return;const hit=hitAt(e);if(hit)select(hit.object)});
+renderer.domElement.addEventListener("click",e=>{const hit=hitAt(e);if(meshEditMode){if(hit){if(hit.object!==selected)select(hit.object);else pickMeshComponent(hit)}return}if(tool!=="select")return;if(hit)select(hit.object)});
 renderer.domElement.addEventListener("pointercancel",()=>{dragState=null;controls.enabled=true});
 let activeAnimation=null,cutsceneState=null;
 function applyAnimation(now){
