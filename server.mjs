@@ -213,15 +213,22 @@ function registerTools(server, session) {
     })
   }, args => run("add_limb", args));
   server.registerTool("make_mesh", {
-    description: "Create a real custom mesh from a lathe profile, extruded outline, tube path, or indexed vertices/faces.",
+    description: "Create real custom geometry: rounded box, ellipsoid, cylinder, capsule, torus, lathe, extruded outline, tube path, or indexed mesh.",
     inputSchema: z.object({
-      type: z.enum(["lathe","extrude","tube","raw"]),
+      type: z.enum(["box","ellipsoid","cylinder","capsule","torus","lathe","extrude","tube","raw"]),
+      size: vector.optional(),
+      bevel: z.number().min(0).max(100).optional(),
       profile: z.array(z.array(z.number().finite()).length(2)).min(2).max(200).optional(),
       outline: z.array(z.array(z.number().finite()).length(2)).min(3).max(200).optional(),
       path: z.array(vector).min(2).max(500).optional(),
       radius: z.number().positive().max(100).optional(),
+      radiusTop: z.number().min(0).max(100).optional(),
+      height: z.number().positive().max(1000).optional(),
+      thickness: z.number().positive().max(100).optional(),
       depth: z.number().positive().max(1000).optional(),
-      sides: z.number().int().min(3).max(64).optional(),
+      sides: z.number().int().min(3).max(96).optional(),
+      widthSegments: z.number().int().min(8).max(96).optional(),
+      heightSegments: z.number().int().min(8).max(64).optional(),
       vertices: z.array(vector).min(3).max(4000).optional(),
       faces: z.array(z.array(z.number().int().nonnegative()).min(3).max(20)).min(1).max(8000).optional(),
       position: vector.optional(),
