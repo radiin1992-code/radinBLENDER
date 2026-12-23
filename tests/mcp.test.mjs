@@ -360,7 +360,10 @@ test("procedural surface materials are available to MCP and persist in project f
   assert.match(html, /scene\.environmentIntensity=\.48/);
   assert.match(html, /function applyRadinSurface\(object,kind,options=\{\}\)/);
   assert.match(html, /surface:o\.userData\.radinSurface\?\{\.\.\.o\.userData\.radinSurface\}:null/);
-  assert.match(html, /applyRadinSurface\(o,item\.surface\.kind,item\.surface\)/);
+  assert.match(html, /applyRadinSurface\(o,item\.surface\.kind,\{\.\.\.item\.surface,roughness:item\.roughness,metalness:item\.metalness/);
+  assert.match(html, /const radinSurfaceCache=new Map\(\)/);
+  assert.match(html, /material\.map=source\.map;material\.bumpMap=source\.bump/);
+  assert.match(html, /uv\.array\[i\]=baseUV\[i\]\*scale/);
   assert.match(server, /texture: z\.enum\(\["none","scales","fur","wood","stone","metal","membrane","skin"\]\)\.optional\(\)/);
   assert.match(server, /emissiveIntensity: z\.number\(\)\.min\(0\)\.max\(10\)\.optional\(\)/);
 });
