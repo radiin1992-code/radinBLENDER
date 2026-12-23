@@ -46,12 +46,13 @@ Available tools include `create_object`, `add_part`, `add_objects`, `update_part
 
 ## Current scope and honest limitations
 
-- The editor has a real Three.js scene, orbit camera, primitive and custom-mesh creation (lathe/extrude/tube/raw), selection, transform/material inspector, local `.radin3d` JSON save/open, GLB export, and authenticated Supabase cloud projects with version restore.
+- The editor has a real Three.js scene, orbit camera, primitive and custom-mesh creation (rounded box, ellipsoid, cylinder, capsule, torus, lathe, extrude, tube, and indexed raw mesh), selection, transform/material inspector, local `.radin3d` JSON save/open, GLB/GLTF/OBJ and Roblox text exports, and authenticated Supabase cloud projects with version restore.
+- The material system includes RoomEnvironment/PMREM reflections, editable base color, roughness, metalness, emission, and cached procedural scales, fur, wood, stone, metal, membrane, and skin maps. AI clients can apply these through the validated MCP `set_material` tool, and procedural surface descriptors are persisted in `.radin3d` projects.
 - MCP supports batch part creation, limb construction, mirroring, circular arrays, live keyframe animation, particle VFX, camera cutscenes, model checks, and read-only OBJ/RBXMX/Luau exports.
 - Three.js is the viewport engine; it does not run MCP itself.
 - The editor tab must remain open and connected while ChatGPT issues scene-changing tools.
 - MCP session tokens and active WebSocket mappings are currently held in server memory. A service restart invalidates MCP links; use one server instance. Supabase cloud project documents and version history are persistent, but they do not yet persist MCP session routing.
-- This is a working foundation, not a finished Blender replacement. Sculpting, UV editing, rigging, a full animation authoring timeline, PBR texture workflows, binary asset Storage, and multi-user Realtime editing are not implemented yet. Cloud JSON save/load and version recovery are implemented, but require a signed-in user and the deployed app origin must be allowed in Supabase Auth settings.
+- This is a working foundation, not a finished Blender replacement. Sculpting, a dedicated UV editor, full armature rigging, and a complete animation-authoring timeline are not implemented yet. The current procedural surface presets are not a substitute for a full node-based PBR material graph. Binary asset Storage and multi-user Realtime editing also remain future work. Cloud JSON save/load and version recovery are implemented, but require a signed-in user and the deployed app origin must be allowed in Supabase Auth settings.
 - The web app is not packaged into an Android APK in this branch. Android WebView packaging and device testing are a later verification step.
 
 ## Security notes
