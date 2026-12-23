@@ -762,6 +762,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Cloud uses same-origin REST auth; no third-party module is required at editor startup.
 
 const $=id=>document.getElementById(id), viewport=$("viewport");
@@ -1204,6 +1205,11 @@ function applyRadinSurface(object,kind,options={}){
 }
 window.addEventListener("pagehide",()=>{for(const value of radinSurfaceCache.values()){value.map.dispose();value.bump.dispose()}},{once:true});
 function customGeometry(spec){
+if(spec.type==="box"){const size=spec.size||[1,1,1],w=Number(size[0]),h=Number(size[1]),d=Number(size[2]);if(![w,h,d].every(v=>Number.isFinite(v)&&v>0))throw Error("box size must contain three positive numbers");const bevel=THREE.MathUtils.clamp(Number(spec.bevel??.08),0,Math.min(w,h,d)*.49);return bevel>0?new RoundedBoxGeometry(w,h,d,4,bevel):new THREE.BoxGeometry(w,h,d)}
+if(spec.type==="ellipsoid"){const size=spec.size||[1,1,1];if(!size.every(v=>Number.isFinite(v)&&v>0))throw Error("ellipsoid size must contain three positive numbers");const g=new THREE.SphereGeometry(.5,Math.min(96,spec.widthSegments||48),Math.min(64,spec.heightSegments||32));g.scale(size[0],size[1],size[2]);return g}
+if(spec.type==="cylinder")return new THREE.CylinderGeometry(spec.radiusTop??spec.radius??.5,spec.radius??.5,spec.height??1,spec.sides??48);
+if(spec.type==="capsule")return new THREE.CapsuleGeometry(spec.radius??.2,spec.height??.6,8,spec.sides??24);
+if(spec.type==="torus")return new THREE.TorusGeometry(spec.radius??.5,spec.thickness??.1,24,spec.sides??64);
 if(spec.type==="lathe"){
 if(!Array.isArray(spec.profile)||spec.profile.length<2)throw Error("lathe requires at least two [radius,y] profile points");
 return new THREE.LatheGeometry(spec.profile.map(p=>new THREE.Vector2(p[0],p[1])),spec.sides||24)
