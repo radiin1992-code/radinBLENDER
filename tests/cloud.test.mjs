@@ -39,7 +39,8 @@ test("Android WebView cloud requests use the same-origin Render gateway and safe
   const server = await read("../server.mjs");
   assert.match(html, /api\/cloud\/functions\/v1\/radinblender-cloud/);
   assert.match(html, /api\/cloud\/auth\/v1\//);
-  assert.match(html, /storage:appStorage/);
+  assert.match(html, /radinblender\\.cloudSession/);
+  assert.match(html, /cloudAuthRequest/);
   assert.match(html, /\["file:","data:","blob:"\]/);
   assert.match(server, /app\.all\("\/api\/cloud\/auth\/v1\/\*"/);
   assert.match(server, /app\.all\("\/api\/cloud\/functions\/v1\/radinblender-cloud"/);
