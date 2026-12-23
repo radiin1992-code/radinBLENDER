@@ -1360,7 +1360,7 @@ function buildRobloxBinary(format){
   const geometry=o.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();
   const localSize=geometry.boundingBox?geometry.boundingBox.getSize(new THREE.Vector3()):new THREE.Vector3(1,1,1);
   const position=o.getWorldPosition(new THREE.Vector3()),quaternion=o.getWorldQuaternion(new THREE.Quaternion()),scale=o.getWorldScale(new THREE.Vector3());
-  const size=localSize.multiply(scale).set(Math.max(.05,Math.abs(localSize.x*scale.x)),Math.max(.05,Math.abs(localSize.y*scale.y)),Math.max(.05,Math.abs(localSize.z*scale.z)));
+  const size=localSize.multiply(scale);size.set(Math.max(.05,Math.abs(size.x)),Math.max(.05,Math.abs(size.y)),Math.max(.05,Math.abs(size.z)));
   const rot=new THREE.Matrix4().makeRotationFromQuaternion(quaternion).elements;
   const orientation=[rot[0],rot[4],rot[8],rot[1],rot[5],rot[9],rot[2],rot[6],rot[10]];
   const mats=Array.isArray(o.material)?o.material:[o.material],mat=mats[0]||{};
@@ -1384,16 +1384,16 @@ function buildRobloxBinary(format){
  for(const className of classNames){
   const group=instances.filter(x=>x.className===className),classId=classIds.get(className);
   const names=group.map(x=>x.name);
-  chunks.push(prop(classId,"Name",0x01,addString(names)));
   if(className==="Part"){
    chunks.push(prop(classId,"Anchored",0x02,addBool(group.map(x=>x.anchored))));
    chunks.push(prop(classId,"CFrame",0x10,addCFrame(group.map(x=>x.cframe))));
    chunks.push(prop(classId,"CanCollide",0x02,addBool(group.map(x=>x.canCollide))));
    chunks.push(prop(classId,"Color3uint8",0x1a,addColor(group.map(x=>x.color))));
+   chunks.push(prop(classId,"Name",0x01,addString(names)));
    chunks.push(prop(classId,"shape",0x12,addShape(group.map(x=>x.shape))));
    chunks.push(prop(classId,"Size",0x0e,addVector3(group.map(x=>x.size))));
    chunks.push(prop(classId,"Transparency",0x04,floatArray(group.map(x=>x.transparency))));
-  }
+  }else chunks.push(prop(classId,"Name",0x01,addString(names)));
  }
  const childRefs=instances.map((x,i)=>i),parentRefs=instances.map(x=>x.parent);
  const prnt=cat(u8(0),u32(instances.length),referents(childRefs),referents(parentRefs));
