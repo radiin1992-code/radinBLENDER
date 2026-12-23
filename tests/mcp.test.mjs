@@ -352,3 +352,15 @@ test("mobile New Project dialog does not auto-open the keyboard and Cloud stays 
   assert.match(html, /\.top-actions #cloudOpen\{display:inline-flex!important/,
     "Cloud must remain reachable in the mobile header");
 });
+
+test("procedural surface materials are available to MCP and persist in project files", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const server = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
+  assert.match(html, /import \{ RoomEnvironment \} from "three\/addons\/environments\/RoomEnvironment\.js"/);
+  assert.match(html, /scene\.environmentIntensity=\.48/);
+  assert.match(html, /function applyRadinSurface\(object,kind,options=\{\}\)/);
+  assert.match(html, /surface:o\.userData\.radinSurface\?\{\.\.\.o\.userData\.radinSurface\}:null/);
+  assert.match(html, /applyRadinSurface\(o,item\.surface\.kind,item\.surface\)/);
+  assert.match(server, /texture: z\.enum\(\["none","scales","fur","wood","stone","metal","membrane","skin"\]\)\.optional\(\)/);
+  assert.match(server, /emissiveIntensity: z\.number\(\)\.min\(0\)\.max\(10\)\.optional\(\)/);
+});
