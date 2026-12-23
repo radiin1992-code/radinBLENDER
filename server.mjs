@@ -224,6 +224,10 @@ function registerTools(server, session) {
       label: z.string().min(1).max(64).optional()
     })
   }, args => run("make_mesh", args));
+  server.registerTool("edit_mesh", {
+    description: "Edit actual mesh geometry: triangular face extrusion, inset, subdivision, edge bevel, or vertex movement.",
+    inputSchema: z.object({name:z.string().min(1).max(64),operation:z.enum(["extrude_face","inset_face","subdivide_face","bevel_edge","move_vertex"]),face_index:z.number().int().min(0),vertex_index:z.number().int().min(0).optional(),edge_indices:z.array(z.number().int().min(0)).length(2).optional(),axis:z.enum(["x","y","z"]).optional(),distance:z.number().finite().min(-20).max(20).optional(),amount:z.number().positive().max(.8).optional()})
+  }, args => run("edit_mesh", args));
   server.registerTool("create_fur", {
     description: "Generate fine tapered hair or fur strands over a target mesh. Creates a real mesh that saves and exports with the project. Up to 500 strands per call; use multiple calls for layered grooming.",
     inputSchema: z.object({
