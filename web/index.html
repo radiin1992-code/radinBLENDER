@@ -692,11 +692,13 @@ $("deleteBtn").onclick=()=>{if(!selected)return;world.remove(selected);disposeOb
 $("duplicateBtn").onclick=()=>{if(!selected)return;const c=cloneObjectDeep(selected);c.name=selected.name+"_copy";c.userData.radinId=crypto.randomUUID();c.position.x+=.6;world.add(c);select(c);refresh()};
 $("panelToggle").onclick=()=>$("sidePanel").classList.toggle("open");
 $("mcpTool").onclick=$("mcpOpen").onclick=()=>openOverlay("mcpOverlay");
+$("mcpClose").onclick=()=>$("mcpOverlay").classList.remove("show");
 $("cloudOpen").onclick=()=>{openOverlay("cloudOverlay");supabase.auth.getSession().then(({data})=>setCloudUi(data.session)).catch(e=>toast("Cloud auth: "+e.message))};
 $("cloudClose").onclick=()=>$("cloudOverlay").classList.remove("show");
 $("projectOpen").onclick=()=>openProjectManager();$("projectClose").onclick=()=>$("projectOverlay").classList.remove("show");
 function openOverlay(id){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));$(id).classList.add("show")}
 document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("show")}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){const active=document.querySelector(".overlay.show");if(active){active.classList.remove("show");e.stopPropagation()}}},true);
 $("frameBtn").onclick=()=>{if(!selected)return;controls.target.copy(selected.position);camera.position.copy(selected.position).add(new THREE.Vector3(5,4,6));};
 function resize(){const rect=viewport.getBoundingClientRect();const w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(viewport);resize();
