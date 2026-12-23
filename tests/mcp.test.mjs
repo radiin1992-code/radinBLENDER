@@ -203,7 +203,7 @@ test("browser editor module has valid JavaScript syntax", async () => {
     input: scripts[0][1], encoding: "utf8"
   });
   assert.equal(check.status, 0, check.stderr || "browser module syntax check failed");
-  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "mcpClose", "cloudOpen", "cloudClose", "cloudSignIn", "cloudSave", "projectOpen", "projectOverlay", "themePicker", "themeContinue", "mcpClients", "exportRbxmxBtn", "exportRbxllxBtn"]) {
+  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "mcpClose", "cloudOpen", "cloudClose", "cloudSignIn", "cloudSave", "projectOpen", "projectOverlay", "themePicker", "themeContinue", "mcpClients", "exportOverlay", "exportClose", "projectExportOpen"]) {
     assert.match(html, new RegExp('id="' + id + '"'), `missing required UI element: ${id}`);
   }
   assert.match(html, /RADINBLENDER MOBILE-FIRST FIX \+ THEMES/);
@@ -243,7 +243,7 @@ test("persistent MCP token can be rehydrated after a server restart", async t =>
 
 test("studio UI exposes MCP LEDs, export icons and walk camera movement", async () => {
   const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
-  for (const id of ["mcpLedHeader","mcpLedRibbon","mcpLedTool","cameraWalkToggle","cameraWalkPanel","cameraWalkClose","exportObjBtn","exportRbxmxBtn","exportRbxllxBtn","exportLuaBtn"]) {
+  for (const id of ["mcpLedHeader","mcpLedRibbon","mcpLedTool","cameraWalkToggle","cameraWalkPanel","cameraWalkClose","exportOverlay","exportClose","projectExportOpen"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing UI element: " + id);
   }
   assert.match(html, /function updateMcpLed\(active\)/);
@@ -252,4 +252,14 @@ test("studio UI exposes MCP LEDs, export icons and walk camera movement", async 
   assert.match(html, /data-walk="up"/);
   assert.match(html, /data-walk="down"/);
   assert.match(html, /ui-icon/);
+  assert.match(html, /appassets\\\.androidplatform\\\.net/);
+  assert.match(html, /@media \(orientation:landscape\) and \(max-height:600px\) and \(pointer:coarse\)/);
+  assert.match(html, /data-export-format="glb"/);
+  assert.match(html, /data-export-format="gltf"/);
+  assert.match(html, /data-export-format="obj"/);
+  assert.match(html, /data-export-format="rbxmx"/);
+  assert.match(html, /data-export-format="rbxlx"/);
+  assert.match(html, /RBXM and RBXL binary formats are not offered/);
+  assert.doesNotMatch(html, /[آ-یءۀ]/, "all visible interface text should be English");
+  assert.doesNotMatch(html, /exportRbxmxBtn|exportRbxllxBtn|exportLuaBtn/);
 });
