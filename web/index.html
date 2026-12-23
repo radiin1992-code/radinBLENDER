@@ -596,6 +596,31 @@ html[data-theme] #rustudioMode{background:var(--bg)!important}
 }
 @media(max-width:760px){.export-format-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.export-format-grid button{min-height:64px}}
 
+
+/* RADINBLENDER project home */
+#radinHome{position:fixed;inset:0;z-index:9998;overflow:auto;background:radial-gradient(ellipse at 80% 0%,#24394c,#0b1119 58%);padding:clamp(16px,4vw,34px);font-family:'Rajdhani',system-ui,sans-serif}
+#radinHome[hidden]{display:none!important}.home-wrap{max-width:1120px;margin:0 auto}
+.home-top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #344655;padding:4px 0 18px}
+.home-brand{font-size:20px;font-weight:900;letter-spacing:2px}.home-brand small{display:block;color:#9eb0bf;font-size:10px;letter-spacing:3px}
+.home-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr);gap:18px;margin-top:22px}
+.home-card{background:#121d29eF;border:1px solid #34495b;padding:18px;box-shadow:0 12px 36px #0005}
+.home-card h2{font-size:13px;letter-spacing:2px;margin:0 0 14px;color:#dce9f2}
+.home-project-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.home-project{min-width:0;text-align:left;background:#1a2938;border:1px solid #3b5368;padding:14px;display:grid;gap:7px;border-radius:3px}
+.home-project b{font-size:15px;overflow-wrap:anywhere}.home-project small{color:#9eafbe;font-size:11px}
+.home-project:hover{border-color:#ff9b45;background:#233446}
+.home-new{width:100%;min-height:54px;margin-bottom:14px;background:#ff9b45;color:#1b1712;border:0;border-radius:3px;font-weight:900;letter-spacing:1px}
+.home-connector{display:grid;gap:10px}.home-connector p{font-size:12px;line-height:1.6;color:#aab9c7;margin:0}
+.home-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.home-empty{padding:18px;border:1px dashed #465a6d;color:#aab9c7;font-size:12px}
+.home-menu{display:flex;gap:7px;flex-wrap:wrap}
+.home-menu button{font-size:11px}
+@media(max-width:720px){.home-grid{grid-template-columns:1fr}.home-top{align-items:flex-start}.home-brand{font-size:16px}}
+/* Selection action popover */
+#selectionActions{position:absolute;z-index:80;display:none;gap:5px;padding:5px;background:#111b26ee;border:1px solid #ff9b45;box-shadow:0 6px 20px #0008;border-radius:5px;transform:translate(-50%,-100%);pointer-events:auto}
+#selectionActions.show{display:flex}#selectionActions button{padding:6px 8px;font-size:10px;white-space:nowrap}
+#selectionActions .sel-delete{color:#ff9ba2;border-color:#82434a}
+
 </style></head>
 <body>
 <section id="launcher" aria-label="Workspace selector">
@@ -617,6 +642,16 @@ html[data-theme] #rustudioMode{background:var(--bg)!important}
   <p class="launch-note">[ ESC / BACK ] RETURN TO WORKSPACE SELECTOR</p>
  </div>
 </section>
+<section id="radinHome" hidden aria-label="radinBLENDER project home">
+ <div class="home-wrap">
+  <div class="home-top"><div class="home-brand">▦ RADINBLENDER<small>PROJECT LAUNCHER</small></div><div class="home-menu"><button id="homeConnector" type="button">CONNECTOR</button><button id="homeBack" type="button">← WORKSPACE SELECTOR</button></div></div>
+  <div class="home-grid">
+   <section class="home-card"><h2>YOUR PROJECTS</h2><button class="home-new" id="homeNewProject" type="button">＋ NEW PROJECT</button><div id="homeProjectList" class="home-project-list"><div class="home-empty">Loading your saved projects…</div></div></section>
+   <aside class="home-card home-connector"><h2>AI CONNECTOR</h2><p>Manage your private MCP connection and let compatible AI clients work with the active 3D project.</p><div id="homeMcpState">MCP CONNECTOR · READY TO CONFIGURE</div><div class="home-actions"><button class="primary" id="homeOpenConnector" type="button">OPEN CONNECTOR SETTINGS</button><button id="homeOpenEditor" type="button">OPEN EDITOR</button></div><p>Projects are saved on this device automatically. Cloud sync is available after signing in.</p></aside>
+  </div>
+ </div>
+</section>
+<div id="selectionActions" role="toolbar" aria-label="Selected object actions"><button id="selectionDuplicate" type="button">DUPLICATE</button><button id="selectionDelete" class="sel-delete" type="button">DELETE</button><button id="selectionClose" type="button" aria-label="Clear selection">×</button></div>
 <section id="rustudioMode" hidden>
  <div class="rustudio-bar"><button type="button" id="backFromRustudio">← BACK TO SELECTOR</button><strong>RUSTUDIO // WEB EDITOR</strong><a href="https://web.rustudio.org/" target="_blank" rel="noopener">OPEN IN BROWSER ↗</a></div>
  <iframe id="rustudioFrame" title="Official RuStudio Web Editor" src="about:blank" allow="fullscreen; clipboard-read; clipboard-write; gamepad; pointer-lock"></iframe>
@@ -669,8 +704,9 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
  const byId=id=>document.getElementById(id);
  function showRadin(){
   byId("launcher").hidden=true;byId("rustudioMode").hidden=true;
-  document.body.classList.add("entered");
-  setTimeout(()=>window.dispatchEvent(new Event("resize")),120);
+  byId("radinHome").hidden=false;
+  document.body.classList.remove("entered");
+  window.dispatchEvent(new Event("radin-home-open"));
  }
  function showRuStudio(){
   document.body.classList.remove("entered");
@@ -680,7 +716,7 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
  }
  function showLobby(){
   document.body.classList.remove("entered");
-  byId("rustudioMode").hidden=true;byId("launcher").hidden=false;
+  byId("radinHome").hidden=true;byId("rustudioMode").hidden=true;byId("launcher").hidden=false;
   setTimeout(()=>window.dispatchEvent(new Event("resize")),100);
  }
  window.radinShowLobby=showLobby;
