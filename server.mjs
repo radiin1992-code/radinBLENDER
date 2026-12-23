@@ -24,10 +24,47 @@ app.use(express.json({ limit: "1mb", inflate: false }));
 app.use("/api", (req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization, apikey, x-client-info, x-supabase-api-version");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
+// Fixed-destination Supabase proxy for Android WebViews whose opaque file:// origin
+// cannot reliably call Supabase directly. Only the configured project and two
+// required API surfaces are reachable; this is not an open proxy.
+const SUPABASE_PROJECT_URL = "https://xlocmuihjrkwlyzflagh.supabase.co";
+async function proxySupabase(req, res, upstreamPath) {
+  try {
+    const incoming = new URL(req.originalUrl, "http://localhost");
+    const target = new URL(upstreamPath + incoming.search, SUPABASE_PROJECT_URL);
+    const headers = {};
+    for (const name of ["apikey", "authorization", "content-type", "accept", "x-client-info", "x-supabase-api-version"]) {
+      const value = req.get(name);
+      if (value) headers[name] = value;
+    }
+    const init = { method: req.method, headers };
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      if (req.body !== undefined) init.body = JSON.stringify(req.body);
+    }
+    const upstream = await fetch(target, init);
+    res.status(upstream.status);
+    const contentType = upstream.headers.get("content-type");
+    if (contentType) res.setHeader("Content-Type", contentType);
+    const cacheControl = upstream.headers.get("cache-control");
+    if (cacheControl) res.setHeader("Cache-Control", cacheControl);
+    res.send(Buffer.from(await upstream.arrayBuffer()));
+  } catch (error) {
+    res.status(502).json({ error: "Cloud gateway failed: " + error.message });
+  }
+}
+app.all("/api/cloud/auth/v1/*", (req, res) => {
+  const suffix = String(req.params[0] || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
+  if (!suffix) return res.status(404).json({ error: "Auth route not found." });
+  return proxySupabase(req, res, "/auth/v1/" + suffix);
+});
+app.all("/api/cloud/functions/v1/radinblender-cloud", (req, res) =>
+  proxySupabase(req, res, "/functions/v1/radinblender-cloud")
+);
+
 app.use("/mcp", (req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
