@@ -849,7 +849,7 @@ $("cameraWalkToggle").onclick=()=>setCameraWalk(!cameraWalkMode);$("cameraWalkCl
 document.querySelectorAll("[data-walk]").forEach(button=>{const key=button.dataset.walk;button.addEventListener("pointerdown",e=>{e.preventDefault();walkHeld.add(key);button.setPointerCapture?.(e.pointerId)});const release=e=>{e.preventDefault();walkHeld.delete(key)};button.addEventListener("pointerup",release);button.addEventListener("pointercancel",release);button.addEventListener("lostpointercapture",()=>walkHeld.delete(key))});
 window.addEventListener("keydown",e=>{if(!cameraWalkMode||e.repeat||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||""))return;const key={w:"w",ArrowUp:"w",s:"s",ArrowDown:"s",a:"a",ArrowLeft:"a",d:"d",ArrowRight:"d",q:"down",e:"up", " ":"up"}[e.key];if(key){e.preventDefault();walkHeld.add(key)}});window.addEventListener("keyup",e=>{const key={w:"w",ArrowUp:"w",s:"s",ArrowDown:"s",a:"a",ArrowLeft:"a",d:"d",ArrowRight:"d",q:"down",e:"up"," ":"up"}[e.key];if(key)walkHeld.delete(key)});window.addEventListener("blur",()=>walkHeld.clear());
 $("mcpClose").onclick=()=>$("mcpOverlay").classList.remove("show");
-$("cloudOpen").onclick=()=>{openOverlay("cloudOverlay");supabase.auth.getSession().then(({data})=>setCloudUi(data.session)).catch(e=>toast("Cloud auth: "+e.message))};
+// Cloud opener is wired below after the REST session helpers are defined.
 $("cloudClose").onclick=()=>$("cloudOverlay").classList.remove("show");
 $("projectOpen").onclick=()=>openProjectManager();$("projectClose").onclick=()=>$("projectOverlay").classList.remove("show");
 function openOverlay(id){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));$(id).classList.add("show")}
