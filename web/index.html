@@ -697,7 +697,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
 import { OBJExporter } from "three/addons/exporters/OBJExporter.js";
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+// Cloud uses same-origin REST auth; no third-party module is required at editor startup.
 
 const $=id=>document.getElementById(id), viewport=$("viewport");
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x111820);
@@ -1086,16 +1086,35 @@ const SUPABASE_URL="https://xlocmuihjrkwlyzflagh.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_8CrLMML94qizFaf-IVKBzw_s4kY2xEt";
 const CLOUD_FUNCTION_URL=apiBase()+"/api/cloud/functions/v1/radinblender-cloud";
 async function cloudSupabaseFetch(input,init){const raw=input instanceof Request?input.url:String(input),url=new URL(raw);if(url.origin===SUPABASE_URL&&url.pathname.startsWith("/auth/v1/")){const target=apiBase()+"/api/cloud/auth/v1/"+url.pathname.slice("/auth/v1/".length)+url.search;const request=input instanceof Request?new Request(target,input):new Request(target,init);return fetch(request)}return fetch(input,init)}
-const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:appStorage},global:{fetch:cloudSupabaseFetch}});
 let cloudSession=null,currentCloudProjectId=appStorage.getItem("radinblender.cloudProjectId")||null;
+try{cloudSession=JSON.parse(appStorage.getItem("radinblender.cloudSession")||"null")}catch{cloudSession=null}
+async function cloudAuthRequest(path,payload={},session=null){
+ const headers={apikey:SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"};
+ if(session?.access_token)headers.Authorization="Bearer "+session.access_token;
+ const response=await fetch(apiBase()+"/api/cloud/auth/v1/"+path,{method:"POST",headers,body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({msg:"Invalid authentication response"}));
+ if(!response.ok)throw new Error(data.msg||data.message||data.error_description||data.error||"Authentication failed ("+response.status+")");
+ return data;
+}
+function storeCloudSession(session){
+ cloudSession=session||null;
+ if(cloudSession){cloudSession.expires_at=cloudSession.expires_at||Math.floor(Date.now()/1000)+(cloudSession.expires_in||3600);appStorage.setItem("radinblender.cloudSession",JSON.stringify(cloudSession))}
+ else appStorage.removeItem("radinblender.cloudSession");
+}
+async function ensureCloudSession(){
+ if(!cloudSession?.access_token)throw new Error("Sign in to your cloud account first");
+ if(cloudSession.expires_at&&cloudSession.expires_at>Date.now()/1000+60)return cloudSession;
+ const refreshed=await cloudAuthRequest("token?grant_type=refresh_token",{refresh_token:cloudSession.refresh_token});
+ storeCloudSession({...cloudSession,...refreshed,user:refreshed.user||cloudSession.user});
+ return cloudSession;
+}
 function setCloudUi(session){
 cloudSession=session;
 $("cloudAuth").hidden=!!session;$("cloudWorkspace").hidden=!session;
 if(session){$("cloudUserLabel").textContent=session.user.email||"Signed in";$("cloudState").textContent="Secure cloud storage connected";refreshCloudProjects().then(()=>scheduleCloudAutosave(600)).catch(e=>toast(e.message))}
 }
 async function cloudCall(action,payload={}){
-const {data:sessionData}=await supabase.auth.getSession();cloudSession=sessionData.session;
-if(!cloudSession)throw Error("Sign in to your cloud account first");
+await ensureCloudSession();
 const r=await fetch(CLOUD_FUNCTION_URL,{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+cloudSession.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
 const data=await r.json().catch(()=>({error:"Cloud service returned invalid data"}));
 if(!r.ok)throw Error(data.error||"Cloud request failed ("+r.status+")");
@@ -1113,15 +1132,14 @@ const del=document.createElement("button");del.className="danger";del.textConten
 row.append(open,history,del);box.appendChild(row)
 }
 }
-$("cloudOpen").onclick=()=>{$("cloudOverlay").classList.add("show");$("cloudAuthHint").textContent="Checking secure cloud connection…";supabase.auth.getSession().then(({data,error})=>{if(error)throw error;setCloudUi(data.session);$("cloudAuthHint").textContent="Use your email and password to access your projects."}).catch(e=>{$("cloudAuthHint").textContent="Cloud connection failed: "+e.message})};
+$("cloudOpen").onclick=async()=>{$("cloudOverlay").classList.add("show");if(cloudSession){try{await ensureCloudSession();setCloudUi(cloudSession);$("cloudAuthHint").textContent="Secure cloud session restored."}catch(e){storeCloudSession(null);setCloudUi(null);$("cloudAuthHint").textContent=e.message}}else{$("cloudAuthHint").textContent="Sign in or create an account to use Cloud projects."}};
 $("cloudClose").onclick=()=>$("cloudOverlay").classList.remove("show");
-$("cloudSignIn").onclick=async()=>{try{const {data,error}=await supabase.auth.signInWithPassword({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;setCloudUi(data.session);toast("Signed in to radinBLENDER Cloud")}catch(e){$("cloudAuthHint").textContent=e.message}};
-$("cloudSignUp").onclick=async()=>{try{const {data,error}=await supabase.auth.signUp({email:$("cloudEmail").value.trim(),password:$("cloudPassword").value});if(error)throw error;if(data.session){setCloudUi(data.session);toast("Cloud account created")}else{$("cloudAuthHint").textContent="Account created. Check your email to confirm, then sign in."}}catch(e){$("cloudAuthHint").textContent=e.message}};
-$("cloudSignOut").onclick=async()=>{await supabase.auth.signOut();setCloudUi(null);$("cloudProjects").innerHTML="";currentCloudProjectId=null;appStorage.removeItem("radinblender.cloudProjectId");toast("Signed out")};
+$("cloudSignIn").onclick=async()=>{try{const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;if(!email||!password)throw Error("Enter your email and password.");const session=await cloudAuthRequest("token?grant_type=password",{email,password});storeCloudSession(session);setCloudUi(cloudSession);toast("Signed in to radinBLENDER Cloud")}catch(e){$("cloudAuthHint").textContent=e.message;toast("Cloud sign-in failed: "+e.message)}};
+$("cloudSignUp").onclick=async()=>{try{const email=$("cloudEmail").value.trim(),password=$("cloudPassword").value;if(!email||!password)throw Error("Enter your email and password.");if(password.length<8)throw Error("Password must contain at least 8 characters.");const result=await cloudAuthRequest("signup",{email,password});if(result.access_token){storeCloudSession(result);setCloudUi(cloudSession);toast("Cloud account created")}else{$("cloudAuthHint").textContent="Account created. Check your email to confirm, then sign in."}}catch(e){$("cloudAuthHint").textContent=e.message;toast("Cloud sign-up failed: "+e.message)}};
+$("cloudSignOut").onclick=async()=>{try{if(cloudSession?.access_token)await cloudAuthRequest("logout",{},cloudSession)}catch(e){console.warn("Cloud sign-out:",e.message)}finally{storeCloudSession(null);setCloudUi(null);$("cloudProjects").innerHTML="";currentCloudProjectId=null;appStorage.removeItem("radinblender.cloudProjectId");toast("Signed out")}};
 $("cloudRefresh").onclick=()=>refreshCloudProjects().catch(e=>toast(e.message));
 $("cloudSave").onclick=async()=>{try{$("cloudState").textContent="Saving project…";const result=await cloudCall("save",{id:currentCloudProjectId,name:currentProjectName||$("cloudProjectName").value.trim()||"Untitled Project",scene:serialize()});currentCloudProjectId=result.project.id;appStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudProjectName").value=result.project.name;$("cloudState").textContent="Saved · "+new Date(result.project.updated_at).toLocaleTimeString();await refreshCloudProjects();toast(result.warning||"Project saved securely to Cloud")}catch(e){$("cloudState").textContent="Save failed";toast(e.message)}};
-supabase.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>setCloudUi(session),0)});
-supabase.auth.getSession().then(({data,error})=>{if(error)throw error;setCloudUi(data.session)}).catch(e=>{const hint=$("cloudAuthHint");if(hint)hint.textContent="Cloud connection failed: "+e.message});
+// Cloud session restores when the user opens the Cloud panel; editor startup remains independent.
 $("panelRibbon").onclick=()=>$("sidePanel").classList.toggle("open");
 $("cloudRibbon").onclick=()=>$("cloudOpen").click();
 $("mcpRibbon").onclick=()=>$("mcpOpen").click();
