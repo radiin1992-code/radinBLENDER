@@ -1128,6 +1128,17 @@ selected=world.children.at(-1)||null;refresh()
 function safeFileName(value){return String(value||"radin-project").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g," ").slice(0,70)||"radin-project"}
 async function download(blob,name){
  const safeName=String(name||"project.bin").replace(/[\\/:*?"<>|]+/g,"-"),url=URL.createObjectURL(blob);
+ const ext=(safeName.match(/\\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"bin";
+ appStorage.setItem("radinblender.lastFileName."+ext,safeName);
+ if(typeof window.showSaveFilePicker==="function"){
+  try{
+   const mime=blob.type||"application/octet-stream";
+   const handle=await window.showSaveFilePicker({suggestedName:appStorage.getItem("radinblender.lastFileName."+ext)||safeName,types:[{description:ext.toUpperCase()+" file",accept:{[mime]:["."+ext]}}]});
+   const writable=await handle.createWritable();await writable.write(blob);await writable.close();
+   appStorage.setItem("radinblender.lastFileName."+ext,handle.name||safeName);
+   toast("Saved to selected folder · "+(handle.name||safeName));URL.revokeObjectURL(url);return;
+  }catch(error){if(error?.name==="AbortError"){URL.revokeObjectURL(url);return}console.warn("Native save picker unavailable:",error)}
+ }
  let overlay=document.getElementById("fileReadyOverlay");if(overlay)overlay.remove();
  overlay=document.createElement("div");overlay.id="fileReadyOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#05090dcc;display:grid;place-items:center;padding:18px";
  const card=document.createElement("div");card.style.cssText="width:min(420px,100%);background:#171f29;border:1px solid #536474;border-radius:16px;padding:20px;box-shadow:0 20px 70px #000";
@@ -1141,8 +1152,8 @@ async function download(blob,name){
  save.onclick=async()=>{try{const file=new File([blob],safeName,{type:blob.type||"application/octet-stream"});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:safeName});overlay.remove();return}}catch(error){if(error?.name==="AbortError")return}const a=document.createElement("a");a.href=url;a.download=safeName;a.style.display="none";document.body.appendChild(a);a.click();a.remove();hint.textContent="Download requested. If Android does not show a file, use OPEN FILE or check the app's Downloads access."};
  close.onclick=()=>overlay.remove();actions.append(save,open,close);card.append(title,nameText,hint,actions);overlay.append(card);document.body.append(overlay);toast("File ready · tap SAVE / SHARE");
 }
-function saveProject(){const filename=safeFileName(currentProjectName)+".radin3d";download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),filename);toast("Project file prepared · "+filename)}
-$("saveBtn").onclick=async()=>{const button=$("saveBtn");button.disabled=true;try{await saveLocalProject(true)}catch(e){toast("Save failed: "+e.message)}finally{button.disabled=false}};$("saveAsBtn").onclick=()=>{try{saveProject()}catch(e){toast("Save As failed: "+e.message)}};
+async function saveProject(){const filename=safeFileName(currentProjectName)+".radin3d";await download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),filename)}
+$("saveBtn").onclick=async()=>{const button=$("saveBtn");button.disabled=true;try{await saveLocalProject(true);await saveProject()}catch(e){toast("Save failed: "+e.message)}finally{button.disabled=false}};$("saveAsBtn").onclick=()=>{try{saveProject()}catch(e){toast("Save As failed: "+e.message)}};
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
 $("exportBtn").onclick=()=>$("exportOverlay").classList.add("show");$("projectExportOpen").onclick=()=>$("exportOverlay").classList.add("show");
@@ -1438,7 +1449,7 @@ $("cloudSave").onclick=async()=>{try{$("cloudState").textContent="Saving project
 $("panelRibbon").onclick=()=>$("sidePanel").classList.toggle("open");
 $("cloudRibbon").onclick=()=>$("cloudOpen").click();
 $("mcpRibbon").onclick=()=>$("mcpOpen").click();
-$("saveRibbon").onclick=()=>saveLocalProject(true).catch(e=>toast(e.message));
+$("saveRibbon").onclick=()=>$("saveBtn").click();
 $("exportRibbon").onclick=()=>$("exportBtn").click();
 document.querySelectorAll(".studio-ribbon [data-tool]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".studio-ribbon [data-tool]").forEach(x=>x.classList.toggle("active",x===b))}));
 
