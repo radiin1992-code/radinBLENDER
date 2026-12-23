@@ -969,6 +969,47 @@ function scheduleAutosave(){if(!projectReady||!projectDb)return;clearTimeout(aut
 function scheduleCloudAutosave(delay=2500){if(!cloudSession||cloudSaveBusy)return;clearTimeout(cloudAutosaveTimer);cloudAutosaveTimer=setTimeout(async()=>{if(!cloudSession||cloudSaveBusy)return;cloudSaveBusy=true;try{const result=await cloudCall("save",{id:currentCloudProjectId,name:currentProjectName,scene:serialize()});currentCloudProjectId=result.project.id;appStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudState").textContent="Cloud synced · "+new Date(result.project.updated_at).toLocaleTimeString()}catch(error){$("cloudState").textContent="Device saved · Cloud sync failed";console.warn("Cloud auto-sync:",error.message)}finally{cloudSaveBusy=false}},delay)}
 async function initProjectSystem(){try{projectDb=await openProjectDB();let project=currentProjectId?await dbGet(currentProjectId):null;if(!project){const all=await dbAll();project=all.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]||null}if(project){currentProjectId=project.id;window.currentProjectCreatedAt=project.createdAt;applyProjectName(project.name);if(project.scene)loadProject(project.scene)}else{currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName("My First Project")}projectReady=true;await saveLocalProject(false);await renderLocalProjects()}catch(error){projectReady=false;toast("Local project storage unavailable: "+error.message)}}
 async function renderLocalProjects(){if(!projectReady)return;const box=$("localProjectList");if(!box)return;box.innerHTML="";const projects=(await dbAll()).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));if(!projects.length){box.textContent="No saved projects yet.";return}for(const p of projects){const row=document.createElement("div");row.className="cloud-project";const open=document.createElement("button");open.innerHTML="<b></b><small></small>";open.querySelector("b").textContent=p.name;open.querySelector("small").textContent="Saved "+new Date(p.updatedAt).toLocaleString();open.onclick=()=>{if(!confirm("Open project '"+p.name+"'? Unsaved changes are auto-saved first."))return;saveLocalProject(false).then(async()=>{const latest=await dbGet(p.id);if(!latest)return;currentProjectId=p.id;window.currentProjectCreatedAt=latest.createdAt;applyProjectName(latest.name);loadProject(latest.scene);await saveLocalProject(false);$("projectOverlay").classList.remove("show");toast("Project opened")})};const del=document.createElement("button");del.className="danger";del.textContent="×";del.title="Delete project";del.onclick=async()=>{if(!confirm("Delete '"+p.name+"' from this device?"))return;await dbDelete(p.id);if(currentProjectId===p.id){currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName("My First Project");clearWorld();addObject("cube","Cube");await saveLocalProject(false)}await renderLocalProjects()};row.append(open,del);box.append(row)}}
+async function renderHomeProjects(){
+ const box=$("homeProjectList");if(!box||!projectReady)return;
+ box.innerHTML="";const projects=(await dbAll()).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
+ if(!projects.length){const empty=document.createElement("div");empty.className="home-empty";empty.textContent="No saved projects yet. Create your first project.";box.append(empty);return}
+ for(const p of projects){
+  const card=document.createElement("button");card.type="button";card.className="home-project";
+  const name=document.createElement("b");name.textContent=p.name||"Untitled Project";
+  const updated=document.createElement("small");updated.textContent="LAST SAVED · "+(p.updatedAt?new Date(p.updatedAt).toLocaleString():"Unknown");
+  const hint=document.createElement("small");hint.textContent="OPEN PROJECT →";card.append(name,updated,hint);
+  card.onclick=()=>openSavedProject(p.id);box.append(card);
+ }
+}
+async function openSavedProject(id){
+ try{if(currentProjectId)await saveLocalProject(false);const p=await dbGet(id);if(!p)throw Error("Project not found on this device.");
+  currentProjectId=p.id;window.currentProjectCreatedAt=p.createdAt||new Date().toISOString();applyProjectName(p.name||"Untitled Project");loadProject(p.scene||{objects:[]});
+  $("radinHome").hidden=true;document.body.classList.add("entered");await saveLocalProject(false);setTimeout(()=>window.dispatchEvent(new Event("resize")),120);toast("Project opened · "+currentProjectName);
+ }catch(e){toast("Could not open project: "+e.message)}
+}
+async function createHomeProject(){
+ const name=$("homeNewName").value.trim();if(!name){$("homeNewName").focus();toast("Enter a project name first.");return}
+ try{
+  if(currentProjectId&&projectReady)await saveLocalProject(false);
+  currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName(name);
+  clearWorld();activeAnimation=null;cutsceneState=null;addObject("cube","Cube");
+  await saveLocalProject(false);await renderLocalProjects();await renderHomeProjects();
+  $("homeNewDialog").classList.remove("show");$("homeNewName").value="";
+  $("radinHome").hidden=true;document.body.classList.add("entered");setTimeout(()=>window.dispatchEvent(new Event("resize")),120);toast("Created project · "+name);
+ }catch(e){toast("Project creation failed: "+e.message)}
+}
+function enterEditorFromHome(openConnector=false){
+ $("radinHome").hidden=true;document.body.classList.add("entered");
+ setTimeout(()=>{window.dispatchEvent(new Event("resize"));if(openConnector)openOverlay("mcpOverlay")},160);
+}
+window.addEventListener("radin-home-open",()=>renderHomeProjects().catch(e=>console.warn("Home projects:",e.message)));
+$("homeBack").onclick=()=>window.radinShowLobby?.();
+$("homeOpenEditor").onclick=()=>enterEditorFromHome(false);
+$("homeOpenConnector").onclick=$("homeConnector").onclick=()=>enterEditorFromHome(true);
+$("homeNewProject").onclick=()=>{$("homeNewName").value="";$("homeNewDialog").classList.add("show");setTimeout(()=>$("homeNewName").focus(),80)};
+$("homeNewClose").onclick=$("homeNewCancel").onclick=()=>$("homeNewDialog").classList.remove("show");
+$("homeNewCreate").onclick=createHomeProject;
+$("homeNewName").addEventListener("keydown",e=>{if(e.key==="Enter")createHomeProject()});
 async function openProjectManager(){openOverlay("projectOverlay");$("projectNameInput").value=currentProjectName;await renderLocalProjects()}
 controls.addEventListener("change",scheduleAutosave);
 $("projectNameInput").addEventListener("change",()=>{applyProjectName($("projectNameInput").value);scheduleAutosave()});
