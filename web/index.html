@@ -613,6 +613,14 @@ html[data-theme] #rustudioMode{background:var(--bg)!important}
 #selectionActions.show{display:flex}#selectionActions button{padding:6px 8px;font-size:10px;white-space:nowrap}
 #selectionActions .sel-delete{color:#ff9ba2;border-color:#82434a}
 
+/* Compact control system: consistent sizing from launcher to every editor panel. */
+button{font-size:10px!important;padding:5px 7px!important;min-height:24px!important;line-height:1.15!important}
+.launch-option{padding:18px!important;min-height:140px!important}
+.tool{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;padding:0!important}
+.ribbon-btn{height:26px!important;min-height:26px!important;padding:0 6px!important}
+.quick-add button{min-height:23px!important;padding:4px 6px!important}
+.mesh-edit-panel button,.lighting-panel button{font-size:9px!important;padding:5px 6px!important}
+@media(max-width:760px){.tool{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important}.quick-add{gap:4px}.quick-add button{font-size:9px!important}}
 </style></head>
 <body>
 <section id="launcher" aria-label="Workspace selector">
@@ -740,6 +748,7 @@ const key=new THREE.DirectionalLight(0xfff0d7,3.2);key.position.set(5,9,6);key.c
 const fill=new THREE.DirectionalLight(0x75bfff,1.25);fill.position.set(-6,3,-4);scene.add(fill);
 const rim=new THREE.DirectionalLight(0x9c78ff,.75);rim.position.set(2,5,-8);scene.add(rim);
 const hemi=scene.children.find(o=>o.isHemisphereLight);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x18212b,roughness:.96,metalness:0,transparent:true,opacity:.48,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.035;floor.receiveShadow=true;scene.add(floor);
 const grid=new THREE.GridHelper(30,30,0x43535f,0x283641);grid.position.y=-.015;scene.add(grid);
 const world=new THREE.Group();world.name="Editable Scene";scene.add(world);
 let selected=null, tool="select", ws=null, mcpToken=null, mcpUrl=null;
