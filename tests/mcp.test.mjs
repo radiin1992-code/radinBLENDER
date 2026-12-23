@@ -302,3 +302,39 @@ test("studio UI exposes MCP, mesh editing and always-on movement", async () => {
   assert.doesNotMatch(html, /[آ-یءۀ]/, "all visible interface text should be English");
   assert.doesNotMatch(html, /exportRbxmxBtn|exportRbxllxBtn|exportLuaBtn/);
 });
+
+test("RadinMeshCore maintains shared indexed topology and mesh operations", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const start = html.indexOf("class RadinMeshCore{");
+  const end = html.indexOf("\nfunction ensureEditableMesh", start);
+  assert.ok(start >= 0 && end > start, "RadinMeshCore source block must exist");
+  class Vec3 {
+    constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z}
+    clone(){return new Vec3(this.x,this.y,this.z)}
+    sub(v){this.x-=v.x;this.y-=v.y;this.z-=v.z;return this}
+    cross(v){const x=this.y*v.z-this.z*v.y,y=this.z*v.x-this.x*v.z,z=this.x*v.y-this.y*v.x;this.x=x;this.y=y;this.z=z;return this}
+    normalize(){const n=Math.hypot(this.x,this.y,this.z)||1;this.x/=n;this.y/=n;this.z/=n;return this}
+  }
+  const THREE={Vector3:Vec3,MathUtils:{clamp:(v,a,b)=>Math.max(a,Math.min(b,v))}};
+  const Core = new Function("THREE", html.slice(start,end) + "\nreturn RadinMeshCore;")(THREE);
+  const mesh = new Core([[0,0,0],[1,0,0],[1,1,0],[0,1,0]],[[0,1,2],[0,2,3]]);
+  assert.equal(mesh.vertices.length,4);
+  assert.equal(mesh.edges.length,5, "shared diagonal should be represented by one edge");
+  assert.equal(mesh.edges.filter(e=>e.faces.length===2).length,1);
+  mesh.moveVertex(0,"z",1);
+  assert.equal(mesh.vertices[0][2],1);
+  mesh.extrudeFace(0,.5);
+  assert.equal(mesh.faces.length,8);
+  assert.equal(mesh.edges.some(e=>e.faces.length===2),true);
+  const before=mesh.faces.length;
+  mesh.subdivideFace(0);
+  assert.equal(mesh.faces.length,before+3);
+  const insetBefore=mesh.faces.length;
+  mesh.insetFace(0,.2);
+  assert.equal(mesh.faces.length,insetBefore+6);
+  const bevelBefore=mesh.faces.length;
+  mesh.bevelEdge(0,mesh.faces[0].slice(0,2),.1);
+  assert.equal(mesh.faces.length,bevelBefore+2);
+  assert.ok(mesh.vertexFaces.every(Array.isArray));
+  assert.ok(mesh.vertexEdges.every(Array.isArray));
+});
