@@ -115,6 +115,23 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const meshResult = await meshCall;
   assert.equal(meshResult.isError, undefined);
   assert.match(meshResult.content[0].text, /vertices/);
+  const editSeen = new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Mesh edit command did not reach editor")), 5000);
+    socket.on("message", raw => {
+      const message = JSON.parse(raw.toString());
+      if (message.type !== "command" || message.action !== "edit_mesh") return;
+      clearTimeout(timer);
+      assert.equal(message.args.operation, "extrude_face");
+      assert.equal(message.args.face_index, 0);
+      socket.send(JSON.stringify({ type: "result", id: message.id, result: { ok: true, operation: "extrude_face", triangles: 7 } }));
+      resolve();
+    });
+  });
+  const editCall = client.callTool({ name: "edit_mesh", arguments: { name: "TestTube", operation: "extrude_face", face_index: 0, distance: 0.2 } });
+  await editSeen;
+  const editResult = await editCall;
+  assert.equal(editResult.isError, undefined);
+  assert.match(editResult.content[0].text, /extrude_face/);
 
 
   const presetSeen = new Promise((resolve, reject) => {
