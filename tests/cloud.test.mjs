@@ -26,8 +26,9 @@ test("browser cloud client uses only a publishable key and supports project reco
   const html = await read("../web/index.html");
   assert.match(html, /sb_publishable_/);
   assert.match(html, /radinblender-cloud/);
-  assert.match(html, /signInWithPassword/);
-  assert.match(html, /auth\.signUp/);
+  assert.match(html, /cloudAuthRequest\("token\?grant_type=password"/);
+  assert.match(html, /cloudAuthRequest\("signup"/);
+  assert.doesNotMatch(html, /import\s*\{\s*createClient\s*\}\s*from/);
   assert.match(html, /cloudCall\("save"/);
   assert.match(html, /cloudCall\("restore"/);
   assert.doesNotMatch(html, /sb_secret_|service_role/i);
@@ -43,6 +44,26 @@ test("Android WebView cloud requests use the same-origin Render gateway and safe
   assert.match(server, /app\.all\("\/api\/cloud\/auth\/v1\/\*"/);
   assert.match(server, /app\.all\("\/api\/cloud\/functions\/v1\/radinblender-cloud"/);
   assert.match(server, /Access-Control-Allow-Headers.*Authorization, apikey/);
+});
+
+test("Android-safe cloud auth does not depend on a startup CDN import", async () => {
+  const html = await read("../web/index.html");
+  assert.match(html, /async function cloudAuthRequest/);
+  assert.match(html, /ensureCloudSession/);
+  assert.match(html, /api\/cloud\/auth\/v1\//);
+  assert.doesNotMatch(html, /supabase\.auth\./);
+});
+
+test("selection outline, fine fur mesh, and export handoff are wired", async () => {
+  const html = await read("../web/index.html");
+  const server = await read("../server.mjs");
+  assert.match(html, /__RADIN_SELECTION_OUTLINE__/);
+  assert.match(html, /0xff8a00/);
+  assert.match(html, /function createFur\(args\)/);
+  assert.match(html, /case"create_fur"/);
+  assert.match(server, /registerTool\("create_fur"/);
+  assert.match(html, /FILE READY/);
+  assert.match(html, /SAVE \/ SHARE/);
 });
 
 test("project and Roblox exports preserve the selected project name", async () => {
