@@ -259,7 +259,7 @@ test("studio UI exposes MCP LEDs, export icons and walk camera movement", async 
   assert.match(html, /data-export-format="obj"/);
   assert.match(html, /data-export-format="rbxmx"/);
   assert.match(html, /data-export-format="rbxlx"/);
-  assert.match(html, /RBXM and RBXL binary formats are not offered/);
+  assert.match(html, /Only export formats supported by this editor are listed/);
   assert.doesNotMatch(html, /[آ-یءۀ]/, "all visible interface text should be English");
   assert.doesNotMatch(html, /exportRbxmxBtn|exportRbxllxBtn|exportLuaBtn/);
 });
