@@ -203,7 +203,7 @@ test("browser editor module has valid JavaScript syntax", async () => {
     input: scripts[0][1], encoding: "utf8"
   });
   assert.equal(check.status, 0, check.stderr || "browser module syntax check failed");
-  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "mcpClose", "cloudOpen", "cloudClose", "cloudSignIn", "cloudSave", "projectOpen", "projectOverlay", "themePicker", "themeContinue", "mcpClients"]) {
+  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "mcpClose", "cloudOpen", "cloudClose", "cloudSignIn", "cloudSave", "projectOpen", "projectOverlay", "themePicker", "themeContinue", "mcpClients", "exportRbxmxBtn", "exportRbxllxBtn"]) {
     assert.match(html, new RegExp('id="' + id + '"'), `missing required UI element: ${id}`);
   }
   assert.match(html, /RADINBLENDER MOBILE-FIRST FIX \+ THEMES/);
