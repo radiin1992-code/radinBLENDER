@@ -371,3 +371,13 @@ test("procedural surface materials are available to MCP and persist in project f
   }
   assert.match(html, /function applyInspector\(\)[\s\S]*applyRadinSurface\(selected,surface/);
 });
+
+test("AI custom geometry tool supports rounded and curved primitives", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  const server = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
+  assert.match(html, /import \{ RoundedBoxGeometry \} from "three\/addons\/geometries\/RoundedBoxGeometry\.js"/);
+  for (const type of ["box","ellipsoid","cylinder","capsule","torus","lathe","extrude","tube","raw"]) {
+    assert.ok(html.includes('spec.type==="' + type + '"'), "missing geometry implementation: " + type);
+    assert.ok(server.includes('"' + type + '"'), "MCP schema does not expose geometry: " + type);
+  }
+});
