@@ -252,7 +252,7 @@ test("studio UI exposes MCP LEDs, export icons and walk camera movement", async 
   assert.match(html, /data-walk="up"/);
   assert.match(html, /data-walk="down"/);
   assert.match(html, /ui-icon/);
-  assert.match(html, /appassets\\\.androidplatform\\\.net/);
+  assert.match(html, /appassets\.androidplatform\.net/);
   assert.match(html, /@media \(orientation:landscape\) and \(max-height:600px\) and \(pointer:coarse\)/);
   assert.match(html, /data-export-format="glb"/);
   assert.match(html, /data-export-format="gltf"/);
