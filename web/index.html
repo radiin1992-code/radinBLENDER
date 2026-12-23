@@ -247,7 +247,7 @@ footer,.statusbar{min-width:0;max-width:100%;overflow:hidden}
  .studio-ribbon{height:36px;padding:3px 6px;gap:5px}
  .ribbon-caption{display:none}
  .ribbon-btn{height:28px;padding-inline:8px;font-size:10px}
- main{grid-template-columns:40px minmax(0,1fr)}
+ main{position:relative;grid-template-columns:40px minmax(0,1fr)}
  .tools{padding:4px 2px;gap:3px}
  .tool{width:33px;height:32px;font-size:14px}
  .tool-sep{margin:2px 0}
@@ -372,7 +372,7 @@ body{position:relative;inset:auto}
 .app{position:fixed;inset:0 auto auto 0;width:100%;max-width:100%;height:100%;height:100dvh;min-width:0;min-height:0;overflow:hidden;transform:none;margin:0;grid-template-rows:50px 46px minmax(0,1fr) 26px}
 .app>*{min-width:0;min-height:0}
 header,.studio-ribbon,main,footer{width:100%;max-width:100%;min-width:0}
-main{min-height:0;overflow:hidden;grid-template-columns:48px minmax(0,1fr) 270px}
+main{position:relative;min-height:0;overflow:hidden;grid-template-columns:48px minmax(0,1fr) 270px}
 .center{min-width:0;min-height:0;width:100%;height:100%;overflow:hidden}
 #viewport{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
 #viewport canvas{display:block;width:100%;height:100%;max-width:100%;touch-action:none}
@@ -682,7 +682,7 @@ function select(obj){selected=obj;refreshTree();syncInspector()}
 function refreshTree(){const tree=$("sceneTree");tree.innerHTML="";world.children.forEach(o=>{const row=document.createElement("div");row.className="tree-item"+(o===selected?" selected":"");row.innerHTML='<span class="tree-icon">◇</span><span></span>';row.lastChild.textContent=o.name;row.onclick=()=>select(o);tree.appendChild(row)});$("objectCount").textContent=world.children.length+" objects"}
 function syncInspector(){const has=!!selected;$("noSelection").hidden=has;$("inspector").hidden=!has;if(!has)return;$("objName").value=selected.name;$("px").value=selected.position.x.toFixed(2);$("py").value=selected.position.y.toFixed(2);$("pz").value=selected.position.z.toFixed(2);$("rx").value=THREE.MathUtils.radToDeg(selected.rotation.x).toFixed(0);$("ry").value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0);$("rz").value=THREE.MathUtils.radToDeg(selected.rotation.z).toFixed(0);$("sx").value=selected.scale.x.toFixed(2);$("sy").value=selected.scale.y.toFixed(2);$("sz").value=selected.scale.z.toFixed(2);$("objColor").value="#"+selected.material.color.getHexString()}
 function refresh(){refreshTree();syncInspector();scheduleAutosave()}
-function applyInspector(){if(!selected)return;selected.name=$("objName").value||"Object";selected.position.set(+$("px").value||0,+$("py").value||0,+$("pz").value||0);selected.rotation.set(THREE.MathUtils.degToRad(+$("rx").value||0),THREE.MathUtils.degToRad(+$("ry").value||0),THREE.MathUtils.degToRad(+$("rz").value||0));selected.scale.set(Math.max(.01,+$("sx").value||1),Math.max(.01,+$("sy").value||1),Math.max(.01,+$("sz").value||1));selected.material.color.set($("objColor").value);refreshTree()}
+function applyInspector(){if(!selected)return;selected.name=$("objName").value||"Object";selected.position.set(+$("px").value||0,+$("py").value||0,+$("pz").value||0);selected.rotation.set(THREE.MathUtils.degToRad(+$("rx").value||0),THREE.MathUtils.degToRad(+$("ry").value||0),THREE.MathUtils.degToRad(+$("rz").value||0));selected.scale.set(Math.max(.01,+$("sx").value||1),Math.max(.01,+$("sy").value||1),Math.max(.01,+$("sz").value||1));selected.material.color.set($("objColor").value);refreshTree();scheduleAutosave()}
 ["objName","px","py","pz","rx","ry","rz","sx","sy","sz","objColor"].forEach(id=>$(id).addEventListener("change",applyInspector));
 function setTool(t){tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));toast(t[0].toUpperCase()+t.slice(1)+" tool selected")}
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -758,6 +758,7 @@ function scheduleCloudAutosave(delay=2500){if(!cloudSession||cloudSaveBusy)retur
 async function initProjectSystem(){try{projectDb=await openProjectDB();let project=currentProjectId?await dbGet(currentProjectId):null;if(!project){const all=await dbAll();project=all.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]||null}if(project){currentProjectId=project.id;window.currentProjectCreatedAt=project.createdAt;applyProjectName(project.name);if(project.scene)loadProject(project.scene)}else{currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName("My First Project")}projectReady=true;await saveLocalProject(false);await renderLocalProjects()}catch(error){projectReady=false;toast("Local project storage unavailable: "+error.message)}}
 async function renderLocalProjects(){if(!projectDb)return;const box=$("localProjectList");if(!box)return;box.innerHTML="";const projects=(await dbAll()).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));if(!projects.length){box.textContent="No saved projects yet.";return}for(const p of projects){const row=document.createElement("div");row.className="cloud-project";const open=document.createElement("button");open.innerHTML="<b></b><small></small>";open.querySelector("b").textContent=p.name;open.querySelector("small").textContent="Saved "+new Date(p.updatedAt).toLocaleString();open.onclick=()=>{if(!confirm("Open project '"+p.name+"'? Unsaved changes are auto-saved first."))return;saveLocalProject(false).then(async()=>{const latest=await dbGet(p.id);if(!latest)return;currentProjectId=p.id;window.currentProjectCreatedAt=latest.createdAt;applyProjectName(latest.name);loadProject(latest.scene);await saveLocalProject(false);$("projectOverlay").classList.remove("show");toast("Project opened")})};const del=document.createElement("button");del.className="danger";del.textContent="×";del.title="Delete project";del.onclick=async()=>{if(!confirm("Delete '"+p.name+"' from this device?"))return;const tx=projectDb.transaction("projects","readwrite");tx.objectStore("projects").delete(p.id);await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});if(currentProjectId===p.id){currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName("My First Project");clearWorld();addObject("cube","Cube");await saveLocalProject(false)}await renderLocalProjects()};row.append(open,del);box.append(row)}}
 async function openProjectManager(){openOverlay("projectOverlay");$("projectNameInput").value=currentProjectName;await renderLocalProjects()}
+controls.addEventListener("change",scheduleAutosave);
 $("projectNameInput").addEventListener("change",()=>{applyProjectName($("projectNameInput").value);scheduleAutosave()});
 $("projectSave").onclick=()=>saveLocalProject(true).catch(e=>toast(e.message));
 $("projectNew").onclick=async()=>{const name=$("projectNameInput").value.trim()||"Untitled Project";if(!confirm("Create a new project? The current one will remain saved."))return;currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName(name);clearWorld();activeAnimation=null;cutsceneState=null;addObject("cube","Cube");await saveLocalProject(false);await renderLocalProjects();toast("New project created")};
@@ -780,7 +781,7 @@ selected=world.children.at(-1)||null;refresh()
 }
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function saveProject(){download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),"radin-project.radin3d");toast("Project saved")}
-$("saveBtn").onclick=$("saveAsBtn").onclick=saveProject;
+$("saveBtn").onclick=()=>saveLocalProject(true).catch(e=>toast(e.message));$("saveAsBtn").onclick=saveProject;
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
 $("exportBtn").onclick=()=>new GLTFExporter().parse(world,result=>{const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf+json"});download(blob,"radin-scene.glb");toast("GLB export ready")},err=>toast("Export failed: "+err.message),{binary:true});
@@ -953,7 +954,7 @@ supabase.auth.getSession().then(({data})=>setCloudUi(data.session));
 $("panelRibbon").onclick=()=>$("sidePanel").classList.toggle("open");
 $("cloudRibbon").onclick=()=>$("cloudOpen").click();
 $("mcpRibbon").onclick=()=>$("mcpOpen").click();
-$("saveRibbon").onclick=()=>saveProject();
+$("saveRibbon").onclick=()=>saveLocalProject(true).catch(e=>toast(e.message));
 $("exportRibbon").onclick=()=>$("exportBtn").click();
 document.querySelectorAll(".studio-ribbon [data-tool]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".studio-ribbon [data-tool]").forEach(x=>x.classList.toggle("active",x===b))}));
 
@@ -964,8 +965,8 @@ document.querySelectorAll(".studio-ribbon [data-tool]").forEach(b=>b.addEventLis
 window.addEventListener("orientationchange",()=>setTimeout(()=>window.dispatchEvent(new Event("resize")),180));
 
 document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{try{const result=createModelPreset(b.dataset.model);toast(result.preset+" created · "+result.parts+" parts")}catch(e){toast(e.message)}});
-function runSelectedAnimation(){try{const speed=Number($("animationSpeed").value||1);const result=playAnimationPreset($("animationPreset").value,speed);$("animationStatus").textContent="Playing · "+result.preset+" · "+speed.toFixed(2)+"×";$("timelineProgress").style.width="0%"}catch(e){toast(e.message)}}
+function runSelectedAnimation(){try{const speed=Number($("animationSpeed").value||1);const result=playAnimationPreset($("animationPreset").value,speed);$("animationStatus").textContent="Playing · "+result.preset+" · "+speed.toFixed(2)+"×";$("timelineProgress").style.width="0%";scheduleAutosave()}catch(e){toast(e.message)}}
 $("playAnimation").onclick=runSelectedAnimation;$("animPlayRibbon").onclick=runSelectedAnimation;
-$("stopAnimation").onclick=()=>stopAnimation();$("animStopRibbon").onclick=()=>stopAnimation();
+$("stopAnimation").onclick=$("animStopRibbon").onclick=()=>{stopAnimation();scheduleAutosave()};
 initThemePicker();restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();initProjectSystem();
 </script></body></html>
