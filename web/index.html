@@ -695,7 +695,7 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
 <p id="cloudNotice">Each save creates a recoverable version. The latest 20 versions are kept per project.</p>
 </div>
 </div></div>
-<div class="overlay" id="projectOverlay"><div class="modal"><div class="modal-head"><h2>▣ PROJECT MANAGER</h2><button class="modal-x" id="projectClose" type="button" aria-label="Close">×</button></div><div class="field"><label>Project name</label><input id="projectNameInput" maxlength="80" placeholder="My First Project"></div><div class="modal-actions"><button class="primary" id="projectSave">SAVE NOW</button><button id="projectNew">＋ NEW PROJECT</button></div><div class="modal-actions"><button id="changeTheme" type="button">CHANGE COLOR THEME</button></div><div class="project-list-title">SAVED ON THIS DEVICE</div><div id="localProjectList" class="tree"></div><p class="project-autosave-note">AUTO-SAVE IS ON · changes are saved on this device automatically. Cloud sync starts when you sign in.</p></div></div><div class="overlay" id="exportOverlay"><div class="modal"><div class="modal-head"><h2>⇩ EXPORT SCENE</h2><button class="modal-x" id="exportClose" type="button" aria-label="Close">×</button></div><p>Choose the format you want to export. The file will use your current project name.</p><div class="export-format-grid"><button data-export-format="glb"><b>GLB</b><small>Binary glTF · single file</small></button><button data-export-format="gltf"><b>GLTF</b><small>JSON glTF · scene data</small></button><button data-export-format="obj"><b>OBJ</b><small>Wavefront geometry</small></button><button data-export-format="rbxmx"><b>RBXMX</b><small>Roblox XML model</small></button><button data-export-format="rbxlx"><b>RBXLX</b><small>Roblox XML place</small></button><button data-export-format="lua"><b>LUAU</b><small>Roblox script</small></button></div><p class="export-note">Only export formats supported by this editor are listed.</p></div></div><div class="toast" id="toast"></div></section>
+<div class="overlay" id="projectOverlay"><div class="modal"><div class="modal-head"><h2>▣ PROJECT MANAGER</h2><button class="modal-x" id="projectClose" type="button" aria-label="Close">×</button></div><div class="field"><label>Project name</label><input id="projectNameInput" maxlength="80" placeholder="My First Project"></div><div class="modal-actions"><button class="primary" id="projectSave">SAVE NOW</button><button id="projectNew">＋ NEW PROJECT</button></div><div class="modal-actions"><button id="changeTheme" type="button">CHANGE COLOR THEME</button></div><div class="project-list-title">SAVED ON THIS DEVICE</div><div id="localProjectList" class="tree"></div><p class="project-autosave-note">AUTO-SAVE IS ON · changes are saved on this device automatically. Cloud sync starts when you sign in.</p></div></div><div class="overlay" id="exportOverlay"><div class="modal"><div class="modal-head"><h2>⇩ EXPORT SCENE</h2><button class="modal-x" id="exportClose" type="button" aria-label="Close">×</button></div><p>Choose the format you want to export. The file will use your current project name.</p><div class="export-format-grid"><button data-export-format="glb"><b>GLB</b><small>Binary glTF · single file</small></button><button data-export-format="gltf"><b>GLTF</b><small>JSON glTF · scene data</small></button><button data-export-format="obj"><b>OBJ</b><small>Wavefront geometry</small></button><button data-export-format="rbxmx"><b>RBXMX</b><small>Roblox XML model</small></button><button data-export-format="rbxlx"><b>RBXLX</b><small>Roblox XML place</small></button><button data-export-format="lua"><b>LUAU</b><small>Roblox script</small></button></div><p class="export-note">RBXMX is Roblox XML Model (not binary .RBXM). Binary RBXM export is not implemented yet.</p></div></div><div class="toast" id="toast"></div></section>
 <aside class="side" id="sidePanel"><div class="section"><div class="tree-head"><h3>Scene hierarchy</h3><div style="display:flex;gap:5px"><button class="ghost" id="sidePanelClose" type="button" aria-label="Close panel" style="padding:3px 8px">×</button><button class="ghost" id="addMenu" style="padding:5px 8px">＋</button></div></div><div class="tree" id="sceneTree"></div></div>
 <div class="section"><h3>Transform</h3><div id="noSelection" style="color:var(--muted);font-size:12px">Select an object to edit its transform.</div><div id="inspector" hidden><div class="field"><label>Name</label><input id="objName" maxlength="64"></div><div class="field"><label>Position</label><div class="xyz"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div></div><div class="field"><label>Rotation °</label><div class="xyz"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div></div><div class="field"><label>Scale</label><div class="xyz"><input id="sx" type="number" step=".1" min=".01"><input id="sy" type="number" step=".1" min=".01"><input id="sz" type="number" step=".1" min=".01"></div></div><div class="field"><label>Base color</label><input id="objColor" type="color" value="#4de0c1"></div><div class="field"><label>Surface texture</label><select id="objSurface"><option value="none">None</option><option value="scales">Scales</option><option value="fur">Fur</option><option value="wood">Wood</option><option value="stone">Stone</option><option value="metal">Metal</option><option value="membrane">Membrane</option><option value="skin">Skin</option></select></div><div class="field"><label>Roughness <span id="roughnessValue">0.55</span></label><input id="objRoughness" type="range" min="0" max="1" step="0.01" value="0.55"></div><div class="field"><label>Metalness <span id="metalnessValue">0.08</span></label><input id="objMetalness" type="range" min="0" max="1" step="0.01" value="0.08"></div><div class="field"><label>Texture scale</label><input id="objTextureScale" type="range" min="0.1" max="8" step="0.1" value="1"></div><div class="field"><label>Bump strength</label><input id="objBumpScale" type="range" min="0" max="4" step="0.05" value="1.15"></div><div class="field"><label>Emission</label><div style="display:flex;gap:8px;align-items:center"><input id="objEmissive" type="color" value="#000000"><input id="objEmissiveIntensity" type="range" min="0" max="5" step="0.05" value="0" style="flex:1"></div></div><div class="inspector-actions"><button id="duplicateBtn">Duplicate</button><button class="danger" id="deleteBtn">Delete</button></div></div></div>
 <div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><div class="project-export"><button class="primary" id="projectExportOpen" type="button">⇩ Choose export format</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div><div class="section"><h3>Model Library · Rigged presets</h3><div class="preset-grid"><button data-model="dragon">Dragon</button><button data-model="warrior">Warrior</button><button data-model="wolf">Wolf</button><button data-model="robot">Mech</button></div><p style="font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0 0">Procedural multi-part models with named rig pieces for animation and AI editing.</p></div>
@@ -1136,34 +1136,53 @@ selected=world.children.at(-1)||null;refresh()
 }
 function safeFileName(value){return String(value||"radin-project").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g," ").slice(0,70)||"radin-project"}
 async function download(blob,name){
- const safeName=String(name||"project.bin").replace(/[\\/:*?"<>|]+/g,"-"),url=URL.createObjectURL(blob);
- const ext=(safeName.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"bin";
- const lastName=appStorage.getItem("radinblender.lastFileName."+ext)||safeName;
- if(typeof window.showSaveFilePicker==="function"){
-  try{
-   const mime=blob.type||"application/octet-stream";
-   const handle=await window.showSaveFilePicker({suggestedName:lastName,types:[{description:ext.toUpperCase()+" file",accept:{[mime]:["."+ext]}}]});
+  const safeName=String(name||"project.bin").replace(/[\\\\/:*?"<>|]+/g,"-");
+  const url=URL.createObjectURL(blob);
+  const ext=(safeName.match(/\\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"bin";
+  const remembered=appStorage.getItem("radinblender.lastFileName."+ext);
+  const suggestedName=remembered||safeName;
+  const mime=blob.type||"application/octet-stream";
+  const remember=value=>{try{appStorage.setItem("radinblender.lastFileName."+ext,value||safeName)}catch{}};
+  const saveWithPicker=async()=>{
+   if(typeof window.showSaveFilePicker!=="function")return false;
+   const handle=await window.showSaveFilePicker({suggestedName,types:[{description:ext.toUpperCase()+" file",accept:{[mime]:["."+ext]}}]});
    const writable=await handle.createWritable();await writable.write(blob);await writable.close();
-   appStorage.setItem("radinblender.lastFileName."+ext,handle.name||safeName);
-   toast("Saved to selected folder · "+(handle.name||safeName));URL.revokeObjectURL(url);return;
-  }catch(error){if(error?.name==="AbortError"){URL.revokeObjectURL(url);return}console.warn("Native save picker unavailable:",error)}
- }
- appStorage.setItem("radinblender.lastFileName."+ext,lastName);
- let overlay=document.getElementById("fileReadyOverlay");if(overlay)overlay.remove();
- overlay=document.createElement("div");overlay.id="fileReadyOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#05090dcc;display:grid;place-items:center;padding:18px";
- const card=document.createElement("div");card.style.cssText="width:min(420px,100%);background:#171f29;border:1px solid #536474;border-radius:16px;padding:20px;box-shadow:0 20px 70px #000";
- const title=document.createElement("h3");title.textContent="FILE READY";title.style.cssText="margin:0 0 8px;color:#ffad32;font:700 15px system-ui";
- const nameText=document.createElement("p");nameText.textContent=safeName;nameText.style.cssText="overflow-wrap:anywhere;color:#eaf1f7;font:13px system-ui";
- const hint=document.createElement("p");hint.textContent="Tap SAVE / SHARE to send the file to your device or another app.";hint.style.cssText="color:#aab8c5;font:12px system-ui";
- const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
- const save=document.createElement("button");save.type="button";save.textContent="SAVE / SHARE";save.style.cssText="background:#ffad32;color:#17120a;border:0;border-radius:9px;padding:12px;font-weight:800";
- const open=document.createElement("a");open.href=url;open.target="_blank";open.rel="noopener";open.textContent="OPEN FILE";open.style.cssText="color:#fff;border:1px solid #536474;border-radius:9px;padding:11px;text-decoration:none";
- const close=document.createElement("button");close.type="button";close.textContent="CLOSE";close.style.cssText="background:transparent;border:1px solid #536474;border-radius:9px;padding:11px;color:#fff";
- save.onclick=async()=>{try{const file=new File([blob],safeName,{type:blob.type||"application/octet-stream"});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:safeName});overlay.remove();return}}catch(error){if(error?.name==="AbortError")return}const a=document.createElement("a");a.href=url;a.download=safeName;a.style.display="none";document.body.appendChild(a);a.click();a.remove();hint.textContent="Download requested. If Android does not show a file, use OPEN FILE or check the app's Downloads access."};
- close.onclick=()=>overlay.remove();actions.append(save,open,close);card.append(title,nameText,hint,actions);overlay.append(card);document.body.append(overlay);toast("File ready · tap SAVE / SHARE");
+   remember(handle.name||suggestedName);toast("Saved · "+(handle.name||suggestedName));return true;
+  };
+  if(typeof window.showSaveFilePicker==="function"){
+   try{if(await saveWithPicker()){URL.revokeObjectURL(url);return}}
+   catch(error){if(error?.name==="AbortError"){URL.revokeObjectURL(url);return}console.warn("Save picker unavailable in this WebView:",error)}
+  }
+  let overlay=document.getElementById("fileReadyOverlay");if(overlay)overlay.remove();
+  overlay=document.createElement("div");overlay.id="fileReadyOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#05090dcc;display:grid;place-items:center;padding:18px";
+  const card=document.createElement("div");card.style.cssText="width:min(420px,100%);background:#171f29;border:1px solid #536474;border-radius:16px;padding:20px;box-shadow:0 20px 70px #000";
+  const title=document.createElement("h3");title.textContent="SAVE FILE";title.style.cssText="margin:0 0 8px;color:#ffad32;font:700 15px system-ui";
+  const nameText=document.createElement("p");nameText.textContent=suggestedName;nameText.style.cssText="overflow-wrap:anywhere;color:#eaf1f7;font:13px system-ui";
+  const hint=document.createElement("p");hint.textContent="Choose SAVE FILE to open the system save picker when this WebView supports it. Otherwise use the Android share sheet or Downloads.";hint.style.cssText="color:#aab8c5;font:12px system-ui;line-height:1.55";
+  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+  const save=document.createElement("button");save.type="button";save.textContent="SAVE FILE";save.style.cssText="background:#ffad32;color:#17120a;border:0;border-radius:9px;padding:12px;font-weight:800";
+  const share=document.createElement("button");share.type="button";share.textContent="SHARE";share.style.cssText="background:transparent;color:#fff;border:1px solid #536474;border-radius:9px;padding:11px";
+  const open=document.createElement("a");open.href=url;open.target="_blank";open.rel="noopener";open.textContent="OPEN FILE";open.style.cssText="color:#fff;border:1px solid #536474;border-radius:9px;padding:11px;text-decoration:none";
+  const close=document.createElement("button");close.type="button";close.textContent="CLOSE";close.style.cssText="background:transparent;border:1px solid #536474;border-radius:9px;padding:11px;color:#fff";
+  save.onclick=async()=>{
+   save.disabled=true;
+   try{if(await saveWithPicker()){overlay.remove();URL.revokeObjectURL(url);return}}
+   catch(error){if(error?.name==="AbortError"){save.disabled=false;return}console.warn("System save picker failed:",error)}
+   try{
+    const file=new File([blob],suggestedName,{type:mime});
+    if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:suggestedName});remember(suggestedName);overlay.remove();URL.revokeObjectURL(url);return}
+   }catch(error){if(error?.name==="AbortError"){save.disabled=false;return}}
+   const a=document.createElement("a");a.href=url;a.download=suggestedName;a.style.display="none";document.body.appendChild(a);a.click();a.remove();remember(suggestedName);hint.textContent="Download started. Check your Android Downloads folder.";save.disabled=false;
+  };
+  share.onclick=async()=>{
+   try{const file=new File([blob],suggestedName,{type:mime});if(!navigator.share||(navigator.canShare&&!navigator.canShare({files:[file]})))throw Error("Share unavailable");await navigator.share({files:[file],title:suggestedName});remember(suggestedName);overlay.remove();URL.revokeObjectURL(url)}
+   catch(error){if(error?.name!=="AbortError")hint.textContent="Sharing is not available here. Tap SAVE FILE to try the system picker or use OPEN FILE."}
+  };
+  close.onclick=()=>{overlay.remove();URL.revokeObjectURL(url)};
+  actions.append(save,share,open,close);card.append(title,nameText,hint,actions);overlay.append(card);document.body.append(overlay);toast("File prepared · "+suggestedName);
 }
 async function saveProject(){const filename=safeFileName(currentProjectName)+".radin3d";await download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),filename)}
-$("saveBtn").onclick=async()=>{const button=$("saveBtn");button.disabled=true;try{await saveLocalProject(true);await saveProject()}catch(e){toast("Save failed: "+e.message)}finally{button.disabled=false}};$("saveAsBtn").onclick=()=>{try{saveProject()}catch(e){toast("Save As failed: "+e.message)}};
+$("saveBtn").onclick=()=>{const button=$("saveBtn");button.disabled=true;const fileTask=saveProject();saveLocalProject(true).catch(e=>toast("Local save failed: "+e.message));Promise.resolve(fileTask).catch(e=>toast("Save failed: "+e.message)).finally(()=>{button.disabled=false})};$("saveAsBtn").onclick=()=>saveProject().catch(e=>toast("Save As failed: "+e.message));
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
 $("exportBtn").onclick=()=>$("exportOverlay").classList.add("show");$("projectExportOpen").onclick=()=>$("exportOverlay").classList.add("show");
