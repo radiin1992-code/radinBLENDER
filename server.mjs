@@ -258,9 +258,12 @@ function registerTools(server, session) {
     inputSchema: z.object({ format: z.enum(["obj","rbxmx","lua"]) })
   }, args => run("get_export", args));
 }
-function createSession() {
-  const token = makeToken();
-  const session = { token, socket: null, pending: new Map(), createdAt: Date.now(), mcpHandler: null, nodeHandler: null };
+function createSession(requestedToken) {
+  const token = requestedToken || makeToken();
+  if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) throw new Error("Invalid persistent MCP token.");
+  const existing = sessions.get(token);
+  if (existing) return existing;
+  const session = { token, socket: null, pending: new Map(), clients: new Map(), createdAt: Date.now(), mcpHandler: null, nodeHandler: null };
   session.mcpHandler = createMcpHandler(() => {
     const server = new McpServer({ name: "radinBLENDER", version: "0.3.0" });
     registerTools(server, session);
@@ -286,9 +289,13 @@ app.get("/api/health", (_req, res) => res.json({
   sessions: sessions.size
 }));
 app.post("/api/session", (req, res) => {
-  if (sessions.size >= 1000) return res.status(503).json({ error: "Session capacity reached. Try again later." });
-  const session = createSession();
-  res.status(201).json(publicSession(req, session));
+  if (sessions.size >= 1000 && !sessions.has(req.body?.token)) return res.status(503).json({ error: "Session capacity reached. Try again later." });
+  try {
+    const requested = typeof req.body?.token === "string" ? req.body.token : undefined;
+    const existed = requested && sessions.has(requested);
+    const session = createSession(requested);
+    res.status(existed ? 200 : 201).json({ ...publicSession(req, session), clients: [...session.clients.values()] });
+  } catch (error) { res.status(400).json({ error: error.message }); }
 });
 app.get("/api/session/:token", (req, res) => {
   const session = sessions.get(req.params.token);
@@ -296,6 +303,7 @@ app.get("/api/session/:token", (req, res) => {
   res.json({
     active: true,
     editorConnected: Boolean(session.socket && session.socket.readyState === WebSocket.OPEN),
+    clients: [...session.clients.values()],
     ...publicSession(req, session)
   });
 });
@@ -319,6 +327,10 @@ app.all("/mcp/:token", (req, res) => {
   if (!session) return res.status(401).json({ error: "Invalid or revoked radinBLENDER MCP link." });
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST for Streamable HTTP MCP requests." });
   if (!req.is("application/json")) return res.status(415).json({ error: "MCP requests must use application/json." });
+  const ua = String(req.get("user-agent") || "Unknown MCP client").slice(0, 180);
+  const lower = ua.toLowerCase();
+  const name = lower.includes("chatgpt") || lower.includes("openai") ? "ChatGPT" : lower.includes("claude") || lower.includes("anthropic") ? "Claude" : lower.includes("gemini") || lower.includes("google") ? "Gemini" : "MCP client";
+  session.clients.set(name + "|" + ua, { name, userAgent: ua, lastSeen: new Date().toISOString() });
   void session.nodeHandler(req, res, req.body);
 });
 
