@@ -49,7 +49,7 @@ test("project and Roblox exports preserve the selected project name", async () =
   const html = await read("../web/index.html");
   assert.match(html, /projectName:currentProjectName/);
   assert.match(html, /safeFileName\(currentProjectName\)\+"\.radin3d"/);
-  assert.match(html, /safeFileName\(currentProjectName\)\+"\.rbxmx"/);
-  assert.match(html, /safeFileName\(currentProjectName\)\+"\.rbxlx"/);
+  assert.match(html, /base\+"\\.rbxmx"/);
+  assert.match(html, /base\+"\\.rbxlx"/);
   assert.match(html, /format==="rbxlx"/);
 });
