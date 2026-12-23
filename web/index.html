@@ -1455,7 +1455,7 @@ window.radinBLENDERExport=async function(format){
  if(format==="rbxm"||format==="rbxl"){
   const result=buildRobloxBinary(format);
   blob=new Blob([result],{type:spec.mime});
-  const checked=validateRobloxBinary(result,format==="rbxl"?1:2,meshesForExportCount());
+  const checked=validateRobloxBinary(result,2,meshesForExportCount());
   toast("Binary structure verified · "+checked.instances+" instances");
  }else if(format==="glb"||format==="gltf"){
   const result=await new Promise((resolve,reject)=>{try{new GLTFExporter().parse(world,resolve,reject,{binary:format==="glb"})}catch(error){reject(error)}});
