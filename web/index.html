@@ -799,8 +799,18 @@ function createModelPreset(preset,baseName){
   part("cone","Muzzle",[0,2.08,-1.78],[.34,.62,.34],belly,[90,0,0]);
   part("sphere","Eye_L",[-.48,2.38,-1.53],[.12,.13,.09],eye);
   part("sphere","Eye_R",[.48,2.38,-1.53],[.12,.13,.09],eye);
-  part("cone","Horn_L",[-.36,2.75,-1.05],[.16,.65,.16],horn,[-25,0,-22]);
-  part("cone","Horn_R",[.36,2.75,-1.05],[.16,.65,.16],horn,[-25,0,22]);
+  // Detailed swept horns: overlapping tapered sections and sculpted base ridges.
+  for(const side of [-1,1]){
+   const tag=side<0?"L":"R", sx=side;
+   part("sphere","HornBase_"+tag,[sx*.36,2.64,-1.05],[.19,.15,.19],horn);
+   part("cone","HornRoot_"+tag,[sx*.39,2.82,-1.07],[.145,.30,.145],horn,[0,0,-sx*18]);
+   part("cone","HornMid_"+tag,[sx*.48,3.08,-1.10],[.112,.29,.112],horn,[0,0,-sx*34]);
+   part("cone","HornCrown_"+tag,[sx*.61,3.34,-1.14],[.078,.28,.078],horn,[0,0,-sx*49]);
+   for(let j=0;j<3;j++){
+    const x=sx*(.375+j*.055), y=2.70+j*.105;
+    part("torus","HornRidge_"+tag+"_"+j,[x,y,-1.055-j*.018],[.19-j*.018,.19-j*.018,.045],j===1?"#bba982":"#e6d8b8",[90,0,0]);
+   }
+  }
   part("capsule","Tail_01",[0,1.35,.85],[.42,.4,.7],c);
   part("capsule","Tail_02",[0,1.35,1.55],[.28,.3,.62],c);
   part("cone","Tail_Tip",[0,1.35,2.12],[.2,.6,.2],horn,[90,0,0]);
