@@ -681,14 +681,18 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
 (function(){
  const byId=id=>document.getElementById(id);
  function showRadin(){
-  byId("launcher").hidden=true;
-  byId("radinHome").hidden=false;
+  const launcher=byId("launcher"),home=byId("radinHome");
+  if(!launcher||!home){console.error("radinBLENDER launcher elements are missing");return}
+  launcher.hidden=true;launcher.style.display="none";
+  home.hidden=false;home.style.display="block";
   document.body.classList.remove("entered");
   window.dispatchEvent(new Event("radin-home-open"));
  }
  function showLobby(){
+  const launcher=byId("launcher"),home=byId("radinHome");
   document.body.classList.remove("entered");
-  byId("radinHome").hidden=true;byId("launcher").hidden=false;
+  if(home){home.hidden=true;home.style.display="none"}
+  if(launcher){launcher.hidden=false;launcher.style.display="grid"}
   setTimeout(()=>window.dispatchEvent(new Event("resize")),100);
  }
  window.radinShowLobby=showLobby;
@@ -715,7 +719,7 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
  window.addEventListener("unhandledrejection",e=>{
   const box=byId("startupDiagnostic");if(box){box.hidden=false;box.textContent="EDITOR STARTUP ERROR: "+(e.reason?.stack||e.reason?.message||String(e.reason));}
  });
- byId("enterRadin").addEventListener("click",showRadin);
+ byId("enterRadin").onclick=showRadin;
  byId("backToLobby").addEventListener("click",showLobby);
  document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const homeDialog=byId("homeNewDialog");if(homeDialog?.classList.contains("show")){homeDialog.classList.remove("show");return}const openOverlay=document.querySelector(".overlay.show");if(openOverlay){openOverlay.classList.remove("show");return}if(byId("launcher").hidden)showLobby()});
 })();
