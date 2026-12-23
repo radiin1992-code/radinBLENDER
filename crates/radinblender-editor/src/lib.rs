@@ -18,7 +18,7 @@ enum SelectionMode { Object, Vertex, Edge, Face }
 
 /// A native project-file operation requested by the workspace UI.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProjectFileAction { Open, Save }
+pub enum ProjectFileAction { Open, Save, ExportGlb }
 
 #[derive(Clone, Copy, Debug)]
 struct OrbitCamera {
@@ -384,6 +384,8 @@ impl BlenderWorkspace {
     }
 
     /// Copy the current project into the editable JSON transfer buffer.
+    pub fn export_glb_bytes(&self) -> Result<Vec<u8>, String> { glb_export::export_scene(&self.scene, &self.object_visuals) }
+
     pub fn export_project_to_buffer(&mut self) {
         match self.save_project_json() {
             Ok(json) => {
@@ -851,8 +853,9 @@ impl BlenderWorkspace {
                 ui.horizontal(|ui| {
                     ui.heading("Project Transfer");
                     if ui.button("Export Current Scene").clicked() {
-                        self.export_project_to_buffer();
+                        self.pending_project_file_action = Some(ProjectFileAction::ExportGlb);
                     }
+                    if ui.button("Prepare Project JSON").clicked() { self.export_project_to_buffer(); }
                     if ui.button("Import JSON").clicked() {
                         self.import_project_from_buffer();
                     }

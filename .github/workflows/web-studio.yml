@@ -1,0 +1,50 @@
+name: Three.js Web Studio and MCP
+on:
+  push:
+    branches: [web-threejs-mcp-foundation]
+    paths:
+      - 'server.mjs'
+      - 'package.json'
+      - 'web/**'
+      - 'tests/**'
+      - '.github/workflows/web-studio.yml'
+  pull_request:
+    paths:
+      - 'server.mjs'
+      - 'package.json'
+      - 'web/**'
+      - 'tests/**'
+      - '.github/workflows/web-studio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-web-studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Syntax check
+        run: npm run check
+      - name: End-to-end MCP bridge test
+        run: npm test
+
+  live-smoke:
+    needs: verify-web-studio
+    if: github.event_name == 'push' && github.ref == 'refs/heads/web-threejs-mcp-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify deployed Render app and MCP endpoint
+        run: npm run smoke:live

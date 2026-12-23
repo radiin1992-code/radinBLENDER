@@ -1,0 +1,2 @@
+[functions.radinblender-cloud]
+verify_jwt = true
