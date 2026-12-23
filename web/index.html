@@ -365,6 +365,99 @@ button{border-radius:3px}
  .ribbon-btn{height:24px}
 }
 
+
+/* RADINBLENDER MOBILE-FIRST FIX + THEMES */
+html,body{width:100%;height:100%;min-width:0;max-width:100%;overflow:hidden;margin:0;padding:0;overscroll-behavior:none}
+body{position:relative;inset:auto}
+.app{position:fixed;inset:0 auto auto 0;width:100%;max-width:100%;height:100%;height:100dvh;min-width:0;min-height:0;overflow:hidden;transform:none;margin:0;grid-template-rows:50px 46px minmax(0,1fr) 26px}
+.app>*{min-width:0;min-height:0}
+header,.studio-ribbon,main,footer{width:100%;max-width:100%;min-width:0}
+main{min-height:0;overflow:hidden;grid-template-columns:48px minmax(0,1fr) 270px}
+.center{min-width:0;min-height:0;width:100%;height:100%;overflow:hidden}
+#viewport{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
+#viewport canvas{display:block;width:100%;height:100%;max-width:100%;touch-action:none}
+.side{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.overlay{position:fixed;inset:0;z-index:100;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;padding:max(12px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.overlay.show{display:flex}
+.modal{width:min(560px,100%);max-width:100%;max-height:none;min-height:0;overflow:visible;margin:auto;padding:16px;border-radius:5px;flex:0 0 auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:inherit;z-index:2;margin:-2px 0 12px}
+.modal-head h2{margin:0;min-width:0;font-size:clamp(11px,2.7vw,17px);line-height:1.6}
+.modal-x{flex:0 0 40px;width:40px;height:40px;padding:0;font-size:28px;line-height:1;border-radius:3px;background:#333a44;border:1px solid var(--line);color:var(--text)}
+.modal-actions{flex-wrap:wrap}
+.modal-actions button{min-height:40px}
+.mcp-diagnostic,.config,.ai-help{overflow-wrap:anywhere;word-break:break-word}
+.client-list{display:grid;gap:7px;margin-top:12px;padding:10px;border:1px solid var(--line);background:#101820}
+.client-list>b{font-size:10px;letter-spacing:1px}
+.client-list>span{font-size:11px;color:var(--muted)}
+.client-connected{color:var(--teal)!important}
+button.is-active{background:#23644d!important;border-color:#45bd88!important;color:#fff!important}
+.theme-picker h2{font-size:13px;line-height:1.6;margin:22px 0 8px}
+.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}
+.theme-choice{min-height:76px;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;background:#202733;border:1px solid #485363;border-radius:4px;font-size:9px}
+.theme-choice i{width:34px;height:34px;flex:0 0 34px;display:block;border:3px solid #111;border-radius:2px;background:linear-gradient(135deg,var(--swatch-a) 50%,var(--swatch-b) 50%)}
+.theme-choice[data-theme-choice=cyan]{--swatch-a:#56e3d1;--swatch-b:#343c49}
+.theme-choice[data-theme-choice=red]{--swatch-a:#ff5964;--swatch-b:#777b83}
+.theme-choice[data-theme-choice=green]{--swatch-a:#59d78d;--swatch-b:#737a78}
+.theme-choice[data-theme-choice=purple]{--swatch-a:#b38aff;--swatch-b:#24212f}
+.theme-choice[data-theme-choice=orange]{--swatch-a:#ff9b45;--swatch-b:#393633}
+.theme-choice[data-theme-choice=blue]{--swatch-a:#76cfff;--swatch-b:#1e3558}
+.theme-choice.selected{outline:2px solid var(--teal);border-color:var(--teal)}
+.theme-continue{width:100%;min-height:46px}
+.project-list-title{margin:18px 0 8px;font-size:10px;letter-spacing:1px;color:var(--muted)}
+.project-autosave-note{font-size:10px;color:var(--teal);line-height:1.6}
+#localProjectList{max-height:34dvh;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:760px){
+ .app{grid-template-rows:48px 40px minmax(0,1fr) 22px}
+ header{height:48px;padding-inline:5px;gap:5px}
+ .brand{min-width:0;font-size:10px}
+ .brand small,.pill{display:none}
+ .top-actions{min-width:0;max-width:66%;overflow-x:auto;gap:3px}
+ .top-actions button{flex:0 0 auto;padding:6px 7px;font-size:9px}
+ .top-actions #projectOpen{max-width:90px;overflow:hidden}
+ #projectNameBadge{display:inline-block;max-width:54px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;white-space:nowrap}
+ .studio-ribbon{height:40px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+ main{grid-template-columns:40px minmax(0,1fr)}
+ .tools{min-width:0;overflow-y:auto;overflow-x:hidden}
+ .side{position:absolute!important;z-index:45!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(290px,86vw)!important;max-width:100%!important;height:auto!important;display:block!important;transform:translateX(105%)!important;visibility:hidden!important;box-shadow:-14px 0 35px #000b!important;transition:transform .18s ease,visibility .18s!important}
+ .side.open{transform:translateX(0)!important;visibility:visible!important}
+ .overlay{padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ .modal{width:100%;padding:12px;margin:0 auto}
+ .modal-head{margin-bottom:8px}
+ .modal-x{width:38px;height:38px;flex-basis:38px}
+ .theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) and (orientation:landscape){
+ .app{left:0!important;right:auto!important;top:0!important;width:100%!important;height:100%!important;height:100dvh!important;max-width:100%!important;transform:none!important;grid-template-rows:34px 30px minmax(0,1fr) 18px}
+ header{height:34px;min-height:0;padding:0 5px}
+ .logo{width:22px;height:22px}
+ .top-actions{max-width:70%;gap:2px}
+ .top-actions button{padding:3px 5px;font-size:8px}
+ .studio-ribbon{height:30px;padding:1px 4px;gap:3px}
+ .ribbon-btn{height:24px;padding:0 6px;font-size:8px}
+ main{width:100%;max-width:100%;min-width:0;grid-template-columns:34px minmax(0,1fr)!important;overflow:hidden}
+ .tools{padding:2px;gap:2px}
+ .tool{width:29px;height:26px}
+ .center{grid-column:2;min-width:0;width:100%;overflow:hidden}
+ .side{position:absolute!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(240px,48vw)!important;transform:translateX(105%)!important;visibility:hidden!important}
+ .side.open{transform:translateX(0)!important;visibility:visible!important}
+ footer{height:18px;min-height:0}
+ .theme-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .theme-choice{min-height:58px;font-size:8px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ .overlay{align-items:flex-start}
+ .modal{margin:0 auto}
+ .theme-picker h2{margin:8px 0 4px}
+ .theme-options{gap:5px;margin:7px 0}
+ .theme-choice{min-height:48px;padding:5px}
+}
+html[data-theme=cyan]{--bg:#111820;--panel:#19232d;--panel2:#222e39;--line:#364653;--text:#eaf7fa;--muted:#9aadb8;--teal:#54e2d0}
+html[data-theme=red]{--bg:#242326;--panel:#303034;--panel2:#3a3b40;--line:#55565d;--text:#f7f3f3;--muted:#b7b2b5;--teal:#ff5b67}
+html[data-theme=green]{--bg:#17231e;--panel:#202e27;--panel2:#293b31;--line:#405548;--text:#eff8f0;--muted:#a8b8ac;--teal:#5bda8a}
+html[data-theme=purple]{--bg:#171421;--panel:#211c30;--panel2:#2c2540;--line:#49405f;--text:#f4efff;--muted:#aaa0bd;--teal:#b38aff}
+html[data-theme=orange]{--bg:#211d19;--panel:#2c2722;--panel2:#393129;--line:#55483b;--text:#fff4e8;--muted:#b9a998;--teal:#ff9b45}
+html[data-theme=blue]{--bg:#101b2c;--panel:#17263c;--panel2:#203653;--line:#344e70;--text:#eaf4ff;--muted:#9cb4d0;--teal:#76cfff}
+
 </style></head>
 <body>
 <section id="launcher" aria-label="Workspace selector">
@@ -372,7 +465,7 @@ button{border-radius:3px}
   <div class="launch-brand"><span class="launch-mark">R</span> RADIN LABS <span class="launch-version">WORKSPACE SELECT</span></div>
   <h1>CHOOSE YOUR WORKSPACE</h1>
   <p class="launch-sub">SELECT AN EDITOR TO ENTER. YOU CAN SWITCH WORKSPACES ANYTIME.</p>
-  <div class="launch-options">
+  <div id="themePicker" class="theme-picker"><h2>CHOOSE YOUR COLOR STYLE</h2><p class="launch-sub">PICK ONE OF SIX EDITOR THEMES. YOU CAN CHANGE IT LATER.</p><div class="theme-options"><button class="theme-choice" data-theme-choice="cyan"><i></i><b>CYAN / GRAPHITE</b></button><button class="theme-choice" data-theme-choice="red"><i></i><b>RED / GREY</b></button><button class="theme-choice" data-theme-choice="green"><i></i><b>GREEN / GREY</b></button><button class="theme-choice" data-theme-choice="purple"><i></i><b>PURPLE / BLACK</b></button><button class="theme-choice" data-theme-choice="orange"><i></i><b>ORANGE / CHARCOAL</b></button><button class="theme-choice" data-theme-choice="blue"><i></i><b>ICE BLUE / NAVY</b></button></div><button id="themeContinue" class="primary theme-continue" type="button">CONTINUE →</button></div><div id="workspacePicker" hidden><div class="launch-options">
    <button type="button" class="launch-option" id="enterRadin" aria-label="Enter radinBLENDER">
     <span class="launch-icon">▦</span><strong>RADIN BLENDER</strong>
     <small>3D MODELING / ANIMATION / AI MCP</small><span class="launch-enter">ENTER WORKSPACE <b>↗</b></span>
@@ -381,6 +474,7 @@ button{border-radius:3px}
     <span class="launch-icon">◫</span><strong>RUSTUDIO</strong>
     <small>ROBLOX EDITOR / EXPLORER / PROPERTIES</small><span class="launch-enter">ENTER WORKSPACE <b>↗</b></span>
    </button>
+  </div>
   </div>
   <p class="launch-note">[ ESC / BACK ] RETURN TO WORKSPACE SELECTOR</p>
  </div>
@@ -391,7 +485,7 @@ button{border-radius:3px}
  <div class="rustudio-fallback">IF THE EDITOR DOES NOT LOAD HERE, USE “OPEN IN BROWSER”.</div>
 </section>
 <div class="app">
-<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← لابی</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button class="orientation-action" id="orientationBtn" title="Try landscape mode">↻ Landscape</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
+<header><button class="ghost" id="backToLobby" title="Back to launcher" style="padding:6px 9px">← لابی</button><div class="brand"><div class="logo">R</div><div>radinBLENDER<small>3D CREATION STUDIO</small></div></div><span class="pill"><span class="dot on"></span>THREE.JS ENGINE</span><div class="top-actions"><button class="ghost" id="projectOpen">▣ <span id="projectNameBadge">My First Project</span></button><button class="ghost" id="cloudOpen">☁ Cloud</button><button class="ghost" id="mcpOpen">⌁ MCP CONNECT</button><button class="orientation-action" id="orientationBtn" title="Try landscape mode">↻ Landscape</button><button id="saveBtn">Save</button><button class="primary" id="exportBtn">Export GLB</button></div></header>
 <div class="studio-ribbon" role="toolbar" aria-label="Modeling tools">
  <div class="ribbon-group"><span class="ribbon-caption">Select & transform</span><button class="ribbon-btn active" data-tool="select">↖ Select</button><button class="ribbon-btn" data-tool="move">✥ Move</button><button class="ribbon-btn" data-tool="rotate">⟳ Rotate</button><button class="ribbon-btn" data-tool="scale">⤢ Scale</button></div>
  <div class="ribbon-group"><span class="ribbon-caption">Insert</span><button class="ribbon-btn" data-add="cube">＋ Cube</button><button class="ribbon-btn" data-add="sphere">◉ Sphere</button><button class="ribbon-btn" data-add="cylinder">Cylinder</button><button class="ribbon-btn" data-add="cone">Cone</button><button class="ribbon-btn" data-add="torus">Torus</button></div>
@@ -403,10 +497,10 @@ button{border-radius:3px}
 <button class="tool" title="Scene panel" id="panelToggle">☷</button><button class="tool" title="MCP connection" id="mcpTool">⌁</button>
 </nav>
 <section class="center"><div id="viewport"></div><div class="view-label">PERSPECTIVE · REALTIME VIEWPORT</div><div class="rotate-tip">برای فضای کاری بهتر، گوشی را افقی بچرخان<br>اگر برنامه قفل است، این دکمه را امتحان کن.<button id="rotateLandscapeBtn">رفتن به حالت افقی</button></div><div class="quick-add"><button data-add="cube">＋ Cube</button><button data-add="sphere">＋ Sphere</button><button data-add="cylinder">＋ Cylinder</button><button id="frameBtn">Frame</button></div><div class="view-hint">Drag to orbit · Pinch to zoom · Tap an object to select</div>
-<div class="overlay" id="mcpOverlay"><div class="modal"><h2>⌁ radinBLENDER MCP Server</h2><p>Universal MCP endpoint for compatible AI clients. Keep the studio open while an AI controls the live scene. The private URL is a secret credential; do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><div class="ai-help"><b>Universal AI connector</b><br><span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span><span class="ai-chip">Gemini</span><span class="ai-chip">MCP-compatible clients</span><br>Use the same private MCP URL in each client’s MCP / custom connector settings. Select Streamable HTTP when asked. Some clients require a desktop/CLI MCP host or an administrator to enable remote connectors; provider support varies. This link grants scene-editing access.</div><div class="config">Transport: MCP Streamable HTTP\nAuthentication: secret URL token\nTools: modeling · transforms · materials · animation · VFX · scene export\nClient: any app that supports remote MCP</div><div class="config" id="mcpConfig">Transport: Streamable HTTP
-Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="status" aria-live="polite">MCP diagnostics ready. Press TEST CONNECTION to check the server and editor link.</div><div class="modal-actions"><button id="testMcp" type="button">TEST CONNECTION</button><button class="ghost" id="mcpClose" type="button">Close</button></div></div></div>
+<div class="overlay" id="mcpOverlay"><div class="modal"><div class="modal-head"><h2>⌁ radinBLENDER MCP</h2><button class="modal-x" id="mcpClose" type="button" aria-label="Close">×</button></div><p>Universal MCP endpoint for compatible AI clients. Keep the studio open while an AI controls the live scene. The private URL is a secret credential; do not share it publicly.</p><div class="switch-row"><div><b>Remote MCP server</b><div style="font-size:11px;color:var(--muted);margin-top:3px" id="mcpState">Currently disabled</div></div><button class="primary" id="mcpToggle">Enable MCP</button></div><div id="mcpDetails" hidden><div style="font-size:11px;color:var(--muted);margin-top:13px">YOUR PRIVATE MCP URL</div><div class="urlbox" id="mcpUrl">Not generated</div><div class="modal-actions"><button id="copyMcp">Copy URL</button><button id="newMcp">New link</button><button class="danger" id="revokeMcp">Revoke</button></div><div class="ai-help"><b>Universal AI connector</b><br><span class="ai-chip">ChatGPT</span><span class="ai-chip">Claude</span><span class="ai-chip">Gemini</span><span class="ai-chip">MCP-compatible clients</span><br>Use the same private MCP URL in each client’s MCP / custom connector settings. Select Streamable HTTP when asked. Some clients require a desktop/CLI MCP host or an administrator to enable remote connectors; provider support varies. This link grants scene-editing access.</div><div class="config">Transport: MCP Streamable HTTP\nAuthentication: secret URL token\nTools: modeling · transforms · materials · animation · VFX · scene export\nClient: any app that supports remote MCP</div><div class="config" id="mcpConfig">Transport: Streamable HTTP
+Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="status" aria-live="polite">MCP diagnostics ready. Press TEST CONNECTION to check the server and editor link.</div><div class="client-list" id="mcpClients"><b>CONNECTED AI CLIENTS</b><span>No AI client has connected yet.</span></div><div class="modal-actions"><button id="testMcp" type="button">TEST CONNECTION</button></div></div></div>
 <div class="overlay" id="cloudOverlay"><div class="modal">
-<h2>☁ radinBLENDER Cloud</h2>
+<div class="modal-head"><h2>☁ RADINBLENDER CLOUD</h2><button class="modal-x" id="cloudClose" type="button" aria-label="Close">×</button></div>
 <p>Sign in to save projects to your private Supabase workspace. Your projects are protected by account-level access rules.</p>
 <div id="cloudAuth">
 <div class="field"><label>Email</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
@@ -422,8 +516,8 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
 <div id="cloudProjects" class="tree"><span style="color:var(--muted);font-size:12px">No projects loaded.</span></div>
 <p id="cloudNotice">Each save creates a recoverable version. The latest 20 versions are kept per project.</p>
 </div>
-<div class="modal-actions"><button class="ghost" id="cloudClose">Close</button></div>
-</div></div><div class="toast" id="toast"></div></section>
+</div></div>
+<div class="overlay" id="projectOverlay"><div class="modal"><div class="modal-head"><h2>▣ PROJECT MANAGER</h2><button class="modal-x" id="projectClose" type="button" aria-label="Close">×</button></div><div class="field"><label>Project name</label><input id="projectNameInput" maxlength="80" placeholder="My First Project"></div><div class="modal-actions"><button class="primary" id="projectSave">SAVE NOW</button><button id="projectNew">＋ NEW PROJECT</button></div><div class="project-list-title">SAVED ON THIS DEVICE</div><div id="localProjectList" class="tree"></div><p class="project-autosave-note">AUTO-SAVE IS ON · changes are saved on this device automatically. Cloud sync starts when you sign in.</p></div></div><div class="toast" id="toast"></div></section>
 <aside class="side" id="sidePanel"><div class="section"><div class="tree-head"><h3>Scene hierarchy</h3><button class="ghost" id="addMenu" style="padding:5px 8px">＋</button></div><div class="tree" id="sceneTree"></div></div>
 <div class="section"><h3>Transform</h3><div id="noSelection" style="color:var(--muted);font-size:12px">Select an object to edit its transform.</div><div id="inspector" hidden><div class="field"><label>Name</label><input id="objName" maxlength="64"></div><div class="field"><label>Position</label><div class="xyz"><input id="px" type="number" step=".1"><input id="py" type="number" step=".1"><input id="pz" type="number" step=".1"></div></div><div class="field"><label>Rotation °</label><div class="xyz"><input id="rx" type="number" step="5"><input id="ry" type="number" step="5"><input id="rz" type="number" step="5"></div></div><div class="field"><label>Scale</label><div class="xyz"><input id="sx" type="number" step=".1" min=".01"><input id="sy" type="number" step=".1" min=".01"><input id="sz" type="number" step=".1" min=".01"></div></div><div class="field"><label>Color</label><input id="objColor" type="color" value="#4de0c1"></div><div class="inspector-actions"><button id="duplicateBtn">Duplicate</button><button class="danger" id="deleteBtn">Delete</button></div></div></div>
 <div class="section"><h3>Project</h3><div style="display:flex;gap:6px"><button id="openBtn" style="flex:1">Open .radin3d</button><button id="saveAsBtn" style="flex:1">Save project</button></div><div style="display:flex;gap:5px;margin-top:7px"><button id="exportObjBtn" style="flex:1;font-size:10px">OBJ</button><button id="exportRbxmxBtn" style="flex:1;font-size:10px">Roblox XML</button><button id="exportLuaBtn" style="flex:1;font-size:10px">Luau</button></div><input id="fileInput" type="file" accept=".radin3d,.json" hidden></div><div class="section"><h3>Model Library · Rigged presets</h3><div class="preset-grid"><button data-model="dragon">Dragon</button><button data-model="warrior">Warrior</button><button data-model="wolf">Wolf</button><button data-model="robot">Mech</button></div><p style="font-size:10px;color:var(--muted);line-height:1.5;margin:8px 0 0">Procedural multi-part models with named rig pieces for animation and AI editing.</p></div>
@@ -587,7 +681,7 @@ function stopAnimation(){if(activeAnimation){activeAnimation=null;for(const o of
 function select(obj){selected=obj;refreshTree();syncInspector()}
 function refreshTree(){const tree=$("sceneTree");tree.innerHTML="";world.children.forEach(o=>{const row=document.createElement("div");row.className="tree-item"+(o===selected?" selected":"");row.innerHTML='<span class="tree-icon">◇</span><span></span>';row.lastChild.textContent=o.name;row.onclick=()=>select(o);tree.appendChild(row)});$("objectCount").textContent=world.children.length+" objects"}
 function syncInspector(){const has=!!selected;$("noSelection").hidden=has;$("inspector").hidden=!has;if(!has)return;$("objName").value=selected.name;$("px").value=selected.position.x.toFixed(2);$("py").value=selected.position.y.toFixed(2);$("pz").value=selected.position.z.toFixed(2);$("rx").value=THREE.MathUtils.radToDeg(selected.rotation.x).toFixed(0);$("ry").value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0);$("rz").value=THREE.MathUtils.radToDeg(selected.rotation.z).toFixed(0);$("sx").value=selected.scale.x.toFixed(2);$("sy").value=selected.scale.y.toFixed(2);$("sz").value=selected.scale.z.toFixed(2);$("objColor").value="#"+selected.material.color.getHexString()}
-function refresh(){refreshTree();syncInspector()}
+function refresh(){refreshTree();syncInspector();scheduleAutosave()}
 function applyInspector(){if(!selected)return;selected.name=$("objName").value||"Object";selected.position.set(+$("px").value||0,+$("py").value||0,+$("pz").value||0);selected.rotation.set(THREE.MathUtils.degToRad(+$("rx").value||0),THREE.MathUtils.degToRad(+$("ry").value||0),THREE.MathUtils.degToRad(+$("rz").value||0));selected.scale.set(Math.max(.01,+$("sx").value||1),Math.max(.01,+$("sy").value||1),Math.max(.01,+$("sz").value||1));selected.material.color.set($("objColor").value);refreshTree()}
 ["objName","px","py","pz","rx","ry","rz","sx","sy","sz","objColor"].forEach(id=>$(id).addEventListener("change",applyInspector));
 function setTool(t){tool=t;document.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("active",b.dataset.tool===t));toast(t[0].toUpperCase()+t.slice(1)+" tool selected")}
@@ -597,10 +691,14 @@ $("addMenu").onclick=()=>addObject("cube");
 $("deleteBtn").onclick=()=>{if(!selected)return;world.remove(selected);disposeObject(selected);selected=null;refresh()};
 $("duplicateBtn").onclick=()=>{if(!selected)return;const c=cloneObjectDeep(selected);c.name=selected.name+"_copy";c.userData.radinId=crypto.randomUUID();c.position.x+=.6;world.add(c);select(c);refresh()};
 $("panelToggle").onclick=()=>$("sidePanel").classList.toggle("open");
-$("mcpTool").onclick=$("mcpOpen").onclick=()=>$("mcpOverlay").classList.add("show");
-$("mcpClose").onclick=()=>$("mcpOverlay").classList.remove("show");
+$("mcpTool").onclick=$("mcpOpen").onclick=()=>openOverlay("mcpOverlay");
+$("cloudOpen").onclick=()=>{openOverlay("cloudOverlay");supabase.auth.getSession().then(({data})=>setCloudUi(data.session)).catch(e=>toast("Cloud auth: "+e.message))};
+$("cloudClose").onclick=()=>$("cloudOverlay").classList.remove("show");
+$("projectOpen").onclick=()=>openProjectManager();$("projectClose").onclick=()=>$("projectOverlay").classList.remove("show");
+function openOverlay(id){document.querySelectorAll(".overlay.show").forEach(x=>x.classList.remove("show"));$(id).classList.add("show")}
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("show")}));
 $("frameBtn").onclick=()=>{if(!selected)return;controls.target.copy(selected.position);camera.position.copy(selected.position).add(new THREE.Vector3(5,4,6));};
-function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+function resize(){const rect=viewport.getBoundingClientRect();const w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(viewport);resize();
 let dragState=null;
 function hitAt(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);return raycaster.intersectObjects(world.children,false)[0]?.object||null}
@@ -770,8 +868,12 @@ async function requestLandscape(){
 }
 $("orientationBtn").onclick=requestLandscape;
 $("rotateLandscapeBtn").onclick=requestLandscape;
-window.addEventListener("orientationchange",()=>setTimeout(()=>window.dispatchEvent(new Event("resize")),220));
-window.addEventListener("resize",()=>setTimeout(()=>{if(renderer&&viewport.clientWidth&&viewport.clientHeight)resize()},80));
+let resizeFrame=0;
+function scheduleViewportResize(){cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>requestAnimationFrame(()=>{if(renderer&&viewport){resize();controls.update()}}))}
+window.addEventListener("orientationchange",()=>setTimeout(scheduleViewportResize,120));
+window.addEventListener("resize",scheduleViewportResize,{passive:true});
+window.visualViewport?.addEventListener("resize",scheduleViewportResize,{passive:true});
+window.addEventListener("pageshow",scheduleViewportResize);
 async function testMcpConnection(){
  const diag=$("mcpDiagnostic");diag.textContent="Checking server health…";
  try{
