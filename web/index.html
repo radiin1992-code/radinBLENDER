@@ -1129,16 +1129,17 @@ function safeFileName(value){return String(value||"radin-project").trim().replac
 async function download(blob,name){
  const safeName=String(name||"project.bin").replace(/[\\/:*?"<>|]+/g,"-"),url=URL.createObjectURL(blob);
  const ext=(safeName.match(/\\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"bin";
- appStorage.setItem("radinblender.lastFileName."+ext,safeName);
+ const lastName=appStorage.getItem("radinblender.lastFileName."+ext)||safeName;
  if(typeof window.showSaveFilePicker==="function"){
   try{
    const mime=blob.type||"application/octet-stream";
-   const handle=await window.showSaveFilePicker({suggestedName:appStorage.getItem("radinblender.lastFileName."+ext)||safeName,types:[{description:ext.toUpperCase()+" file",accept:{[mime]:["."+ext]}}]});
+   const handle=await window.showSaveFilePicker({suggestedName:lastName,types:[{description:ext.toUpperCase()+" file",accept:{[mime]:["."+ext]}}]});
    const writable=await handle.createWritable();await writable.write(blob);await writable.close();
    appStorage.setItem("radinblender.lastFileName."+ext,handle.name||safeName);
    toast("Saved to selected folder · "+(handle.name||safeName));URL.revokeObjectURL(url);return;
   }catch(error){if(error?.name==="AbortError"){URL.revokeObjectURL(url);return}console.warn("Native save picker unavailable:",error)}
  }
+ appStorage.setItem("radinblender.lastFileName."+ext,lastName);
  let overlay=document.getElementById("fileReadyOverlay");if(overlay)overlay.remove();
  overlay=document.createElement("div");overlay.id="fileReadyOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#05090dcc;display:grid;place-items:center;padding:18px";
  const card=document.createElement("div");card.style.cssText="width:min(420px,100%);background:#171f29;border:1px solid #536474;border-radius:16px;padding:20px;box-shadow:0 20px 70px #000";
