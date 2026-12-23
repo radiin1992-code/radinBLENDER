@@ -39,6 +39,8 @@ async function exerciseBridge(base, ClientCtor, TransportCtor, label) {
   const transport = new TransportCtor(new URL(session.mcpUrl));
   await client.connect(transport);
   const listed = await client.listTools();
+  const clientStatus = await fetch(base + "/api/session/" + session.token);
+  assert.ok((await clientStatus.json()).clients.length >= 1, "MCP clients should be reported after a request");
   const names = listed.tools.map(tool => tool.name);
   const requiredTools = [
     "create_object","add_part","add_objects","update_part","transform_object","set_material",
@@ -201,9 +203,35 @@ test("browser editor module has valid JavaScript syntax", async () => {
     input: scripts[0][1], encoding: "utf8"
   });
   assert.equal(check.status, 0, check.stderr || "browser module syntax check failed");
-  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "cloudOpen", "cloudSignIn", "cloudSave"]) {
+  for (const id of ["mcpDiagnostic", "testMcp", "mcpToggle", "mcpClose", "cloudOpen", "cloudClose", "cloudSignIn", "cloudSave", "projectOpen", "projectOverlay", "themePicker", "themeContinue", "mcpClients"]) {
     assert.match(html, new RegExp('id="' + id + '"'), `missing required UI element: ${id}`);
   }
-  assert.match(html, /RADINBLENDER RESPONSIVE REPAIR v2/);
+  assert.match(html, /RADINBLENDER MOBILE-FIRST FIX \+ THEMES/);
+  assert.match(html, /function makePersistentToken/);
+  assert.match(html, /function scheduleAutosave/);
+  assert.match(html, /function initProjectSystem/);
+  assert.match(html, /data-theme-choice="red"/);
+  assert.match(html, /data-theme-choice="green"/);
   assert.match(html, /@media\(max-width:760px\) and \(orientation:landscape\)/);
+});
+
+
+test("persistent MCP token can be rehydrated after a server restart", async t => {
+  const base = await bootServer(t);
+  const token = "A".repeat(43);
+  const first = await fetch(base + "/api/session", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token })
+  });
+  assert.equal(first.status, 201);
+  const firstSession = await first.json();
+  assert.match(firstSession.mcpUrl, new RegExp(token + "$"));
+  await fetch(base + "/api/session/" + token, { method: "DELETE" });
+  const restored = await fetch(base + "/api/session", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token })
+  });
+  assert.equal(restored.status, 201);
+  const restoredSession = await restored.json();
+  assert.equal(restoredSession.token, token);
+  assert.equal(restoredSession.mcpUrl, firstSession.mcpUrl);
+  await fetch(base + "/api/session/" + token, { method: "DELETE" });
 });
