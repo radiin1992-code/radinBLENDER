@@ -210,6 +210,15 @@ test("browser editor module has valid JavaScript syntax", async () => {
   assert.match(html, /function makePersistentToken/);
   assert.match(html, /function scheduleAutosave/);
   assert.match(html, /function initProjectSystem/);
+  for (const id of ["radinHome","homeProjectList","homeNewProject","homeConnector","homeOpenConnector","homeBack","homeNewDialog","homeNewName","selectionActions","selectionDuplicate","selectionDelete","selectionClose","sidePanelClose"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing project-home or close/action control: " + id);
+  }
+  assert.match(html, /async function renderHomeProjects/);
+  assert.match(html, /async function openSavedProject/);
+  assert.match(html, /function enterEditorFromHome/);
+  assert.match(html, /function updateSelectionActions/);
+  assert.match(html, /window\.addEventListener\("radin-home-open"/);
+
   assert.match(html, /\$\("mcpClose"\)\.onclick=/, "MCP close button must be wired");
   assert.match(html, /keydown.*Escape/s, "Escape should close an open dialog");
   assert.match(html, /visualViewport\?\.addEventListener\("resize"/, "viewport resize should handle Android visual viewport");
