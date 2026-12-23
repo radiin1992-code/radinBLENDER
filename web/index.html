@@ -684,9 +684,17 @@ Status: disabled</div><div class="mcp-diagnostic" id="mcpDiagnostic" role="statu
   const launcher=byId("launcher"),home=byId("radinHome");
   if(!launcher||!home){console.error("radinBLENDER launcher elements are missing");return}
   launcher.hidden=true;launcher.style.display="none";
-  home.hidden=false;home.style.display="block";
-  document.body.classList.remove("entered");
-  window.dispatchEvent(new Event("radin-home-open"));
+  home.hidden=true;home.style.display="none";
+  if(typeof window.radinEnterWorkspace==="function"){
+   window.radinEnterWorkspace().catch(error=>{
+    console.error("Workspace entry failed:",error);
+    home.hidden=false;home.style.display="block";
+    window.dispatchEvent(new Event("radin-home-open"));
+   });
+  }else{
+   home.hidden=false;home.style.display="block";
+   window.dispatchEvent(new Event("radin-home-open"));
+  }
  }
  function showLobby(){
   const launcher=byId("launcher"),home=byId("radinHome");
@@ -1066,6 +1074,13 @@ function enterEditorFromHome(openConnector=false){
  $("radinHome").hidden=true;document.body.classList.add("entered");
  setTimeout(()=>{window.dispatchEvent(new Event("resize"));if(openConnector)openOverlay("mcpOverlay")},160);
 }
+window.radinEnterWorkspace=async function(){
+ if(window.radinProjectInit)await window.radinProjectInit;
+ if(!projectReady)throw new Error("Project storage is not ready; saved projects were not changed.");
+ $("launcher").hidden=true;$("radinHome").hidden=true;
+ document.body.classList.add("entered");
+ setTimeout(()=>window.dispatchEvent(new Event("resize")),180);
+};
 window.addEventListener("radin-home-open",()=>renderHomeProjects().catch(e=>console.warn("Home projects:",e.message)));
 $("homeBack").onclick=()=>window.radinShowLobby?.();
 $("homeOpenEditor").onclick=()=>enterEditorFromHome(false);
@@ -1612,7 +1627,7 @@ document.querySelectorAll("[data-model]").forEach(b=>b.onclick=()=>{try{const re
 function runSelectedAnimation(){try{const speed=Number($("animationSpeed").value||1);const result=playAnimationPreset($("animationPreset").value,speed);$("animationStatus").textContent="Playing · "+result.preset+" · "+speed.toFixed(2)+"×";$("timelineProgress").style.width="0%";scheduleAutosave()}catch(e){toast(e.message)}}
 $("playAnimation").onclick=runSelectedAnimation;$("animPlayRibbon").onclick=runSelectedAnimation;
 $("stopAnimation").onclick=$("animStopRibbon").onclick=()=>{stopAnimation();scheduleAutosave()};
-window.radinEditorReady=true;initThemePicker();restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();initProjectSystem();
+window.radinEditorReady=true;initThemePicker();restoreMcp();addObject("cube","Cube");addObject("sphere","Sphere");world.children[1].position.set(2,.7,0);select(world.children[0]);refresh();window.radinProjectInit=initProjectSystem();
 
 /* ===== RADIN BLENDER-MODE UPGRADE ===== */
 {
