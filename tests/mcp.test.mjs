@@ -250,16 +250,18 @@ test("persistent MCP token can be rehydrated after a server restart", async t =>
 });
 
 
-test("studio UI exposes MCP LEDs, export icons and walk camera movement", async () => {
+test("studio UI exposes MCP, mesh editing and always-on movement", async () => {
   const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
-  for (const id of ["mcpLedHeader","mcpLedRibbon","mcpLedTool","cameraWalkToggle","cameraWalkPanel","cameraWalkClose","exportOverlay","exportClose","projectExportOpen"]) {
+  for (const id of ["mcpLedHeader","mcpLedRibbon","mcpLedTool","walkJoystick","walkKnob","meshEditPanel","meshEditToggle","meshEditClose","meshExtrude","meshInset","meshSubdivide","meshBevel","exportOverlay","exportClose","projectExportOpen"]) {
     assert.match(html, new RegExp('id="' + id + '"'), "missing UI element: " + id);
   }
   assert.match(html, /function updateMcpLed\(active\)/);
   assert.match(html, /\.mcp-led\.active\{background:#39e879/);
   assert.match(html, /function moveWalkCamera\(dt\)/);
-  assert.match(html, /data-walk="up"/);
-  assert.match(html, /data-walk="down"/);
+  assert.match(html, /function applyMeshEdit\(operation,opts=\{\}\)/);
+  assert.match(html, /function pickMeshComponent\(hit\)/);
+  assert.match(html, /geometryToCustomSpec/);
+  assert.doesNotMatch(html, /id="cameraWalkToggle"/);
   assert.match(html, /ui-icon/);
   assert.match(html, /appassets\\\.androidplatform\\\.net/);
   assert.match(html, /@media \(orientation:landscape\) and \(max-height:600px\) and \(pointer:coarse\)/);
