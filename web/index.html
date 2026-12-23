@@ -1170,26 +1170,30 @@ function makeRadinSurface(kind){
 }
 function getRadinSurface(kind){if(!radinSurfaceKinds.includes(kind))throw Error("Unsupported surface texture: "+kind);if(!radinSurfaceCache.has(kind))radinSurfaceCache.set(kind,makeRadinSurface(kind));return radinSurfaceCache.get(kind)}
 function ensureRadinUV(object){
- if(object.geometry.attributes.uv)return;
- const original=object.geometry,geometry=original.index?original.toNonIndexed():original.clone();if(!geometry.attributes.normal)geometry.computeVertexNormals();
- const p=geometry.attributes.position,n=geometry.attributes.normal,box=new THREE.Box3().setFromBufferAttribute(p),size=box.getSize(new THREE.Vector3()),uv=new Float32Array(p.count*2);
- for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));let u,v,minU,minV,spanU,spanV;
-  if(nx>=ny&&nx>=nz){u=z;v=y;minU=box.min.z;minV=box.min.y;spanU=size.z;spanV=size.y}
-  else if(ny>=nx&&ny>=nz){u=x;v=z;minU=box.min.x;minV=box.min.z;spanU=size.x;spanV=size.z}
-  else{u=x;v=y;minU=box.min.x;minV=box.min.y;spanU=size.x;spanV=size.y}
-  uv[i*2]=(u-minU)/Math.max(.001,spanU);uv[i*2+1]=(v-minV)/Math.max(.001,spanV);
+ let geometry=object.geometry;
+ if(!geometry.attributes.uv){const original=geometry;geometry=original.index?original.toNonIndexed():original.clone();if(!geometry.attributes.normal)geometry.computeVertexNormals();
+  const p=geometry.attributes.position,n=geometry.attributes.normal,box=new THREE.Box3().setFromBufferAttribute(p),size=box.getSize(new THREE.Vector3()),uv=new Float32Array(p.count*2);
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));let u,v,minU,minV,spanU,spanV;
+   if(nx>=ny&&nx>=nz){u=z;v=y;minU=box.min.z;minV=box.min.y;spanU=size.z;spanV=size.y}
+   else if(ny>=nx&&ny>=nz){u=x;v=z;minU=box.min.x;minV=box.min.z;spanU=size.x;spanV=size.z}
+   else{u=x;v=y;minU=box.min.x;minV=box.min.y;spanU=size.x;spanV=size.y}
+   uv[i*2]=(u-minU)/Math.max(.001,spanU);uv[i*2+1]=(v-minV)/Math.max(.001,spanV);
+  }
+  geometry.setAttribute("uv",new THREE.BufferAttribute(uv,2));object.geometry=geometry;original.dispose();
  }
- geometry.setAttribute("uv",new THREE.BufferAttribute(uv,2));object.geometry=geometry;original.dispose();
+ if(!geometry.userData.radinBaseUV)geometry.userData.radinBaseUV=Array.from(geometry.attributes.uv.array);
+ return geometry.userData.radinBaseUV;
 }
+function restoreRadinUV(object){const geometry=object.geometry,base=geometry.userData.radinBaseUV,uv=geometry.attributes.uv;if(base&&uv){uv.array.set(base);uv.needsUpdate=true}}
 function disposeRadinOwnedMaps(material){for(const key of ["map","bumpMap"]){const texture=material[key];if(texture?.userData?.radinOwned){texture.dispose();material[key]=null}}}
 function applyRadinSurface(object,kind,options={}){
  if(!object?.isMesh)throw Error("A mesh object is required for surface textures");
- const scale=THREE.MathUtils.clamp(Number(options.textureScale??1),.1,16);const materials=Array.isArray(object.material)?object.material:[object.material];
- if(kind==="none"){for(const material of materials){disposeRadinOwnedMaps(material);material.needsUpdate=true}delete object.userData.radinSurface;return {ok:true,name:object.name,texture:"none"}}
- const source=getRadinSurface(kind);ensureRadinUV(object);
- for(const material of materials){disposeRadinOwnedMaps(material);const map=source.map.clone(),bump=source.bump.clone();
-  map.userData.radinOwned=true;bump.userData.radinOwned=true;map.repeat.set(scale,scale);bump.repeat.set(scale,scale);map.needsUpdate=true;bump.needsUpdate=true;
-  material.map=map;material.bumpMap=bump;material.bumpScale=THREE.MathUtils.clamp(Number(options.bumpScale??(kind==="skin" ? .35 : 1.15)),0,8);
+ const scale=THREE.MathUtils.clamp(Number(options.textureScale??1),.1,16),materials=Array.isArray(object.material)?object.material:[object.material];
+ if(kind==="none"){restoreRadinUV(object);for(const material of materials){disposeRadinOwnedMaps(material);material.map=null;material.bumpMap=null;material.needsUpdate=true}delete object.userData.radinSurface;return {ok:true,name:object.name,texture:"none"}}
+ const source=getRadinSurface(kind),baseUV=ensureRadinUV(object),uv=object.geometry.attributes.uv;
+ for(let i=0;i<baseUV.length;i++)uv.array[i]=baseUV[i]*scale;uv.needsUpdate=true;
+ for(const material of materials){disposeRadinOwnedMaps(material);material.map=source.map;material.bumpMap=source.bump;
+  material.bumpScale=THREE.MathUtils.clamp(Number(options.bumpScale??(kind==="skin" ? .35 : 1.15)),0,8);
   if(options.roughness!==undefined)material.roughness=THREE.MathUtils.clamp(options.roughness,0,1);else if(kind==="metal")material.roughness=.32;else material.roughness=.68;
   if(options.metalness!==undefined)material.metalness=THREE.MathUtils.clamp(options.metalness,0,1);else material.metalness=kind==="metal" ? .82 : .04;
   if(options.emissive){material.emissive.set(options.emissive);material.emissiveIntensity=THREE.MathUtils.clamp(Number(options.emissiveIntensity??1),0,10)}
@@ -1197,6 +1201,7 @@ function applyRadinSurface(object,kind,options={}){
  }
  object.userData.radinSurface={kind,textureScale:scale};return {ok:true,name:object.name,texture:kind,textureScale:scale};
 }
+window.addEventListener("pagehide",()=>{for(const value of radinSurfaceCache.values()){value.map.dispose();value.bump.dispose()}},{once:true});
 function customGeometry(spec){
 if(spec.type==="lathe"){
 if(!Array.isArray(spec.profile)||spec.profile.length<2)throw Error("lathe requires at least two [radius,y] profile points");
