@@ -458,6 +458,106 @@ html[data-theme=purple]{--bg:#171421;--panel:#211c30;--panel2:#2c2540;--line:#49
 html[data-theme=orange]{--bg:#211d19;--panel:#2c2722;--panel2:#393129;--line:#55483b;--text:#fff4e8;--muted:#b9a998;--teal:#ff9b45}
 html[data-theme=blue]{--bg:#101b2c;--panel:#17263c;--panel2:#203653;--line:#344e70;--text:#eaf4ff;--muted:#9cb4d0;--teal:#76cfff}
 
+
+/* GLOBAL THEME PALETTES — every visible workspace surface follows the selected theme */
+html[data-theme]{
+ --rb-surface:var(--panel);
+ --rb-surface-2:var(--panel2);
+ --rb-surface-3:color-mix(in srgb,var(--panel2) 76%,var(--bg));
+ --rb-accent-soft:color-mix(in srgb,var(--teal) 18%,var(--panel));
+ --rb-accent-border:color-mix(in srgb,var(--teal) 58%,var(--line));
+ --rb-canvas-a:color-mix(in srgb,var(--panel2) 82%,var(--teal));
+ --rb-canvas-b:var(--bg);
+ --rb-launch:var(--bg);
+ --rb-launch-card:var(--panel);
+ --rb-launch-option:var(--panel2);
+ --rb-control:var(--panel2);
+ --rb-input:var(--bg);
+ --rb-muted-surface:color-mix(in srgb,var(--panel) 82%,var(--bg));
+}
+html[data-theme=cyan]{--rb-accent-soft:#203a3b;--rb-canvas-a:#263d43}
+html[data-theme=red]{--rb-accent-soft:#493034;--rb-canvas-a:#493337}
+html[data-theme=green]{--rb-accent-soft:#294638;--rb-canvas-a:#2b493a}
+html[data-theme=purple]{--rb-accent-soft:#3c3152;--rb-canvas-a:#39304c}
+html[data-theme=orange]{--rb-accent-soft:#49392b;--rb-canvas-a:#493a2c}
+html[data-theme=blue]{--rb-accent-soft:#263e60;--rb-canvas-a:#2a4567}
+html[data-theme] body,
+html[data-theme] .app,
+html[data-theme] main{background:var(--bg);color:var(--text)}
+html[data-theme] header,
+html[data-theme] footer,
+html[data-theme] .studio-ribbon,
+html[data-theme] .tools{background:var(--panel)!important;border-color:var(--line)!important}
+html[data-theme] .side,
+html[data-theme] .section,
+html[data-theme] .modal,
+html[data-theme] .cloud-project,
+html[data-theme] .client-list,
+html[data-theme] .ai-help,
+html[data-theme] .mcp-diagnostic{background:var(--panel)!important;border-color:var(--line)!important;color:var(--text)}
+html[data-theme] .center{background:radial-gradient(ellipse at 50% 42%,var(--rb-canvas-a) 0%,var(--rb-canvas-b) 72%)!important}
+html[data-theme] button,
+html[data-theme] .tool,
+html[data-theme] .ribbon-btn,
+html[data-theme] .quick-add button,
+html[data-theme] .theme-choice,
+html[data-theme] .launch-enter{background:var(--rb-control)!important;border-color:var(--line)!important;color:var(--text)}
+html[data-theme] button.primary,
+html[data-theme] .theme-continue{background:var(--teal)!important;border-color:var(--teal)!important;color:var(--bg)!important}
+html[data-theme] .tool.active,
+html[data-theme] .ribbon-btn.active,
+html[data-theme] .ribbon-btn[aria-pressed=true],
+html[data-theme] .tree-item.selected,
+html[data-theme] button.is-active{background:var(--rb-accent-soft)!important;border-color:var(--teal)!important;color:var(--teal)!important}
+html[data-theme] .tree-item,
+html[data-theme] .section h3,
+html[data-theme] .view-label,
+html[data-theme] .view-hint,
+html[data-theme] .ribbon-caption,
+html[data-theme] .field,
+html[data-theme] .pill,
+html[data-theme] .launch-sub,
+html[data-theme] .launch-note,
+html[data-theme] .launch-brand,
+html[data-theme] .launch-version{color:var(--muted)!important}
+html[data-theme] input,
+html[data-theme] select,
+html[data-theme] .field input,
+html[data-theme] .urlbox,
+html[data-theme] .config{background:var(--rb-input)!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] .urlbox,
+html[data-theme] .client-connected,
+html[data-theme] .project-autosave-note,
+html[data-theme] .ai-chip{color:var(--teal)!important}
+html[data-theme] .view-hint,
+html[data-theme] .view-label,
+html[data-theme] .toast,
+html[data-theme] .modal-x{background:var(--rb-surface-2)!important;border-color:var(--line)!important;color:var(--text)!important}
+html[data-theme] #launcher{
+ background-color:var(--bg)!important;
+ background-image:linear-gradient(color-mix(in srgb,var(--teal) 12%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--teal) 12%,transparent) 1px,transparent 1px),radial-gradient(ellipse at 50% 12%,var(--panel2) 0%,var(--bg) 72%)!important;
+}
+html[data-theme] .launch-card{background:var(--panel)!important;border-color:var(--teal)!important;box-shadow:0 0 0 5px var(--bg),0 0 0 7px var(--line),0 20px 70px #0009!important}
+html[data-theme] .launch-card:before,
+html[data-theme] .launch-card:after{background:var(--teal)!important;box-shadow:0 0 16px color-mix(in srgb,var(--teal) 65%,transparent)!important}
+html[data-theme] .launch-card h1{color:var(--text)!important;text-shadow:2px 2px 0 var(--line)!important}
+html[data-theme] .launch-option,
+html[data-theme] .launch-option.ru{background:var(--panel2)!important;border-color:var(--line)!important;box-shadow:5px 5px 0 var(--bg)!important}
+html[data-theme] .launch-option:hover,
+html[data-theme] .launch-option.ru:hover{border-color:var(--teal)!important}
+html[data-theme] .launch-option strong,
+html[data-theme] .launch-card h1,
+html[data-theme] .launch-brand{color:var(--text)!important}
+html[data-theme] .launch-option small{color:var(--muted)!important}
+html[data-theme] .launch-icon,
+html[data-theme] .ru .launch-icon,
+html[data-theme] .launch-mark{background:var(--rb-accent-soft)!important;border-color:var(--teal)!important;color:var(--teal)!important}
+html[data-theme] .theme-choice.selected{outline:2px solid var(--teal)!important;border-color:var(--teal)!important}
+html[data-theme] .dot.on{background:var(--teal)!important;box-shadow:0 0 10px color-mix(in srgb,var(--teal) 55%,transparent)!important}
+html[data-theme] .tree-icon{color:var(--teal)!important}
+html[data-theme] .rotate-tip{background:var(--panel)!important;border-color:var(--teal)!important;color:var(--text)!important}
+html[data-theme] #rustudioMode{background:var(--bg)!important}
+
 </style></head>
 <body>
 <section id="launcher" aria-label="Workspace selector">
