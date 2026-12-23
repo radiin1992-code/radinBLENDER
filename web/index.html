@@ -1128,7 +1128,7 @@ selected=world.children.at(-1)||null;refresh()
 function safeFileName(value){return String(value||"radin-project").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g," ").slice(0,70)||"radin-project"}
 async function download(blob,name){
  const safeName=String(name||"project.bin").replace(/[\\/:*?"<>|]+/g,"-"),url=URL.createObjectURL(blob);
- const ext=(safeName.match(/\\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"bin";
+ const ext=(safeName.match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase()||"bin";
  const lastName=appStorage.getItem("radinblender.lastFileName."+ext)||safeName;
  if(typeof window.showSaveFilePicker==="function"){
   try{
