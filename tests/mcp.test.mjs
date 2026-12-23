@@ -239,3 +239,17 @@ test("persistent MCP token can be rehydrated after a server restart", async t =>
   assert.equal(restoredSession.mcpUrl, firstSession.mcpUrl);
   await fetch(base + "/api/session/" + token, { method: "DELETE" });
 });
+
+
+test("studio UI exposes MCP LEDs, export icons and walk camera movement", async () => {
+  const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+  for (const id of ["mcpLedHeader","mcpLedRibbon","mcpLedTool","cameraWalkToggle","cameraWalkPanel","cameraWalkClose","exportObjBtn","exportRbxmxBtn","exportRbxllxBtn","exportLuaBtn"]) {
+    assert.match(html, new RegExp('id="' + id + '"'), "missing UI element: " + id);
+  }
+  assert.match(html, /function updateMcpLed\(active\)/);
+  assert.match(html, /\.mcp-led\.active\{background:#39e879/);
+  assert.match(html, /function moveWalkCamera\(dt\)/);
+  assert.match(html, /data-walk="up"/);
+  assert.match(html, /data-walk="down"/);
+  assert.match(html, /ui-icon/);
+});
