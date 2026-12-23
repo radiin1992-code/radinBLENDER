@@ -721,11 +721,11 @@ const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
 const materialDefaults={color:"#4de0c1",roughness:.55,metalness:.08};
 function toast(s){const el=$("toast");el.textContent=s;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200)}
 function geometry(type){switch(type){
-case"sphere":return new THREE.SphereGeometry(.7,32,20);
-case"lowsphere":return new THREE.SphereGeometry(.7,8,6);
-case"cylinder":return new THREE.CylinderGeometry(.55,.55,1.3,32);
-case"cone":return new THREE.ConeGeometry(.7,1.5,32);
-case"torus":return new THREE.TorusGeometry(.62,.22,16,48);
+case"sphere":return new THREE.SphereGeometry(.7,64,48);
+case"lowsphere":return new THREE.SphereGeometry(.7,12,8);
+case"cylinder":return new THREE.CylinderGeometry(.55,.55,1.3,64,4);
+case"cone":return new THREE.ConeGeometry(.7,1.5,64,4);
+case"torus":return new THREE.TorusGeometry(.62,.22,24,96);
 case"plane":return new THREE.PlaneGeometry(1.5,1.5);
 case"prism":return new THREE.CylinderGeometry(.7,.7,1.2,3);
 case"frustum":return new THREE.CylinderGeometry(.35,.7,1.2,8);
@@ -821,7 +821,17 @@ function playAnimationPreset(preset,speed=1){
 }
 function stopAnimation(){if(activeAnimation){activeAnimation=null;for(const o of world.children){const b=o.userData.animBase;if(b){o.position.fromArray(b.position);o.rotation.set(...b.rotation_deg.map(THREE.MathUtils.degToRad));o.scale.fromArray(b.scale)}}$("animationStatus").textContent="Stopped"}}
 
-function select(obj){selected=obj;refreshTree();syncInspector()}
+let selectionOutline=null;
+function updateSelectionOutline(){
+ if(!selected){if(selectionOutline){scene.remove(selectionOutline);selectionOutline=null}return}
+ if(!selectionOutline){selectionOutline=new THREE.Mesh(selected.geometry,new THREE.MeshBasicMaterial({color:0xff8a00,side:THREE.BackSide,transparent:true,opacity:.98,depthWrite:false,toneMapped:false}));selectionOutline.name="__RADIN_SELECTION_OUTLINE__";selectionOutline.renderOrder=999;scene.add(selectionOutline)}
+ if(selectionOutline.geometry!==selected.geometry)selectionOutline.geometry=selected.geometry;
+ selectionOutline.position.copy(selected.getWorldPosition(new THREE.Vector3()));
+ selectionOutline.quaternion.copy(selected.getWorldQuaternion(new THREE.Quaternion()));
+ selectionOutline.scale.copy(selected.getWorldScale(new THREE.Vector3())).multiplyScalar(1.035);
+ selectionOutline.visible=selected.visible;
+}
+function select(obj){selected=obj||null;updateSelectionOutline();refreshTree();syncInspector()}
 function refreshTree(){const tree=$("sceneTree");tree.innerHTML="";world.children.forEach(o=>{const row=document.createElement("div");row.className="tree-item"+(o===selected?" selected":"");row.innerHTML='<span class="tree-icon">◇</span><span></span>';row.lastChild.textContent=o.name;row.onclick=()=>select(o);tree.appendChild(row)});$("objectCount").textContent=world.children.length+" objects"}
 function syncInspector(){const has=!!selected;$("noSelection").hidden=has;$("inspector").hidden=!has;if(!has)return;$("objName").value=selected.name;$("px").value=selected.position.x.toFixed(2);$("py").value=selected.position.y.toFixed(2);$("pz").value=selected.position.z.toFixed(2);$("rx").value=THREE.MathUtils.radToDeg(selected.rotation.x).toFixed(0);$("ry").value=THREE.MathUtils.radToDeg(selected.rotation.y).toFixed(0);$("rz").value=THREE.MathUtils.radToDeg(selected.rotation.z).toFixed(0);$("sx").value=selected.scale.x.toFixed(2);$("sy").value=selected.scale.y.toFixed(2);$("sz").value=selected.scale.z.toFixed(2);$("objColor").value="#"+selected.material.color.getHexString()}
 function refresh(){refreshTree();syncInspector();scheduleAutosave()}
@@ -852,7 +862,8 @@ let dragState=null;
 function hitAt(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);raycaster.setFromCamera(pointer,camera);return raycaster.intersectObjects(world.children,false)[0]?.object||null}
 renderer.domElement.addEventListener("pointerdown",e=>{if(tool==="select"||!selected)return;const hit=hitAt(e);if(!hit)return;if(hit!==selected)select(hit);dragState={id:e.pointerId,obj:selected,x:e.clientX,y:e.clientY,pos:selected.position.toArray(),rot:[selected.rotation.x,selected.rotation.y,selected.rotation.z],scale:selected.scale.toArray()};controls.enabled=false;renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener("pointermove",e=>{if(!dragState||dragState.id!==e.pointerId)return;const dx=e.clientX-dragState.x,dy=e.clientY-dragState.y,o=dragState.obj;if(tool==="move")o.position.set(dragState.pos[0]+dx*.012,dragState.pos[1]-dy*.012,dragState.pos[2]);if(tool==="rotate")o.rotation.set(dragState.rot[0]+dy*.01,dragState.rot[1]+dx*.01,dragState.rot[2]);if(tool==="scale"){const factor=Math.max(.05,Math.exp(-dy*.01));o.scale.set(...dragState.scale.map(v=>Math.max(.01,v*factor)))}syncInspector()});
-renderer.domElement.addEventListener("pointerup",e=>{if(dragState&&dragState.id===e.pointerId){dragState=null;controls.enabled=true;refresh();return}if(tool!=="select")return;const hit=hitAt(e);if(hit)select(hit)});
+renderer.domElement.addEventListener("pointerup",e=>{if(dragState&&dragState.id===e.pointerId){dragState=null;controls.enabled=true;refresh();return}});
+renderer.domElement.addEventListener("click",e=>{if(tool!=="select")return;const hit=hitAt(e);if(hit)select(hit)});
 renderer.domElement.addEventListener("pointercancel",()=>{dragState=null;controls.enabled=true});
 let activeAnimation=null,cutsceneState=null;
 function applyAnimation(now){
@@ -891,7 +902,7 @@ if(shot.fov){camera.fov=shot.fov;camera.updateProjectionMatrix()}
 if((now-cutsceneState.startedAt)/1000>=shots.reduce((n,s)=>n+s.duration,0))cutsceneState=null;
 }
 function updateVfx(now){for(const o of world.children){for(const child of o.children){if(child.userData?.radinVfx)child.rotation.y=now*.0006}}}
-let previousFrameTime=performance.now();function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min(.05,Math.max(0,(now-previousFrameTime)/1000));previousFrameTime=now;applyAnimation(now);applyCutscene(now);updateVfx(now);moveWalkCamera(dt);controls.update();renderer.render(scene,camera)}animate();
+let previousFrameTime=performance.now();function animate(now=performance.now()){requestAnimationFrame(animate);const dt=Math.min(.05,Math.max(0,(now-previousFrameTime)/1000));previousFrameTime=now;applyAnimation(now);applyCutscene(now);updateVfx(now);moveWalkCamera(dt);controls.update();updateSelectionOutline();renderer.render(scene,camera)}animate();
 
 let projectDb=null,projectReady=false,projectMemoryMode=false,currentProjectId=appStorage.getItem("radinblender.localProjectId")||null,currentProjectName="My First Project",autosaveTimer=null,cloudAutosaveTimer=null,cloudSaveBusy=false;
 function openProjectDB(){return new Promise(resolve=>{try{if(!window.indexedDB)throw Error("IndexedDB unavailable");const req=indexedDB.open("radinBLENDER-projects",1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("projects"))db.createObjectStore("projects",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>{projectMemoryMode=true;resolve(null)}}catch{projectMemoryMode=true;resolve(null)}})}
@@ -903,7 +914,7 @@ function dbAll(){if(projectMemoryMode)return Promise.resolve(Object.values(readF
 function dbPut(project){if(projectMemoryMode){const all=readFallbackProjects();all[project.id]=project;writeFallbackProjects(all);return Promise.resolve(project)}return new Promise((resolve,reject)=>{const tx=projectDb.transaction("projects","readwrite");tx.objectStore("projects").put(project);tx.oncomplete=()=>resolve(project);tx.onerror=()=>reject(tx.error)})}
 function dbDelete(id){if(projectMemoryMode){const all=readFallbackProjects();delete all[id];writeFallbackProjects(all);return Promise.resolve()}return new Promise((resolve,reject)=>{const tx=projectDb.transaction("projects","readwrite");tx.objectStore("projects").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function applyProjectName(name){currentProjectName=(name||"My First Project").trim().slice(0,80)||"My First Project";const badge=$("projectNameBadge");if(badge)badge.textContent=currentProjectName;const input=$("projectNameInput");if(input)input.value=currentProjectName;const cloudName=$("cloudProjectName");if(cloudName)cloudName.value=currentProjectName}
-async function saveLocalProject(showToast=false){if(!projectReady||!currentProjectId)return;const now=new Date().toISOString();const record={id:currentProjectId,name:currentProjectName,scene:serialize(),updatedAt:now,createdAt:window.currentProjectCreatedAt||now};await dbPut(record);window.currentProjectCreatedAt=record.createdAt;appStorage.setItem("radinblender.localProjectId",currentProjectId);applyProjectName(currentProjectName);if(showToast)toast("Saved on this device");renderLocalProjects().catch(()=>{});scheduleCloudAutosave()}
+async function saveLocalProject(showToast=false){if(!projectReady||!currentProjectId)throw new Error("Project storage is still initializing. Try again in a moment.");const now=new Date().toISOString();const record={id:currentProjectId,name:currentProjectName,scene:serialize(),updatedAt:now,createdAt:window.currentProjectCreatedAt||now};await dbPut(record);window.currentProjectCreatedAt=record.createdAt;appStorage.setItem("radinblender.localProjectId",currentProjectId);applyProjectName(currentProjectName);if(showToast)toast("Saved on this device");renderLocalProjects().catch(()=>{});scheduleCloudAutosave()}
 function scheduleAutosave(){if(!projectReady||!projectDb)return;clearTimeout(autosaveTimer);autosaveTimer=setTimeout(()=>saveLocalProject(false).catch(e=>toast("Auto-save failed: "+e.message)),900)}
 function scheduleCloudAutosave(delay=2500){if(!cloudSession||cloudSaveBusy)return;clearTimeout(cloudAutosaveTimer);cloudAutosaveTimer=setTimeout(async()=>{if(!cloudSession||cloudSaveBusy)return;cloudSaveBusy=true;try{const result=await cloudCall("save",{id:currentCloudProjectId,name:currentProjectName,scene:serialize()});currentCloudProjectId=result.project.id;appStorage.setItem("radinblender.cloudProjectId",currentCloudProjectId);$("cloudState").textContent="Cloud synced · "+new Date(result.project.updated_at).toLocaleTimeString()}catch(error){$("cloudState").textContent="Device saved · Cloud sync failed";console.warn("Cloud auto-sync:",error.message)}finally{cloudSaveBusy=false}},delay)}
 async function initProjectSystem(){try{projectDb=await openProjectDB();let project=currentProjectId?await dbGet(currentProjectId):null;if(!project){const all=await dbAll();project=all.sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt))[0]||null}if(project){currentProjectId=project.id;window.currentProjectCreatedAt=project.createdAt;applyProjectName(project.name);if(project.scene)loadProject(project.scene)}else{currentProjectId=crypto.randomUUID();window.currentProjectCreatedAt=new Date().toISOString();applyProjectName("My First Project")}projectReady=true;await saveLocalProject(false);await renderLocalProjects()}catch(error){projectReady=false;toast("Local project storage unavailable: "+error.message)}}
@@ -931,9 +942,23 @@ if(data.camera?.position)camera.position.fromArray(data.camera.position);if(data
 selected=world.children.at(-1)||null;refresh()
 }
 function safeFileName(value){return String(value||"radin-project").trim().replace(/[\\/:*?"<>|]+/g,"-").replace(/\s+/g," ").slice(0,70)||"radin-project"}
-async function download(blob,name){const safeName=String(name||"project.bin").replace(/[\\/:*?"<>|]+/g,"-");try{const file=new File([blob],safeName,{type:blob.type||"application/octet-stream"});if(navigator.share&&navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:safeName});return}}catch(error){if(error?.name==="AbortError")return}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeName;a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+async function download(blob,name){
+ const safeName=String(name||"project.bin").replace(/[\\/:*?"<>|]+/g,"-"),url=URL.createObjectURL(blob);
+ let overlay=document.getElementById("fileReadyOverlay");if(overlay)overlay.remove();
+ overlay=document.createElement("div");overlay.id="fileReadyOverlay";overlay.style.cssText="position:fixed;inset:0;z-index:100000;background:#05090dcc;display:grid;place-items:center;padding:18px";
+ const card=document.createElement("div");card.style.cssText="width:min(420px,100%);background:#171f29;border:1px solid #536474;border-radius:16px;padding:20px;box-shadow:0 20px 70px #000";
+ const title=document.createElement("h3");title.textContent="FILE READY";title.style.cssText="margin:0 0 8px;color:#ffad32;font:700 15px system-ui";
+ const nameText=document.createElement("p");nameText.textContent=safeName;nameText.style.cssText="overflow-wrap:anywhere;color:#eaf1f7;font:13px system-ui";
+ const hint=document.createElement("p");hint.textContent="Tap SAVE / SHARE to send the file to your device or another app.";hint.style.cssText="color:#aab8c5;font:12px system-ui";
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+ const save=document.createElement("button");save.type="button";save.textContent="SAVE / SHARE";save.style.cssText="background:#ffad32;color:#17120a;border:0;border-radius:9px;padding:12px;font-weight:800";
+ const open=document.createElement("a");open.href=url;open.target="_blank";open.rel="noopener";open.textContent="OPEN FILE";open.style.cssText="color:#fff;border:1px solid #536474;border-radius:9px;padding:11px;text-decoration:none";
+ const close=document.createElement("button");close.type="button";close.textContent="CLOSE";close.style.cssText="background:transparent;border:1px solid #536474;border-radius:9px;padding:11px;color:#fff";
+ save.onclick=async()=>{try{const file=new File([blob],safeName,{type:blob.type||"application/octet-stream"});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){await navigator.share({files:[file],title:safeName});overlay.remove();return}}catch(error){if(error?.name==="AbortError")return}const a=document.createElement("a");a.href=url;a.download=safeName;a.style.display="none";document.body.appendChild(a);a.click();a.remove();hint.textContent="Download requested. If Android does not show a file, use OPEN FILE or check the app's Downloads access."};
+ close.onclick=()=>overlay.remove();actions.append(save,open,close);card.append(title,nameText,hint,actions);overlay.append(card);document.body.append(overlay);toast("File ready · tap SAVE / SHARE");
+}
 function saveProject(){const filename=safeFileName(currentProjectName)+".radin3d";download(new Blob([JSON.stringify(serialize(),null,2)],{type:"application/json"}),filename);toast("Project file prepared · "+filename)}
-$("saveBtn").onclick=()=>saveLocalProject(true).catch(e=>toast(e.message));$("saveAsBtn").onclick=saveProject;
+$("saveBtn").onclick=async()=>{const button=$("saveBtn");button.disabled=true;try{await saveLocalProject(true)}catch(e){toast("Save failed: "+e.message)}finally{button.disabled=false}};$("saveAsBtn").onclick=()=>{try{saveProject()}catch(e){toast("Save As failed: "+e.message)}};
 $("openBtn").onclick=()=>$("fileInput").click();
 $("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));toast("Project opened")}catch(err){toast(err.message)}e.target.value=""};
 $("exportBtn").onclick=()=>$("exportOverlay").classList.add("show");$("projectExportOpen").onclick=()=>$("exportOverlay").classList.add("show");
@@ -967,6 +992,27 @@ function createCustomMesh(spec){
 const mesh=new THREE.Mesh(customGeometry(spec),new THREE.MeshStandardMaterial({color:spec.color||materialDefaults.color,roughness:.55,metalness:.08}));
 mesh.name=spec.label||"CustomMesh_"+(world.children.length+1);mesh.position.fromArray(spec.position||[0,.7,0]);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.kind="custom";mesh.userData.customMesh=JSON.parse(JSON.stringify(spec));mesh.userData.radinId=crypto.randomUUID();world.add(mesh);select(mesh);refresh();return mesh
 }
+function createFur(args){
+ const target=findObject(args.target);if(!target)throw Error("Fur target not found: "+args.target);
+ const strands=Math.max(1,Math.min(500,Math.floor(args.strands||180))),length=Math.max(.005,Math.min(2,args.length||.12)),width=Math.max(.0005,Math.min(.08,args.radius||.006));
+ target.geometry.computeBoundingBox();const box=target.geometry.boundingBox,center=box.getCenter(new THREE.Vector3()),half=box.getSize(new THREE.Vector3()).multiplyScalar(.5);
+ const vertices=[],faces=[];let seed=(Number(args.seed)||1931)>>>0;
+ const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/4294967296};
+ for(let i=0;i<strands;i++){
+  const y=rand()*2-1,theta=rand()*Math.PI*2,k=Math.sqrt(1-y*y),unit=new THREE.Vector3(Math.cos(theta)*k,y,Math.sin(theta)*k);
+  const root=center.clone().add(new THREE.Vector3(unit.x*half.x,unit.y*half.y,unit.z*half.z));
+  const normal=new THREE.Vector3(unit.x/Math.max(.0001,half.x),unit.y/Math.max(.0001,half.y),unit.z/Math.max(.0001,half.z)).normalize();
+  const bend=new THREE.Vector3(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(length*.18);
+  const side=new THREE.Vector3().crossVectors(normal,Math.abs(normal.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0)).normalize();
+  const base=vertices.length/3,rootWidth=width*(.65+rand()*.7);
+  for(let j=0;j<=3;j++){const t=j/3,p=root.clone().addScaledVector(normal,length*t).addScaledVector(bend,t*t),w=rootWidth*(1-t)*.5;vertices.push(p.x+side.x*w,p.y+side.y*w,p.z+side.z*w,p.x-side.x*w,p.y-side.y*w,p.z-side.z*w)}
+  for(let j=0;j<3;j++){const a=base+j*2;faces.push([a,a+1,a+3,a+2])}
+ }
+ const color=args.color||"#d9a15f",label=(target.name+"_Fine_Fur").slice(0,64);
+ const fur=createCustomMesh({type:"raw",vertices,faces,color,label,position:target.position.toArray()});
+ fur.rotation.copy(target.rotation);fur.scale.copy(target.scale);fur.material.roughness=.94;fur.material.metalness=0;fur.userData.fur={target:target.name,strands,length,radius:width};
+ return {ok:true,name:fur.name,strands,vertices:vertices.length/3,faces:faces.length};
+}
 function makePart(spec){
 if(spec.customMesh)return createCustomMesh({...spec.customMesh,label:spec.label||spec.name||spec.customMesh.label});
 const o=addObject(spec.kind||spec.type||"cube",spec.label||spec.name);
@@ -996,24 +1042,24 @@ const model=`<Item class="Model" referent="RBXROOT"><Properties><string name="Na
 }
 throw Error("Unsupported export format")
 }
-function exportSelectedFormat(format){
+async function exportSelectedFormat(format){
  const base=safeFileName(currentProjectName);
  if(format==="glb"||format==="gltf"){
-  new GLTFExporter().parse(world,result=>{
-   if(format==="glb"){const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf-binary"});download(blob,base+".glb")}
-   else download(new Blob([JSON.stringify(result,null,2)],{type:"model/gltf+json"}),base+".gltf");
+  new GLTFExporter().parse(world,async result=>{
+   if(format==="glb"){const blob=result instanceof ArrayBuffer?new Blob([result],{type:"model/gltf-binary"}):new Blob([JSON.stringify(result)],{type:"model/gltf-binary"});await download(blob,base+".glb")}
+   else await download(new Blob([JSON.stringify(result,null,2)],{type:"model/gltf+json"}),base+".gltf");
    $("exportOverlay").classList.remove("show");toast(format.toUpperCase()+" export ready");
   },error=>toast("Export failed: "+error.message),{binary:format==="glb"});
   return;
  }
- if(format==="obj")download(new Blob([new OBJExporter().parse(world)],{type:"text/plain"}),base+".obj");
- else if(format==="rbxmx")download(new Blob([exportRoblox("rbxmx")],{type:"application/xml"}),base+".rbxmx");
- else if(format==="rbxlx")download(new Blob([exportRoblox("rbxlx")],{type:"application/xml"}),base+".rbxlx");
- else if(format==="lua")download(new Blob([exportRoblox("lua")],{type:"text/plain"}),base+".lua");
+ if(format==="obj")await download(new Blob([new OBJExporter().parse(world)],{type:"text/plain"}),base+".obj");
+ else if(format==="rbxmx")await download(new Blob([exportRoblox("rbxmx")],{type:"application/xml"}),base+".rbxmx");
+ else if(format==="rbxlx")await download(new Blob([exportRoblox("rbxlx")],{type:"application/xml"}),base+".rbxlx");
+ else if(format==="lua")await download(new Blob([exportRoblox("lua")],{type:"text/plain"}),base+".lua");
  else {toast("Unsupported export format");return}
  $("exportOverlay").classList.remove("show");toast(format.toUpperCase()+" export ready");
 }
-document.querySelectorAll("[data-export-format]").forEach(button=>button.addEventListener("click",()=>exportSelectedFormat(button.dataset.exportFormat)));
+document.querySelectorAll("[data-export-format]").forEach(button=>button.addEventListener("click",()=>exportSelectedFormat(button.dataset.exportFormat).catch(e=>toast("Export failed: "+e.message))));
 $("exportClose").onclick=()=>$("exportOverlay").classList.remove("show");
 $("exportOverlay").addEventListener("click",event=>{if(event.target===$("exportOverlay"))$("exportOverlay").classList.remove("show")});
 async function executeAction(action,args){
@@ -1027,6 +1073,7 @@ case"delete_part":case"delete_object":{const o=findObject(args.name);if(!o)throw
 case"clear":case"clear_scene":{clearWorld();selected=null;activeAnimation=null;cutsceneState=null;refresh();result={ok:true,objects:0};break}
 case"set_scene":{if(!Array.isArray(args.objects)||args.objects.length>200)throw Error("set_scene accepts up to 200 parts");clearWorld();selected=null;activeAnimation=null;for(const spec of args.objects)makePart(spec);selected=world.children.at(-1)||null;refresh();result={ok:true,created:world.children.length};break}
 case"make_mesh":{const o=createCustomMesh(args);result={ok:true,name:o.name,vertices:o.geometry.attributes.position.count,faces:o.geometry.index?o.geometry.index.count/3:null};break}
+case"create_fur":{result=createFur(args);break}
 case"add_limb":{const a=new THREE.Vector3(...args.from),b=new THREE.Vector3(...args.to),delta=b.clone().sub(a),length=delta.length();if(length<.001)throw Error("Limb endpoints must be different");const radius=Math.max(.01,args.radius),shape=args.shape||"capsule";let g;if(shape==="capsule")g=new THREE.CapsuleGeometry(radius,Math.max(.001,length-2*radius),4,10);else if(shape==="cone")g=new THREE.CylinderGeometry(.001,radius,length,14);else if(shape==="frustum")g=new THREE.CylinderGeometry(radius*.55,radius,length,14);else g=new THREE.CylinderGeometry(radius,radius,length,14);const o=addObject("cylinder",args.label||"Limb");o.geometry.dispose();o.geometry=g;o.position.copy(a.add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());if(args.color)o.material.color.set(args.color);o.userData.kind="capsule";result={ok:true,name:o.name,length};break}
 case"mirror_parts":{const made=[];for(const name of args.names){const src=findObject(name);if(!src)throw Error("Part not found: "+name);const c=cloneObjectDeep(src);c.name=src.name+"_Mirror";c.position.x=-src.position.x;c.rotation.set(-src.rotation.x,-src.rotation.y,src.rotation.z);c.userData.radinId=crypto.randomUUID();world.add(c);made.push(c.name)}result={ok:true,created:made.length,names:made};break}
 case"ring_array":{const made=[];for(let i=0;i<args.count;i++){const angle=i/args.count*Math.PI*2,o=makePart({kind:args.kind,label:(args.label||args.kind)+"_"+(i+1),position:[args.center[0]+Math.cos(angle)*args.radius,args.center[1],args.center[2]+Math.sin(angle)*args.radius],scale:args.scale,color:args.color});o.rotation.y=-angle;made.push(o.name)}result={ok:true,created:made.length,names:made};break}
